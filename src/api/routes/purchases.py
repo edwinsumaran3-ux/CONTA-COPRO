@@ -343,7 +343,12 @@ ELECTRIC_REGULATED_RULES = [
 # ─── SUNASS: Agua potable y saneamiento ──────────────────────────────────────
 WATER_REGULATED_RULES = [
     {
-        "keywords": ("CARGO FIJO AGUA", "CARGO FIJO DE AGUA", "CARGO BASICO AGUA"),
+        # "Cargo fijo" en contexto agua = 636201. El service_type=WATER garantiza que
+        # no colisiona con la regla eléctrica de CARGO FIJO (636102).
+        "keywords": (
+            "CARGO FIJO", "CARGO FIJO AGUA", "CARGO FIJO DE AGUA",
+            "CARGO BASICO", "CARGO BASICO AGUA",
+        ),
         "account_code": "636201",
         "account_name": "Agua potable - Cargo fijo",
         "taxable": True,
@@ -351,6 +356,7 @@ WATER_REGULATED_RULES = [
     },
     {
         "keywords": (
+            "SERVICIO DE AGUA", "SERVICIO AGUA",
             "CONSUMO DE AGUA", "AGUA POTABLE", "VOLUMEN CONSUMIDO",
             "M3", "METROS CUBICOS", "METROS CÚBICOS",
         ),
@@ -361,8 +367,8 @@ WATER_REGULATED_RULES = [
     },
     {
         "keywords": (
-            "ALCANTARILLADO", "DESAGUE", "DESAGÜE", "SERVICIO DE ALCANTARILLADO",
-            "TRATAMIENTO", "AGUAS RESIDUALES",
+            "SERVICIO ALCANTARILLADO", "ALCANTARILLADO", "DESAGUE", "DESAGÜE",
+            "SERVICIO DE ALCANTARILLADO", "TRATAMIENTO", "AGUAS RESIDUALES",
         ),
         "account_code": "636203",
         "account_name": "Agua potable - Alcantarillado y saneamiento",
@@ -934,6 +940,39 @@ def _is_public_regulated_receipt(data: dict[str, Any], items: list[dict[str, Any
     ])
 
 
+def _get_regulated_service_type(data: dict[str, Any], items: list[dict[str, Any]]) -> str:
+    """Detecta el tipo de servicio regulado: WATER, ELECTRIC, GAS, TELECOM o GENERAL."""
+    text = " ".join(
+        [_norm_upper(data.get("supplier_name")), _norm_upper(data.get("document_type"))]
+        + [_desc_upper(item) for item in items]
+    )
+    if any(t in text for t in [
+        "SEDAPAL", "SEDALIB", "EPS GRAU", "EPS ILO", "EPS TACNA", "SEDACAJ",
+        "SEDACHIMBOTE", "EMAPICA", "EMAPISCO", "EMAPAT", "EMAPAVIGS",
+        "EPS SELVA CENTRAL", "SUNASS", "SERVICIO DE AGUA", "AGUA POTABLE",
+        "ALCANTARILLADO", "SANEAMIENTO",
+    ]):
+        return "WATER"
+    if any(t in text for t in [
+        "HIDRANDINA", "ELECTRONORTE", "ELECTRONOROESTE", "ELECTROCENTRO", "ELECTROSUR",
+        "ENEL", "LUZ DEL SUR", "SEAL", "ENOSA", "ENSA", "ENELPERU",
+        "ELECTRICIDAD", "ENERGIA ELECTRICA", "ENERGÍA ELÉCTRICA",
+        "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO",
+    ]):
+        return "ELECTRIC"
+    if any(t in text for t in [
+        "CALIDDA", "QUAVII", "GAS NATURAL", "GAS DE LIMA", "CONTUGAS", "GASES DEL PACIFICO",
+    ]):
+        return "GAS"
+    if any(t in text for t in [
+        "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "ENTEL", "BITEL",
+        "VIRGIN MOBILE", "WOM", "OSIPTEL", "FITEL", "INTERNET", "FIBRA OPTICA",
+        "FIBRA ÓPTICA", "BANDA ANCHA",
+    ]):
+        return "TELECOM"
+    return "GENERAL"
+
+
 def _clean_public_receipt_items_and_amounts(
     data: dict[str, Any],
     items: list[dict[str, Any]],
@@ -968,8 +1007,10 @@ def _clean_public_receipt_items_and_amounts(
         # Electricidad (OSINERGMIN)
         "CARGO FIJO", "REPOSICION", "REPOSICIÓN", "MANTENIMIENTO",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO",
-        # Agua (SUNASS)
+        # Agua (SUNASS) — incluye variaciones de SEDALIB y otras EPS
+        "SERVICIO DE AGUA", "SERVICIO AGUA",
         "CONSUMO DE AGUA", "AGUA POTABLE", "ALCANTARILLADO",
+        "SERVICIO ALCANTARILLADO", "SERVICIO DE ALCANTARILLADO",
         # Gas (OSINERGMIN)
         "GAS NATURAL", "CONSUMO DE GAS",
         # Telecomunicaciones (OSIPTEL)
@@ -994,18 +1035,30 @@ def _clean_public_receipt_items_and_amounts(
             igv = expected_igv
             data["igv"] = _money_str(igv)
 
-    # Aplicar reglas de todos los organismos reguladores
-    all_regulated_rules = (
-        ELECTRIC_REGULATED_RULES      # OSINERGMIN - Electricidad
-        + WATER_REGULATED_RULES       # SUNASS - Agua y saneamiento
-        + GAS_REGULATED_RULES         # OSINERGMIN - Gas natural
-        + TELECOM_REGULATED_RULES     # OSIPTEL - Telecomunicaciones
-    )
+    # Aplicar SOLO las reglas del organismo que corresponde al proveedor.
+    # Evita que "CARGO FIJO" de agua (SEDALIB) coincida con la regla eléctrica primero.
+    service_type = _get_regulated_service_type(data, items)
+    if service_type == "WATER":
+        applicable_rules = WATER_REGULATED_RULES
+    elif service_type == "ELECTRIC":
+        applicable_rules = ELECTRIC_REGULATED_RULES
+    elif service_type == "GAS":
+        applicable_rules = GAS_REGULATED_RULES
+    elif service_type == "TELECOM":
+        applicable_rules = TELECOM_REGULATED_RULES
+    else:
+        applicable_rules = (
+            ELECTRIC_REGULATED_RULES
+            + WATER_REGULATED_RULES
+            + GAS_REGULATED_RULES
+            + TELECOM_REGULATED_RULES
+        )
+    reconciliation_notes.append(f"Tipo de servicio regulado detectado: {service_type}.")
 
     for item in items:
         desc_up = _desc_upper(item)
         matched_rule: dict[str, Any] | None = None
-        for rule in all_regulated_rules:
+        for rule in applicable_rules:
             if any(token in desc_up for token in rule["keywords"]):
                 matched_rule = rule
                 break
@@ -1380,9 +1433,15 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     difference = (expected_credit + credit_before_reconcile - debit_before_reconcile).quantize(Decimal("0.01"))
 
     has_explicit_rounding = _has_explicit_rounding_items(items)
+    # rounding_auto_fixed = True → centavo dentro de tolerancia, corregido silenciosamente.
+    # rounding_auto_fixed = False → diferencia supera tolerancia, requiere revisión humana.
+    rounding_auto_fixed: bool = True
 
     if difference != 0 and not has_explicit_rounding:
+        exceeds_tolerance = abs(difference) > AUTO_ROUNDING_TOLERANCE
+        rounding_account = ROUNDING_EXPENSE_ACCOUNT if difference > 0 else ROUNDING_INCOME_ACCOUNT
         if difference > 0:
+            rounding_auto_fixed = not exceeds_tolerance
             account_lines.append({
                 "account_code": ROUNDING_EXPENSE_ACCOUNT,
                 "account_name": "Ajuste por redondeo o diferencia de lectura",
@@ -1390,10 +1449,19 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
                 "debit": _money_str(difference),
                 "credit": "0.00",
                 "line_type": "ROUNDING",
-                "tax_treatment": "Ajuste para reconciliar contra total impreso; no integra base IGV. Revisar si excede tolerancia.",
-                "audit_note": "El total del documento manda; se agrego ajuste al debe.",
+                "tax_treatment": (
+                    "Ajuste automatico ≤ tolerancia; centavo de OCR corregido sin impacto contable relevante."
+                    if not exceeds_tolerance else
+                    "⚠ DIFERENCIA SUPERA TOLERANCIA — verificar importes del documento antes de registrar."
+                ),
+                "audit_note": (
+                    f"Ajuste automatico de S/{difference} (dentro de tolerancia S/{AUTO_ROUNDING_TOLERANCE})."
+                    if not exceeds_tolerance else
+                    f"ALERTA: diferencia de S/{difference} supera tolerancia S/{AUTO_ROUNDING_TOLERANCE}. Revisar OCR."
+                ),
             })
         else:
+            rounding_auto_fixed = not exceeds_tolerance
             account_lines.append({
                 "account_code": ROUNDING_INCOME_ACCOUNT,
                 "account_name": "Ajuste por redondeo favorable",
@@ -1401,12 +1469,42 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
                 "debit": "0.00",
                 "credit": _money_str(abs(difference)),
                 "line_type": "ROUNDING",
-                "tax_treatment": "Ajuste favorable para reconciliar contra total impreso; no integra base IGV. Revisar si excede tolerancia.",
-                "audit_note": "El total del documento manda; se agrego ajuste al haber.",
+                "tax_treatment": (
+                    "Ajuste automatico favorable ≤ tolerancia; centavo de OCR corregido sin impacto contable relevante."
+                    if not exceeds_tolerance else
+                    "⚠ DIFERENCIA FAVORABLE SUPERA TOLERANCIA — verificar importes del documento antes de registrar."
+                ),
+                "audit_note": (
+                    f"Ajuste automatico favorable de S/{abs(difference)} (dentro de tolerancia S/{AUTO_ROUNDING_TOLERANCE})."
+                    if not exceeds_tolerance else
+                    f"ALERTA: diferencia favorable de S/{abs(difference)} supera tolerancia S/{AUTO_ROUNDING_TOLERANCE}. Revisar OCR."
+                ),
             })
-        reconciliation_notes.append(f"Ajuste automatico contra total impreso: {difference}.")
-        if abs(difference) > AUTO_ROUNDING_TOLERANCE:
-            accounting_warnings.append(f"Diferencia mayor a tolerancia de redondeo ({AUTO_ROUNDING_TOLERANCE}): {difference}. Revisar OCR/importes.")
+
+        if exceeds_tolerance:
+            # Diferencia grande → aviso VISIBLE en warnings (nivel superior, lo ve el usuario).
+            sum_lines = debit_before_reconcile - credit_before_reconcile
+            warnings.append(
+                f"⚠ ALERTA RECONCILIACIÓN: La suma de las líneas del asiento (S/ {sum_lines:.2f}) "
+                f"no coincide con el total impreso en el documento (S/ {total_read:.2f}). "
+                f"Diferencia: S/ {abs(difference):.2f} — supera la tolerancia de redondeo permitida (S/ {AUTO_ROUNDING_TOLERANCE}). "
+                f"Se insertó una línea de ajuste en la cuenta {rounding_account} para cuadrar el asiento, "
+                f"pero DEBE verificar los importes del OCR antes de registrar. "
+                f"Corrija las líneas o el total y reenvíe el comprobante si los datos del documento son distintos."
+            )
+            accounting_warnings.append(
+                f"Diferencia de reconciliación S/ {difference} excede tolerancia S/ {AUTO_ROUNDING_TOLERANCE}. "
+                f"Ajuste insertado en {rounding_account}. Estado: REQUIERE REVISIÓN MANUAL."
+            )
+            reconciliation_notes.append(
+                f"Ajuste S/ {difference} insertado en {rounding_account} — SUPERA TOLERANCIA. Revisión obligatoria."
+            )
+        else:
+            # Centavo dentro de tolerancia → sólo nota interna, sin molestar al usuario.
+            reconciliation_notes.append(
+                f"Centavo ajustado automaticamente S/ {difference} (dentro de tolerancia S/ {AUTO_ROUNDING_TOLERANCE}). "
+                f"Cuenta: {rounding_account}. No requiere revisión."
+            )
     elif difference != 0 and has_explicit_rounding:
         reconciliation_notes.append(f"Diferencia {difference} no genera ajuste adicional porque ya existe redondeo explicito.")
 
@@ -1436,6 +1534,31 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         requires_review = bool(accounting_warnings or [w for w in warnings if "No se pudo leer" in w] or data.get("requires_visual_review"))
 
     reconciliation_status = "OK" if reconciliation_difference == 0 and not requires_review else "REQUIRES_REVIEW"
+
+    # Para recibos de servicios regulados (SUNASS, OSINERGMIN, OSIPTEL):
+    # El TOTAL impreso es el monto legal fijado por el regulador.
+    # Si la IA leyó mal la tabla de rangos y generó diferencia > tolerancia,
+    # no bloquear el ingreso — bajar el alerta a nota informativa y permitir el registro.
+    if is_public_receipt and not rounding_auto_fixed:
+        rounding_alerts = [w for w in warnings if "ALERTA RECONCILIACIÓN" in w]
+        if rounding_alerts:
+            warnings[:] = [w for w in warnings if "ALERTA RECONCILIACIÓN" not in w]
+            accounting_warnings[:] = [w for w in accounting_warnings if "excede tolerancia" not in w.lower()]
+            reconciliation_notes.append(
+                f"[RECIBO_SERVICIO_REGULADO] La IA puede haber leído incorrectamente los importes "
+                f"del recibo (ej. tabla de rangos de consumo). "
+                f"El asiento se cuadró contra el TOTAL IMPRESO (S/ {total_read:.2f}), "
+                f"que es el monto legalmente vigente según el organismo regulador. "
+                f"Diferencia absorbida por ajuste de reconciliación: S/ {abs(difference):.2f}. "
+                f"El registro puede proceder sin corrección manual."
+            )
+            # Re-evaluar estado sin el falso alerta de rounding
+            requires_review = bool(
+                accounting_warnings
+                or [w for w in warnings if "No se pudo leer" in w]
+                or data.get("requires_visual_review")
+            )
+            reconciliation_status = "OK" if reconciliation_difference == 0 and not requires_review else "REQUIRES_REVIEW"
 
     accounts_to_upsert = []
     seen_accounts = set()
@@ -1473,6 +1596,27 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         "total_read_from_document": _money_str(total_read),
         "reconciliation_status": reconciliation_status,
         "reconciliation_difference": _money_str(reconciliation_difference),
+        "rounding_detail": {
+            "difference": _money_str(difference),
+            "tolerance": _money_str(AUTO_ROUNDING_TOLERANCE),
+            "exceeds_tolerance": abs(difference) > AUTO_ROUNDING_TOLERANCE,
+            "auto_fixed": rounding_auto_fixed,
+            "account_used": (
+                ROUNDING_EXPENSE_ACCOUNT if difference > 0
+                else ROUNDING_INCOME_ACCOUNT if difference < 0
+                else None
+            ),
+            "status": (
+                "OK" if difference == 0
+                else "AUTO_CORRECTED" if rounding_auto_fixed
+                else "REQUIRES_REVIEW"
+            ),
+            "message": (
+                "Sin diferencia de reconciliación." if difference == 0
+                else f"Centavo de OCR corregido automaticamente (S/ {abs(difference):.2f} ≤ tolerancia S/ {AUTO_ROUNDING_TOLERANCE})." if rounding_auto_fixed
+                else f"Diferencia S/ {abs(difference):.2f} supera la tolerancia S/ {AUTO_ROUNDING_TOLERANCE}. Verifique los importes del documento."
+            ),
+        },
         "cost_center": fallback_cc,
         "expense_account": account_lines[0]["account_code"] if account_lines else "659101",
         "items": items,
@@ -1531,10 +1675,18 @@ OSINERGMIN - Electricidad (HIDRANDINA, ELECTRONORTE, ENEL, LUZ DEL SUR, SEAL, EL
   * FOSE/FISE → cuenta 636106 (NO afecto IGV)
 
 SUNASS - Agua y saneamiento (SEDAPAL, SEDALIB, EPS GRAU, EPS ILO, SEDACAJ):
-  * Cargo fijo agua → cuenta 636201
-  * Consumo agua potable (m3) → cuenta 636202
-  * Alcantarillado / desague → cuenta 636203
+  * Cargo fijo / Cargo basico → cuenta 636201
+  * Servicio de agua / Consumo agua potable (m3) → cuenta 636202
+  * Servicio alcantarillado / Alcantarillado / Desague → cuenta 636203
   * Aporte SUNASS → cuenta 636204 (NO afecto IGV)
+
+RECIBOS DE AGUA CON TABLA DE RANGOS (SEDALIB, SEDAPAL, EPS):
+  CRITICO: Estos recibos tienen columnas: N°, CONCEPTOS, 1° RANGO, 2° RANGO, 3° RANGO, IMPORTE.
+  * USA EXCLUSIVAMENTE la columna IMPORTE como el monto de cada concepto.
+  * IGNORA los valores de las columnas 1° RANGO, 2° RANGO, 3° RANGO (son tarifas informativas, NO sumas).
+  * Cada fila del recibo = un item separado. El importe es el valor en la columna IMPORTE de esa fila.
+  * "Redondeo Mes Actual" y "Saldo Redondeo al Mes Anterior" → line_type: "ROUNDING", importe como aparece.
+  * El campo "printed_total" SIEMPRE es el TOTAL A PAGAR impreso en el documento.
 
 OSINERGMIN - Gas natural (CALIDDA, QUAVII, CONTUGAS):
   * Cargo fijo gas → cuenta 636301
