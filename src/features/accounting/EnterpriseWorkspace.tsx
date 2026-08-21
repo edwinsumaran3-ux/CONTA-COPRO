@@ -34,7 +34,7 @@ const SaleFormEnterprise     = lazy(() => import('./SaleFormEnterprise').then(m 
 const MassiveUpload          = lazy(() => import('./MassiveUpload').then(m => ({ default: m.MassiveUpload })));
 const PurchaseFormEnterprise = lazy(() => import('./PurchaseFormEnterprise').then(m => ({ default: m.PurchaseFormEnterprise })));
 const ApiConfigPanel         = lazy(() => import('../settings/ApiConfigPanel').then(m => ({ default: m.ApiConfigPanel })));
-const SunatMonitor           = lazy(() => import('../sunat/SunatMonitor').then(m => ({ default: m.SunatMonitor })));
+const DianMonitor           = lazy(() => import('../sunat/DianMonitor').then(m => ({ default: m.DianMonitor })));
 const DeclaracionMensual     = lazy(() => import('../sunat/DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })));
 const SunatPortalHub         = lazy(() => import('../sunat/SunatPortalHub').then(m => ({ default: m.SunatPortalHub })));
 const AuditHealthDashboard   = lazy(() => import('../audit/AuditHealthDashboard').then(m => ({ default: m.AuditHealthDashboard })));
@@ -1510,7 +1510,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       return <MassiveUpload />;
     }
     if (selectedView === 'integraciones') {
-      return <SunatMonitor />;
+      return <DianMonitor />;
     }
     if (selectedView === 'config') {
       return <ApiConfigPanel />;
