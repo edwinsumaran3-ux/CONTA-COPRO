@@ -94,3 +94,7 @@ docker-compose.override.yml
 dist/
 
 .vercel
+
+.env
+.env.local
+.env.production
