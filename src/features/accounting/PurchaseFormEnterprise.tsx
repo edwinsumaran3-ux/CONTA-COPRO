@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+﻿import React, { useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
 import { Search24Regular } from '@fluentui/react-icons';
 
@@ -797,7 +797,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     setRucState('validating');
     setRucMessage('Consultando servicio externo...');
     try {
-      const response = await fetch(`https://api.apis.net.pe/v2/sunat/ruc?numero=${form.supplierRuc}`);
+      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/ruc?numero=${form.supplierRuc}`);
       if (response.ok) {
         const data = await response.json();
         setSupplierName(data.razonSocial || data.nombre || supplierName);
@@ -806,7 +806,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         return;
       }
       setRucState('unknown');
-      setRucMessage('SUNAT externo no disponible. Continuar con validación manual.');
+      setRucMessage('DIAN externo no disponible. Continuar con validación manual.');
     } catch {
       setRucState('unknown');
       setRucMessage('No se pudo validar externamente. Verifica red/CORS.');
@@ -1172,4 +1172,5 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
 };
 
 export default PurchaseFormEnterprise;
+
 

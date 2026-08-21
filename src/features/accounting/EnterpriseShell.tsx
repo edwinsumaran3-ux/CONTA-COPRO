@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 
 export const EnterpriseShell = ({ children }: { children: React.ReactNode }) => {
   return (
@@ -10,7 +10,7 @@ export const EnterpriseShell = ({ children }: { children: React.ReactNode }) => 
       </header>
       <div className="flex flex-1 overflow-hidden">
         <aside className="w-60 bg-white border-r">
-          {['Contabilidad', 'Facturación', 'SUNAT', 'Bancos', 'Auditoría IA', 'Configuración'].map(x => (
+          {['Contabilidad', 'Facturación', 'DIAN', 'Bancos', 'Auditoría IA', 'Configuración'].map(x => (
             <div key={x} className="px-4 py-3 border-b text-sm hover:bg-neutral-100 cursor-pointer">{x}</div>
           ))}
         </aside>
@@ -19,3 +19,4 @@ export const EnterpriseShell = ({ children }: { children: React.ReactNode }) => 
     </div>
   );
 };
+

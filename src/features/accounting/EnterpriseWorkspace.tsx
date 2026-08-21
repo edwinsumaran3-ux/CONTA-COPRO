@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Badge, Button, Checkbox, Field, Input, Textarea } from '@fluentui/react-components';
 import {
   Add24Regular,
@@ -34,9 +34,9 @@ const SaleFormEnterprise     = lazy(() => import('./SaleFormEnterprise').then(m 
 const MassiveUpload          = lazy(() => import('./MassiveUpload').then(m => ({ default: m.MassiveUpload })));
 const PurchaseFormEnterprise = lazy(() => import('./PurchaseFormEnterprise').then(m => ({ default: m.PurchaseFormEnterprise })));
 const ApiConfigPanel         = lazy(() => import('../settings/ApiConfigPanel').then(m => ({ default: m.ApiConfigPanel })));
-const DianMonitor           = lazy(() => import('../sunat/DianMonitor').then(m => ({ default: m.DianMonitor })));
-const DeclaracionMensual     = lazy(() => import('../sunat/DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })));
-const SunatPortalHub         = lazy(() => import('../sunat/SunatPortalHub').then(m => ({ default: m.SunatPortalHub })));
+const DianMonitor           = lazy(() => import('../DIAN/DianMonitor').then(m => ({ default: m.DianMonitor })));
+const DeclaracionMensual     = lazy(() => import('../DIAN/DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })));
+const DIANPortalHub         = lazy(() => import('../DIAN/DIANPortalHub').then(m => ({ default: m.DIANPortalHub })));
 const AuditHealthDashboard   = lazy(() => import('../audit/AuditHealthDashboard').then(m => ({ default: m.AuditHealthDashboard })));
 const ComprasEnhanced        = lazy(() => import('./ComprasEnhanced').then(m => ({ default: m.ComprasEnhanced })));
 const PayrollGrid            = lazy(() => import('../payroll/PayrollGrid').then(m => ({ default: m.PayrollGrid })));
@@ -211,7 +211,7 @@ const statusLabel = (status?: string) => {
   if (value === 'POSTED') return 'POSTEADO';
   if (value === 'PENDING') return 'PENDIENTE';
   if (value === 'REVIEW') return 'REVISION';
-  if (value === 'SUNAT') return 'SUNAT';
+  if (value === 'DIAN') return 'DIAN';
 
   return value || 'PENDIENTE';
 };
@@ -248,8 +248,8 @@ const railItems = [
   { id: 'cxcxp',          label: 'CXC/CXP',          icon: BuildingBank24Regular,   feature: null },
   { id: 'inventario',     label: 'Inventario',       icon: Database24Regular,       feature: 'inventory' },
   { id: 'planillas',      label: 'Planillas',        icon: PersonMoney24Regular,    feature: 'payroll' },
-  { id: 'declaracion',    label: 'Declaracion SUNAT', icon: ShieldCheckmark24Regular, feature: null },
-  { id: 'sunat_portal',   label: 'Portal SUNAT',      icon: BuildingBank24Regular,    feature: null },
+  { id: 'declaracion',    label: 'Declaracion DIAN', icon: ShieldCheckmark24Regular, feature: null },
+  { id: 'DIAN_portal',   label: 'Portal DIAN',      icon: BuildingBank24Regular,    feature: null },
   { id: 'integraciones',  label: 'Integraciones',    icon: Database24Regular,       feature: 'integrations' },
   { id: 'owner',          label: 'Owner Portal',     icon: Database24Regular,       feature: 'superAdmin' },
   { id: 'config',         label: 'Configuracion',    icon: SlideSettings24Regular,  feature: null },
@@ -440,7 +440,7 @@ export const EnterpriseWorkspace = ({ userRole = 'ADMIN', userPlan = 'PREMIUM' }
   const [activePanel, setActivePanel] = useState<PanelType>(null);
   const [statusMessage, setStatusMessage] = useState('Inicializando CONTA_PRO Enterprise...');
   const [aiMessage, setAiMessage] = useState('Motor IA en espera');
-  const [copilotQuestion, setCopilotQuestion] = useState('Detecta riesgos SUNAT y diferencias materiales de mayo 2026.');
+  const [copilotQuestion, setCopilotQuestion] = useState('Detecta riesgos DIAN y diferencias materiales de mayo 2026.');
   const [isRunningAi, setIsRunningAi] = useState(false);
   const [selectedView, setSelectedView] = useState('dashboard');
   
@@ -918,7 +918,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         date: item.entry_date ?? '2026-05-01',
         period: item.period || String(item.entry_date ?? '').slice(0, 7),
         description: item.description || 'Sin descripcion',
-        status: statusLabel(item.sunat_status ?? item.status),
+        status: statusLabel(item.DIAN_status ?? item.status),
         hash: item.row_hash ?? 'sin-hash',
         previousHash: item.previous_hash,
         sourceModule: moduleLabel(item.source_module),
@@ -1499,10 +1499,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         </div>
       );
     }
-    if (selectedView === 'sunat_portal') {
+    if (selectedView === 'DIAN_portal') {
       return (
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
-          <SunatPortalHub />
+          <DIANPortalHub />
         </div>
       );
     }
@@ -2156,5 +2156,6 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     </div>
  );
  };
+
 
 

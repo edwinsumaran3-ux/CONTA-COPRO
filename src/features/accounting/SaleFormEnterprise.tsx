@@ -1,4 +1,4 @@
-/* CONTA_PRO: convertido desde PurchaseFormEnterprise.tsx para ventas.
+﻿/* CONTA_PRO: convertido desde PurchaseFormEnterprise.tsx para ventas.
    Asiento base: Debe 1212 CxC, Haber 70xx ingresos, Haber 40111 IGV debito fiscal.
 */
 import React, { useMemo, useRef, useState } from 'react';
@@ -853,7 +853,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     setRucState('validating');
     setRucMessage('Consultando servicio externo...');
     try {
-      const response = await fetch(`https://api.apis.net.pe/v2/sunat/ruc?numero=${form.customerRuc}`);
+      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/ruc?numero=${form.customerRuc}`);
       if (response.ok) {
         const data = await response.json();
         setCustomerName(data.razonSocial || data.nombre || customerName);
@@ -862,7 +862,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         return;
       }
       setRucState('unknown');
-      setRucMessage('SUNAT externo no disponible. Continuar con validación manual.');
+      setRucMessage('DIAN externo no disponible. Continuar con validación manual.');
     } catch {
       setRucState('unknown');
       setRucMessage('No se pudo validar externamente. Verifica red/CORS.');
@@ -1314,4 +1314,5 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
 };
 
 export default SaleFormEnterprise;
+
 
