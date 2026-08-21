@@ -34,9 +34,9 @@ const SaleFormEnterprise     = lazy(() => import('./SaleFormEnterprise').then(m 
 const MassiveUpload          = lazy(() => import('./MassiveUpload').then(m => ({ default: m.MassiveUpload })));
 const PurchaseFormEnterprise = lazy(() => import('./PurchaseFormEnterprise').then(m => ({ default: m.PurchaseFormEnterprise })));
 const ApiConfigPanel         = lazy(() => import('../settings/ApiConfigPanel').then(m => ({ default: m.ApiConfigPanel })));
-const DianMonitor           = lazy(() => import('../DIAN/DianMonitor').then(m => ({ default: m.DianMonitor })));
-const DeclaracionMensual     = lazy(() => import('../DIAN/DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })));
-const DIANPortalHub         = lazy(() => import('../DIAN/DIANPortalHub').then(m => ({ default: m.DIANPortalHub })));
+const DianMonitor           = lazy(() => import('./DianMonitor').then(m => ({ default: m.DianMonitor })).then(m => ({ default: m.DianMonitor })));
+const DeclaracionMensual     = lazy(() => import('./DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })).then(m => ({ default: m.DeclaracionMensual })));
+const DIANPortalHub         = lazy(() => import('./DianPortalHub').then(m => ({ default: m.DianPortalHub })).then(m => ({ default: m.DIANPortalHub })));
 const AuditHealthDashboard   = lazy(() => import('../audit/AuditHealthDashboard').then(m => ({ default: m.AuditHealthDashboard })));
 const ComprasEnhanced        = lazy(() => import('./ComprasEnhanced').then(m => ({ default: m.ComprasEnhanced })));
 const PayrollGrid            = lazy(() => import('../payroll/PayrollGrid').then(m => ({ default: m.PayrollGrid })));
@@ -2156,6 +2156,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     </div>
  );
  };
+
+
+
+
 
 
 
