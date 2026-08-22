@@ -37,6 +37,15 @@ class Settings(BaseSettings):
     chroma_persist_directory: str = "./.chroma"
     chroma_collection_name: str = "contapro_legal_docs"
 
+    # --- Agente IA conversacional (razonamiento ReAct) ---
+    agent_llm_provider: str = "auto"          # auto | gemini | claude | ollama
+    agent_max_reasoning_steps: int = 6        # iteraciones máximas del loop
+    agent_memory_max_messages: int = 24       # mensajes de memoria por sesión
+    ollama_base_url: str = "http://localhost:11434"
+    ollama_model: str = "llama3.1"
+    openai_api_key: str | None = None         # Whisper STT opcional
+    whisper_model: str = "whisper-1"
+
     # --- DIAN (Colombia) ---
     dian_endpoint: str | None = None
     dian_habilitacion_endpoint: str | None = None

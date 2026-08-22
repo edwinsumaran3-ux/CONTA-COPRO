@@ -31,6 +31,7 @@ try:
 except ImportError:
     _otel_available = False
 from src.api.routes.ai import router as ai_router
+from src.api.routes.ai_agents import router as ai_agents_router
 from src.api.routes.auth import router as auth_router
 from src.api.routes.business_intelligence import router as bi_router
 from src.api.routes.events import router as events_router
@@ -163,6 +164,7 @@ def create_app() -> FastAPI:
     app.include_router(reports_router, prefix="/api/v1")
     app.include_router(tax_router, prefix="/api/v1")
     app.include_router(ai_router, prefix="/api/v1")
+    app.include_router(ai_agents_router, prefix="/api/v1")
     app.include_router(hr_router, prefix="/api/v1")
     app.include_router(integrations_router, prefix="/api/v1")
     app.include_router(events_router, prefix="/api/v1")
