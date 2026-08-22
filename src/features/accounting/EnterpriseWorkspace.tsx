@@ -48,6 +48,7 @@ const OwnerDashboard         = lazy(() => import('../client-portal/OwnerDashboar
 const WarehouseCommandCenter = lazy(() => import('../inventory/WarehouseCommandCenter'));
 const ApexLogixCore          = lazy(() => import('../inventory/EnterpriseFulfillmentCommandCenter'));
 const ArchitectureExplorer   = lazy(() => import('../../components/ArchitectureExplorer').then(m => ({ default: m.ArchitectureExplorer })));
+const VoiceAgentsPanel       = lazy(() => import('../voice/VoiceAgentsPanel').then(m => ({ default: m.VoiceAgentsPanel })));
 
 import { PeriodCloseAction } from './PeriodCloseAction';
 import { useTenantStore, type Company } from '../../hooks/useTenantStore';
@@ -251,6 +252,7 @@ const railItems = [
   { id: 'planillas',      label: 'Planillas',        icon: PersonMoney24Regular,    feature: 'payroll' },
   { id: 'declaracion',    label: 'Declaracion DIAN', icon: ShieldCheckmark24Regular, feature: null },
   { id: 'DIAN_portal',   label: 'Portal DIAN',      icon: BuildingBank24Regular,    feature: null },
+  { id: 'agentes_ia',    label: 'Agentes IA Voz',   icon: Bot24Regular,             feature: null },
   { id: 'integraciones',  label: 'Integraciones',    icon: Database24Regular,       feature: 'integrations' },
   { id: 'owner',          label: 'Owner Portal',     icon: Database24Regular,       feature: 'superAdmin' },
   { id: 'config',         label: 'Configuracion',    icon: SlideSettings24Regular,  feature: null },
@@ -1518,6 +1520,15 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     }
     if (selectedView === 'dev_center') {
       return <ArchitectureExplorer />;
+    }
+    if (selectedView === 'agentes_ia') {
+      return (
+        <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+          <Suspense fallback={ModuleFallback}>
+            <VoiceAgentsPanel apiBase={API_BASE} token={token} tenantId={getTenantId()} />
+          </Suspense>
+        </div>
+      );
     }
     if (selectedView === 'tesoreria') {
       return <TreasuryPanel token={token || ''} apiBase={API_BASE} tenantId={getTenantId()} />;
