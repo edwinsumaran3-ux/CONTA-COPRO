@@ -53,9 +53,9 @@ type LedgerAccount = {
 };
 
 const FALLBACK_LEDGER_ACCOUNTS: LedgerAccount[] = [
-  { code: "2011", name: "Inventarios", statement: "BALANCE", nature: "DEBIT" },
-  { code: "6911", name: "Costo de ventas", statement: "INCOME", nature: "DEBIT", accepts_cost_center: true },
-  { code: "7599", name: "Ajuste positivo de inventario", statement: "INCOME", nature: "CREDIT" },
+  { code: "1435", name: "Mercancías no fabricadas por la empresa", statement: "BALANCE", nature: "DEBIT" },
+  { code: "613505", name: "Costo de ventas - mercancías", statement: "INCOME", nature: "DEBIT", accepts_cost_center: true },
+  { code: "4295", name: "Ingresos diversos - ajuste positivo de inventario", statement: "INCOME", nature: "CREDIT" },
 ];
 
 const normalizeApiNumber = (value: unknown) => {
@@ -476,9 +476,9 @@ export default function ApexLogixCore({
     type:"261_GOODS_ISSUE_WORK_ORDER",
     cc:"",
     wh:"WH-BOG-01",
-    inventoryAccount:"2011",
-    cogsAccount:"6911",
-    adjustmentAccount:"7599",
+          inventoryAccount:"1435",
+          cogsAccount:"613505",
+          adjustmentAccount:"4295",
   });
   const [newToken, setNewToken] = useState({ tool:"", worker:"", cc:"", days:"7" });
   const [apiBaseUrl, setApiBaseUrl] = useState(apiBase);
@@ -772,9 +772,9 @@ export default function ApexLogixCore({
       type:"261_GOODS_ISSUE_WORK_ORDER",
       cc:"",
       wh:"WH-BOG-01",
-      inventoryAccount:"2011",
-      cogsAccount:"6911",
-      adjustmentAccount:"7599",
+          inventoryAccount:"1435",
+          cogsAccount:"613505",
+          adjustmentAccount:"4295",
     });
     if (postedEntryId) {
       onStatus?.(`Movimiento ${id} posteado al Libro Diario con asiento ${postedEntryId.slice(0,8)}.`);

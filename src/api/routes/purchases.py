@@ -64,8 +64,8 @@ COST_CENTER_LIBRARY = {
 PUC_RULE_LIBRARY = [
     # ── SERVICIOS / GASTOS CORRIENTES (no ingresan al almacén) ──────────────
     {
-        "account_code": "636101",
-        "account_name": "Servicios basicos",
+        "account_code": "513530",
+        "account_name": "Servicios publicos",
         "is_inventory": False,
         "keywords": [
             "agua", "alcantarillado", "acueducto", "luz", "electricidad", "energia", "energia activa",
@@ -79,8 +79,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "632101",
-        "account_name": "Asesoria y consultoria",
+        "account_code": "5110",
+        "account_name": "Honorarios",
         "is_inventory": False,
         "keywords": ["asesoria", "consultoria", "consultor", "legal", "contable", "auditoria", "honorario", "profesional"],
         "default_cost_center": "BOG-ADM",
@@ -90,8 +90,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "624101",
-        "account_name": "Transportes y fletes",
+        "account_code": "519595",
+        "account_name": "Otros gastos - transportes y fletes",
         "is_inventory": False,
         "keywords": ["flete", "transporte", "courier", "delivery", "traslado", "carga", "envio"],
         "default_cost_center": "LOG-ALM",
@@ -101,8 +101,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "634101",
-        "account_name": "Mantenimiento y reparaciones (servicio)",
+        "account_code": "5145",
+        "account_name": "Mantenimiento y reparaciones",
         "is_inventory": False,
         "keywords": ["mantenimiento", "reparacion", "soporte tecnico", "servicio tecnico"],
         "default_cost_center": "BOG-ADM",
@@ -112,8 +112,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "635101",
-        "account_name": "Alquileres",
+        "account_code": "5120",
+        "account_name": "Arrendamientos",
         "is_inventory": False,
         "keywords": ["alquiler", "arrendamiento", "renta", "local"],
         "default_cost_center": "BOG-ADM",
@@ -123,8 +123,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "637101",
-        "account_name": "Publicidad y marketing",
+        "account_code": "529530",
+        "account_name": "Publicidad, propaganda y promocion",
         "is_inventory": False,
         "keywords": ["publicidad", "marketing", "anuncio", "campaña", "redes", "diseño grafico"],
         "default_cost_center": "BOG-COM",
@@ -135,8 +135,8 @@ PUC_RULE_LIBRARY = [
     },
     # ── INVENTARIO — BIENES FÍSICOS QUE INGRESAN AL ALMACÉN ─────────────────
     {
-        "account_code": "2011",
-        "account_name": "Mercaderias manufacturadas",
+        "account_code": "1435",
+        "account_name": "Mercancias no fabricadas por la empresa",
         "is_inventory": True,
         "item_class": "MERCADERIA",
         "keywords": [
@@ -150,8 +150,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "2012",
-        "account_name": "Mercaderias no manufacturadas",
+        "account_code": "1435",
+        "account_name": "Mercancias no fabricadas por la empresa",
         "is_inventory": True,
         "item_class": "MERCADERIA",
         "keywords": [
@@ -165,8 +165,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "2411",
-        "account_name": "Materias primas para productos manufacturados",
+        "account_code": "1405",
+        "account_name": "Materias primas",
         "is_inventory": True,
         "item_class": "MATERIA_PRIMA",
         "keywords": [
@@ -182,8 +182,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "2412",
-        "account_name": "Materias primas para productos no manufacturados",
+        "account_code": "1405",
+        "account_name": "Materias primas",
         "is_inventory": True,
         "item_class": "MATERIA_PRIMA",
         "keywords": [
@@ -197,8 +197,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "2522",
-        "account_name": "Suministros",
+        "account_code": "1435",
+        "account_name": "Mercancias - suministros",
         "is_inventory": True,
         "item_class": "INSUMOS",
         "keywords": [
@@ -221,8 +221,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "2523",
-        "account_name": "Repuestos",
+        "account_code": "1450",
+        "account_name": "Repuestos y accesorios",
         "is_inventory": True,
         "item_class": "INSUMOS",
         "keywords": [
@@ -237,8 +237,8 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
-        "account_code": "3336",
-        "account_name": "Equipos diversos (activo fijo)",
+        "account_code": "1528",
+        "account_name": "Equipo de oficina (activo fijo)",
         "is_inventory": True,
         "item_class": "ACTIVO_FIJO",
         "keywords": [
@@ -254,10 +254,10 @@ PUC_RULE_LIBRARY = [
         "requires_support": True,
     },
     {
-        # 3337 = SOLO herramientas ELÉCTRICA$ MECÁNICAS de alto valor (taladro, amoladora, etc.)
-        # Herramientas MANUALES de bajo valor (pala, pico, comba) → 2522 (suministros)
-        "account_code": "3337",
-        "account_name": "Herramientas y utensilios electromecánicos",
+        # 1524 = SOLO herramientas ELÉCTRICAS Y MECÁNICAS de alto valor (taladro, amoladora, etc.)
+        # Herramientas MANUALES de bajo valor (pala, pico, comba) → 1435 (mercancías)
+        "account_code": "1524",
+        "account_name": "Maquinaria y equipo - herramientas electromecánicas",
         "is_inventory": True,
         "item_class": "HERRAMIENTAS",
         "keywords": [
@@ -276,15 +276,21 @@ PUC_RULE_LIBRARY = [
 ]
 
 # Mapa rapido cuenta inventario → clase de articulo (para auto-crear en almacen)
+# Prefijos PUC colombiano: clase 14 (inventarios) y clase 15 (propiedades planta y equipo)
 INVENTARIO_ACCOUNT_CLASS: dict[str, str] = {
-    "20": "MERCADERIA",
-    "21": "MERCADERIA",
-    "22": "MERCADERIA",
-    "24": "MATERIA_PRIMA",
-    "25": "INSUMOS",
-    "26": "INSUMOS",
-    "33": "ACTIVO_FIJO",
-    "34": "ACTIVO_FIJO",
+    "1405": "MATERIA_PRIMA",
+    "1410": "MERCADERIA",
+    "1430": "MERCADERIA",
+    "1435": "MERCADERIA",
+    "1445": "INSUMOS",
+    "1450": "INSUMOS",
+    "1455": "INSUMOS",
+    "1516": "ACTIVO_FIJO",
+    "1520": "ACTIVO_FIJO",
+    "1524": "ACTIVO_FIJO",
+    "1528": "ACTIVO_FIJO",
+    "1532": "ACTIVO_FIJO",
+    "1544": "ACTIVO_FIJO",
 }
 
 # ─── CREG: Electricidad ────────────────────────────────────────────────
@@ -292,27 +298,27 @@ ELECTRIC_REGULATED_RULES = [
     {
         "keywords": ("ALUMBRADO PUBLICO", "CARGO ALUMBRADO", "APORTE ALUMBRADO"),
         "account_code": "513530",
-        "account_name": "Energia electrica - Aporte Ordenanza municipal de alumbrado",
+        "account_name": "Energia electrica - Aporte alumbrado publico municipal",
         "taxable": False,
-        "tax_treatment": "Cargo regulado Ordenanza municipal de alumbrado no afecto al IVA; subcuenta de electricidad.",
+        "tax_treatment": "Cargo regulado de alumbrado publico municipal no afecto al IVA; subcuenta de electricidad.",
     },
     {
         "keywords": ("FAZNI", "FONDO DE SOLIDARIDAD ENERGETICA"),
-        "account_code": "636106",
+        "account_code": "513530",
         "account_name": "Energia electrica - FAZNI",
         "taxable": False,
-        "tax_treatment": "Cargo regulado FAZNI no afecto al IVA.",
+        "tax_treatment": "Cargo regulado FAZNI (zonas no interconectadas) no afecto al IVA.",
     },
     {
         "keywords": ("ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO", "CARGO CONFIABILIDAD ALUMBRADO"),
-        "account_code": "636103",
+        "account_code": "513530",
         "account_name": "Energia electrica - Alumbrado publico",
         "taxable": True,
         "tax_treatment": "Cargo regulado de alumbrado publico afecto al IVA.",
     },
     {
         "keywords": ("CARGO FIJO", "CARGO FIJO ELECTRICIDAD"),
-        "account_code": "636102",
+        "account_code": "513530",
         "account_name": "Energia electrica - Cargo fijo",
         "taxable": True,
         "tax_treatment": "Cargo fijo regulado del servicio electrico afecto al IVA.",
@@ -323,7 +329,7 @@ ELECTRIC_REGULATED_RULES = [
             "REPOSICION", "REPOSICIÓN", "MANTENIMIENTO ELECTRICO", "MANTENIMIENTO ELÉCTRICO",
             "CARGO POR REPOSICION",
         ),
-        "account_code": "636104",
+        "account_code": "513595",
         "account_name": "Energia electrica - Reposicion y mantenimiento",
         "taxable": True,
         "tax_treatment": "Cargo regulado de reposicion y mantenimiento afecto al IVA.",
@@ -333,7 +339,7 @@ ELECTRIC_REGULATED_RULES = [
             "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "CONSUMO ACTIVO",
             "ENERGIA REACTIVA", "ENERGÍA REACTIVA", "POTENCIA",
         ),
-        "account_code": "636101",
+        "account_code": "513530",
         "account_name": "Energia electrica - Consumo activo",
         "taxable": True,
         "tax_treatment": "Consumo de energia electrica activa afecto al IVA.",
@@ -343,13 +349,13 @@ ELECTRIC_REGULATED_RULES = [
 # ─── SSPD: Agua potable y saneamiento ──────────────────────────────────────
 WATER_REGULATED_RULES = [
     {
-        # "Cargo fijo" en contexto agua = 636201. El service_type=WATER garantiza que
-        # no colisiona con la regla eléctrica de CARGO FIJO (636102).
+        # "Cargo fijo" en contexto agua = 513506. El service_type=WATER garantiza que
+        # no colisiona con la regla eléctrica de CARGO FIJO (513530).
         "keywords": (
             "CARGO FIJO", "CARGO FIJO AGUA", "CARGO FIJO DE AGUA",
             "CARGO BASICO", "CARGO BASICO AGUA",
         ),
-        "account_code": "636201",
+        "account_code": "513506",
         "account_name": "Agua potable - Cargo fijo",
         "taxable": True,
         "tax_treatment": "Cargo fijo regulado del servicio de agua potable afecto al IVA.",
@@ -360,24 +366,24 @@ WATER_REGULATED_RULES = [
             "CONSUMO DE AGUA", "AGUA POTABLE", "VOLUMEN CONSUMIDO",
             "M3", "METROS CUBICOS", "METROS CÚBICOS",
         ),
-        "account_code": "636202",
+        "account_code": "513506",
         "account_name": "Agua potable - Consumo",
         "taxable": True,
         "tax_treatment": "Consumo de agua potable afecto al IVA.",
     },
     {
         "keywords": (
-            "SERVICIO ALCANTARILLADO", "ALCANTARILLADO", "DESAGUE", "DESAGÜE",
+            "SERVICIO ALCANTARILLADO", "ALCANTARILLADO",
             "SERVICIO DE ALCANTARILLADO", "TRATAMIENTO", "AGUAS RESIDUALES",
         ),
-        "account_code": "636203",
+        "account_code": "513506",
         "account_name": "Agua potable - Alcantarillado y saneamiento",
         "taxable": True,
         "tax_treatment": "Cargo de alcantarillado y saneamiento afecto al IVA.",
     },
     {
         "keywords": ("SSPD", "APORTE SSPD", "REGULACION SSPD"),
-        "account_code": "636204",
+        "account_code": "513530",
         "account_name": "Agua potable - Aporte SSPD",
         "taxable": False,
         "tax_treatment": "Cargo regulado SSPD no afecto al IVA.",
@@ -388,7 +394,7 @@ WATER_REGULATED_RULES = [
 GAS_REGULATED_RULES = [
     {
         "keywords": ("CARGO FIJO GAS", "CARGO FIJO DE GAS", "CARGO BASICO GAS"),
-        "account_code": "636301",
+        "account_code": "519515",
         "account_name": "Gas natural - Cargo fijo",
         "taxable": True,
         "tax_treatment": "Cargo fijo regulado del servicio de gas natural afecto al IVA.",
@@ -398,14 +404,14 @@ GAS_REGULATED_RULES = [
             "CONSUMO DE GAS", "GAS NATURAL", "VOLUMEN GAS",
             "M3 GAS", "THERMS", "ENERGIA GAS",
         ),
-        "account_code": "636302",
+        "account_code": "519515",
         "account_name": "Gas natural - Consumo",
         "taxable": True,
         "tax_treatment": "Consumo de gas natural afecto al IVA.",
     },
     {
         "keywords": ("TRANSPORTE GAS", "CARGO TRANSPORTE", "DISTRIBUCION GAS"),
-        "account_code": "636303",
+        "account_code": "519515",
         "account_name": "Gas natural - Transporte y distribucion",
         "taxable": True,
         "tax_treatment": "Cargo de transporte y distribucion de gas afecto al IVA.",
@@ -419,7 +425,7 @@ TELECOM_REGULATED_RULES = [
             "RENTA BASICA", "CARGO FIJO TELEFONO", "CARGO FIJO INTERNET",
             "CARGO BASICO", "PLAN BASICO",
         ),
-        "account_code": "636401",
+        "account_code": "513540",
         "account_name": "Telecomunicaciones - Cargo fijo / renta basica",
         "taxable": True,
         "tax_treatment": "Cargo fijo de telecomunicaciones afecto al IVA.",
@@ -429,7 +435,7 @@ TELECOM_REGULATED_RULES = [
             "INTERNET", "BANDA ANCHA", "FIBRA OPTICA", "FIBRA ÓPTICA",
             "SERVICIO INTERNET", "ACCESO INTERNET",
         ),
-        "account_code": "636402",
+        "account_code": "513595",
         "account_name": "Telecomunicaciones - Internet",
         "taxable": True,
         "tax_treatment": "Servicio de internet afecto al IVA.",
@@ -439,7 +445,7 @@ TELECOM_REGULATED_RULES = [
             "TELEFONIA", "TELEFONÍA", "LLAMADAS", "MINUTOS",
             "TELEFONO FIJO", "TELÉFONO FIJO", "LINEA TELEFONICA",
         ),
-        "account_code": "636403",
+        "account_code": "513540",
         "account_name": "Telecomunicaciones - Telefonia",
         "taxable": True,
         "tax_treatment": "Servicio de telefonia afecto al IVA.",
@@ -449,17 +455,17 @@ TELECOM_REGULATED_RULES = [
             "CABLE", "TV CABLE", "TELEVISION", "TELEVISIÓN",
             "SENAL TV", "SEÑAL TV", "STREAMING",
         ),
-        "account_code": "636404",
+        "account_code": "513540",
         "account_name": "Telecomunicaciones - Television por cable",
         "taxable": True,
         "tax_treatment": "Servicio de television por cable afecto al IVA.",
     },
     {
-        "keywords": ("CRC", "APORTE CRC", "FONTEL"),
-        "account_code": "636405",
-        "account_name": "Telecomunicaciones - Aporte CRC/FONTEL",
+        "keywords": ("CRC", "APORTE CRC"),
+        "account_code": "513595",
+        "account_name": "Telecomunicaciones - Aporte CRC",
         "taxable": False,
-        "tax_treatment": "Aporte regulado CRC/FONTEL no afecto al IVA.",
+        "tax_treatment": "Aporte regulado CRC no afecto al IVA.",
     },
 ]
 
@@ -480,7 +486,7 @@ LEGAL_TAX_REVIEW_LIBRARY = [
 def _money(value: Any, default: str = "0.00") -> Decimal:
     try:
         raw = str(default if value is None or value == "" else value)
-        raw = raw.replace("$ ", "").replace("s/", "").strip()
+        raw = raw.replace("$ ", "").replace("COP", "").strip()
         raw = re.sub(r"\s", "", raw)
         # Detectar formato: si hay tanto punto como coma, el último es el separador decimal.
         # Formato colombiano/europeo "1.590,20" → 1590.20
@@ -645,7 +651,7 @@ def _account_meta(account_code: str, account_name: str, accepts_partner: bool = 
         "account_class": first,
         "statement": "BALANCE" if first in {"1", "2", "3", "4", "5"} else "PROFIT_LOSS",
         "nature": "CREDIT" if first in {"2", "3", "4", "5", "7"} else "DEBIT",
-        "accepts_cost_center": first in {"6", "9"},
+        "accepts_cost_center": first in {"5", "6", "9"},
         "accepts_partner": accepts_partner,
     }
 
@@ -674,48 +680,50 @@ DETECCIÓN OBLIGATORIA: INVENTARIO vs GASTO/SERVICIO
 ══════════════════════════════════════════════════════════════════
 REGLA FUNDAMENTAL: Determina si cada ítem es un BIEN FÍSICO TANGIBLE o un SERVICIO.
 
-BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 2xx o 3xx):
+BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario clase 14 o 15 PUC):
   ┌──────────┬─────────────────────────────────────┬──────────────────────────────────────────────────────┐
   │ Cuenta   │ Nombre                              │ Cuando usar                                          │
   ├──────────┼─────────────────────────────────────┼──────────────────────────────────────────────────────┤
-  │ 2011     │ Mercaderías manufact.               │ Productos para reventa manufacturados                │
-  │ 2012     │ Mercaderías no manufact.            │ Commodities, productos no manufact. para reventa     │
-  │ 2411     │ Materias primas manufact.           │ Cemento, acero, fierro, madera, ladrillo, pintura    │
-  │ 2412     │ Materias primas no manufact.        │ Arena, piedra chancada, gravilla, mineral, arcilla   │
-  │ 2521     │ Materiales auxiliares               │ Materiales auxiliares de produccion                  │
-  │ 2522     │ Suministros                         │ Papel bond, toner, utiles, EPP, combustible, aceite  │
+  │ 1435     │ Mercancías no fabricadas            │ Productos para reventa (manufacturados o no)         │
+  │ 1405     │ Materias primas                     │ Cemento, acero, fierro, madera, ladrillo, pintura    │
+  │          │                                     │ Arena, piedra chancada, gravilla, mineral, arcilla   │
+  │ 1445     │ Materiales auxiliares               │ Materiales auxiliares de produccion                  │
+  │ 1435     │ Suministros                         │ Papel bond, toner, utiles, EPP, combustible, aceite  │
   │          │                                     │ jabon, detergente, limpieza, y HERRAMIENTAS MANUALES│
   │          │                                     │ de bajo valor: PALA, PICO, COMBA, BARRETA, RASTRILLO│
   │          │                                     │ SERRUCHO, CINCEL, CARRETILLA, MARTILLO MANUAL, etc. │
-  │ 2523     │ Repuestos                           │ Repuestos de maquinaria, brocas, filtros, correas    │
-  │ 3334     │ Unidades de transporte              │ Vehiculos (activo fijo)                              │
-  │ 3336     │ Equipos diversos                    │ Laptops, PCs, servidores, equipos electronicos       │
-  │ 3337     │ Herramientas ELECTROMECÁNICAS       │ SOLO herramientas eléctricas/mecánicas de alto valor │
+  │ 1450     │ Repuestos y accesorios              │ Repuestos de maquinaria, brocas, filtros, correas    │
+  │ 1544     │ Flota y equipo de transporte        │ Vehiculos (activo fijo)                              │
+  │ 1528     │ Equipo de oficina                   │ Laptops, PCs, servidores, equipos electronicos       │
+  │ 1524     │ Maquinaria y equipo                 │ SOLO herramientas eléctricas/mecánicas de alto valor │
   │          │                                     │ taladros, amoladoras, soldadoras, compresoras, sierras│
-  │          │                                     │ NO usar 3337 para palas, picos, combas ni herramientas│
+  │          │                                     │ NO usar 1524 para palas, picos, combas ni herramientas│
   │          │                                     │ manuales simples → esas van a 1435                   │
   └──────────┴─────────────────────────────────────┴──────────────────────────────────────────────────────┘
   → is_inventory = true
   → line_type = "INVENTORY_PURCHASE"
-  → El account_code del item DEBE ser la cuenta de inventario (2xx o 3xx), NO la cuenta de gasto (6xx)
+  → El account_code del item DEBE ser la cuenta de inventario (clase 14 o 15), NO la cuenta de gasto (clase 5)
   → REGLA CLAVE: Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
     serrucho, cincel, carretilla, martillo, paleta) → SIEMPRE cuenta 1435, NUNCA 1524
-  → REGLA CLAVE: 3337 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
+  → REGLA CLAVE: 1524 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
 
-SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto 6xx):
-  - 636xxx: servicios publicos (luz, agua, gas, internet, telefonia)
-  - 632xxx: asesorias, consultorias, honorarios profesionales
-  - 624xxx: fletes y servicios de transporte
-  - 634xxx: servicios de mantenimiento y reparacion
-  - 635xxx: alquileres de local u oficina
-  - 637xxx: publicidad y marketing
-  - 659xxx: otros gastos de gestion
+SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto clase 5 PUC):
+  - 513506: acueducto y alcantarillado (agua)
+  - 513530: energia electrica (luz)
+  - 513540: telefono / telefonia
+  - 513595: internet y comunicaciones
+  - 519515: gas natural y combustibles
+  - 5110: honorarios, asesorias y consultorias profesionales
+  - 519595: fletes, transportes y otros gastos diversos
+  - 5145: mantenimiento y reparaciones
+  - 5120: arrendamientos de local u oficina
+  - 529530: publicidad, propaganda y marketing
   → is_inventory = false
   → line_type = "EXPENSE_OR_ASSET"
 
 EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
   "Papel Bond A4 x 500 hojas"              → cuenta 1435 (INVENTARIO, suministro de oficina)
-  "Gasolina 84 octanos 20 gal"             → cuenta 1435 (INVENTARIO, combustible)
+  "Gasolina corriente 20 galones"          → cuenta 1435 (INVENTARIO, combustible)
   "Casco de seguridad x 5 unds"            → cuenta 1435 (INVENTARIO, EPP)
   "Guantes de cuero x 10 pares"            → cuenta 1435 (INVENTARIO, EPP)
   "Pala punta de acero con mango x 5"      → cuenta 1435 (INVENTARIO, herramienta manual, NO activo fijo)
@@ -723,17 +731,17 @@ EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
   "Comba de 5 libras"                       → cuenta 1435 (INVENTARIO, herramienta manual)
   "Barreta metalica 1.5m"                  → cuenta 1435 (INVENTARIO, herramienta manual)
   "Carretilla de obra 5 pie3"              → cuenta 1435 (INVENTARIO, herramienta manual)
-  "Cemento Portland 42.5kg x 50 bolsas"   → cuenta 2411 (INVENTARIO, materia prima)
-  "Acero corrugado 3/8 x 100 barras"       → cuenta 2411 (INVENTARIO, materia prima)
-  "Laptop HP 15 i5"                        → cuenta 3336 (INVENTARIO, equipo electronico)
-  "Taladro percutor 13mm Bosch"            → cuenta 1560 (INVENTARIO, herramienta electrica)
-  "Amoladora angular 7 pulgadas"           → cuenta 1560 (INVENTARIO, herramienta electrica)
-  "Camioneta 4x4"                          → cuenta 3334 (INVENTARIO, vehiculo)
-  "Servicio de internet mensual"           → cuenta 636101 (SERVICIO, no ingresa almacen)
-  "Honorarios contables"                   → cuenta 511005 (SERVICIO)
+  "Cemento Portland 42.5kg x 50 bolsas"   → cuenta 1405 (INVENTARIO, materia prima)
+  "Acero corrugado 3/8 x 100 barras"       → cuenta 1405 (INVENTARIO, materia prima)
+  "Laptop HP 15 i5"                        → cuenta 1528 (INVENTARIO, equipo electronico)
+  "Taladro percutor 13mm Bosch"            → cuenta 1524 (INVENTARIO, herramienta electrica)
+  "Amoladora angular 7 pulgadas"           → cuenta 1524 (INVENTARIO, herramienta electrica)
+  "Camioneta 4x4"                          → cuenta 1544 (INVENTARIO, vehiculo)
+  "Servicio de internet mensual"           → cuenta 513595 (SERVICIO, no ingresa almacen)
+  "Honorarios contables"                   → cuenta 5110 (SERVICIO)
   "Alquiler local comercial"               → cuenta 5120 (SERVICIO)
-  "Mantenimiento correctivo maquina"       → cuenta 634101 (SERVICIO)
-  "Flete de transporte"                    → cuenta 624101 (SERVICIO)
+  "Mantenimiento correctivo maquina"       → cuenta 5145 (SERVICIO)
+  "Flete de transporte"                    → cuenta 519595 (SERVICIO)
 
 Si el comprobante tiene items MIXTOS (algunos bienes fisicos, algunos servicios), clasifica cada uno independientemente.
 
@@ -766,11 +774,11 @@ REGLAS ESPECIALES OBLIGATORIAS:
 - PAGO A CUENTA / ABONO / SALDO A FAVOR / CREDITO ANTERIOR: no es gasto, no genera IVA. Tratar como compensacion o reduccion de cuenta por pagar.
 - MORA / INTERES / PENALIDAD / RECARGO: no mezclar con servicios basicos. Clasificar separado, usualmente 519595, IVA credito NO/REVISION y requiere sustento.
 - IVA: separar en 240805 solo si corresponde credito fiscal. No calcules IVA sobre deuda anterior, pago a cuenta, redondeo, mora o conceptos no gravados.
-- Centros de costo: cuentas clase 6 o 9 deben tener centro de costo por linea.
+- Centros de costo: cuentas clase 5, 6 o 9 deben tener centro de costo por linea.
 
 FORMATO JSON OBLIGATORIO:
 {{
-  "document_type": "01|03|14|RECIBO_SERVICIO|OTRO",
+  "document_type": "FV|FE|NC|ND|RECIBO_SERVICIO|OTRO",
   "serie": "",
   "number": "",
   "issue_date": "YYYY-MM-DD",
@@ -790,7 +798,7 @@ FORMATO JSON OBLIGATORIO:
   "reconciliation_status": "OK|OBSERVED|REQUIRES_REVIEW",
   "reconciliation_difference": "0.00",
   "cost_center": "{CENTRO_COSTO_DEFAULT}",
-  "expense_account": "636101",
+  "expense_account": "513530",
   "items": [
     {{
       "code": "",
@@ -848,7 +856,7 @@ FORMATO JSON OBLIGATORIO:
 VALIDACION FINAL INTERNA ANTES DE RESPONDER:
 - suma(account_lines.debit) = suma(account_lines.credit)
 - total = total_read_from_document
-- Cuentas clase 6 y 9 tienen centro de costo.
+- Cuentas clase 5, 6 y 9 tienen centro de costo.
 - IVA esta separado en 240805 si corresponde credito fiscal.
 - Cuentas por pagar comerciales usa 220505.
 - Si no cuadra, marca REQUIRES_REVIEW y explica.
@@ -873,7 +881,7 @@ def _desc_upper(item: dict[str, Any]) -> str:
 
 def _is_iva_item(item: dict[str, Any]) -> bool:
     desc = _desc_upper(item)
-    return any(token in desc for token in ["IVA", "I.G.V", "IMP. GRAL", "IMPUESTO GENERAL A LAS VENTAS"])
+    return any(token in desc for token in ["IVA", "IMPUESTO AL VALOR AGREGADO", "IMPUESTO SOBRE LAS VENTAS"])
 
 
 def _is_fake_ocr_adjustment(item: dict[str, Any]) -> bool:
@@ -917,23 +925,23 @@ def _is_public_regulated_receipt(data: dict[str, Any], items: list[dict[str, Any
     )
     return any(token in text for token in [
         # CREG - Electricidad
-        "HIDRANDINA", "ELECTRONORTE", "ELECTRONOROESTE", "ELECTROCENTRO", "ELECTROSUR",
+        "CHEC", "ESSA", "ELECTRIFICADORA DEL CARIBE", "ELECTRIFICADORA DE SANTANDER", "ELECTRIFICADORA DEL META",
         "EPM", "ENEL COLOMBIA", "ACUEDUCTO DE BOGOTA", "VANTI", "GASES DEL CARIBE", "ALCANOS",
         "ELECTRICIDAD", "ENERGIA ELECTRICA", "ENERGÍA ELÉCTRICA",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO",
         "CARGO FIJO", "FAZNI", "ALUMBRADO PUBLICO", "CARGO ALUMBRADO", "CARGO CONFIABILIDAD",
         "CREG",
         # CREG - Gas natural
-        "CALIDDA", "QUAVII", "GAS NATURAL", "GAS DE LIMA", "CONTUGAS",
-        "GASES DEL PACIFICO",
+        "GASORIENTE", "GASNARINO", "GASES DE OCCIDENTE", "GAVIOTA", "TGI",
+        "GAS NATURAL",
         # SSPD - Agua y saneamiento
-        "SEDAPAL", "SEDALIB", "EPS GRAU", "EPS ILO", "EPS TACNA", "SEDACAJ",
-        "SEDACHIMBOTE", "EMAPICA", "EMAPISCO", "EMAPAT", "EMAPAVIGS",
-        "EPS SELVA CENTRAL", "SSPD", "AGUA POTABLE", "ALCANTARILLADO",
+        "AGUAS DE BOGOTA", "EPM AGUAS", "AGUAS DE MANIZALES", "TRIPLE A BARRANQUILLA", "METROAGUA",
+        "ACUAVALLE", "AGUAS DEL DARIEN", "ACUANARIÑO", "AGUAS DEL MAGDALENA", "AGUAS DEL CARIBE",
+        "ACUEDUCTO", "SSPD", "AGUA POTABLE", "ALCANTARILLADO",
         "SANEAMIENTO", "SERVICIO DE AGUA",
         # CRC - Telecomunicaciones
-        "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "ENTEL", "BITEL",
-        "VIRGIN MOBILE", "WOM", "CRC", "FONTEL",
+        "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "TIGO", "ETB",
+        "UNE", "WOM", "CRC", "MINTIC",
         "INTERNET", "FIBRA OPTICA", "FIBRA ÓPTICA", "BANDA ANCHA",
         # Genérico gobierno/regulado
         "ALCALDIA", "GOBIERNO", "MINISTERIO", "EPS", "ARL", "COLPENSIONES",
@@ -947,26 +955,26 @@ def _get_regulated_service_type(data: dict[str, Any], items: list[dict[str, Any]
         + [_desc_upper(item) for item in items]
     )
     if any(t in text for t in [
-        "SEDAPAL", "SEDALIB", "EPS GRAU", "EPS ILO", "EPS TACNA", "SEDACAJ",
-        "SEDACHIMBOTE", "EMAPICA", "EMAPISCO", "EMAPAT", "EMAPAVIGS",
-        "EPS SELVA CENTRAL", "SSPD", "SERVICIO DE AGUA", "AGUA POTABLE",
+        "AGUAS DE BOGOTA", "EPM AGUAS", "AGUAS DE MANIZALES", "TRIPLE A BARRANQUILLA", "METROAGUA",
+        "ACUAVALLE", "AGUAS DEL DARIEN", "ACUANARIÑO", "AGUAS DEL MAGDALENA", "AGUAS DEL CARIBE",
+        "ACUEDUCTO", "SSPD", "SERVICIO DE AGUA", "AGUA POTABLE",
         "ALCANTARILLADO", "SANEAMIENTO",
     ]):
         return "WATER"
     if any(t in text for t in [
-        "HIDRANDINA", "ELECTRONORTE", "ELECTRONOROESTE", "ELECTROCENTRO", "ELECTROSUR",
+        "CHEC", "ESSA", "ELECTRIFICADORA DEL CARIBE", "ELECTRIFICADORA DE SANTANDER", "ELECTRIFICADORA DEL META",
         "EPM", "ENEL COLOMBIA", "ACUEDUCTO DE BOGOTA", "VANTI", "GASES DEL CARIBE", "ALCANOS",
         "ELECTRICIDAD", "ENERGIA ELECTRICA", "ENERGÍA ELÉCTRICA",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO",
     ]):
         return "ELECTRIC"
     if any(t in text for t in [
-        "CALIDDA", "QUAVII", "GAS NATURAL", "GAS DE LIMA", "CONTUGAS", "GASES DEL PACIFICO",
+        "GASORIENTE", "GASNARINO", "GASES DE OCCIDENTE", "GAVIOTA", "TGI", "GAS NATURAL",
     ]):
         return "GAS"
     if any(t in text for t in [
-        "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "ENTEL", "BITEL",
-        "VIRGIN MOBILE", "WOM", "CRC", "FONTEL", "INTERNET", "FIBRA OPTICA",
+        "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "TIGO", "ETB",
+        "UNE", "WOM", "CRC", "MINTIC", "INTERNET", "FIBRA OPTICA",
         "FIBRA ÓPTICA", "BANDA ANCHA",
     ]):
         return "TELECOM"
@@ -1007,7 +1015,7 @@ def _clean_public_receipt_items_and_amounts(
         # Electricidad (CREG)
         "CARGO FIJO", "REPOSICION", "REPOSICIÓN", "MANTENIMIENTO",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO",
-        # Agua (SSPD) — incluye variaciones de SEDALIB y otras EPS
+        # Agua (SSPD) — empresas prestadoras colombianas
         "SERVICIO DE AGUA", "SERVICIO AGUA",
         "CONSUMO DE AGUA", "AGUA POTABLE", "ALCANTARILLADO",
         "SERVICIO ALCANTARILLADO", "SERVICIO DE ALCANTARILLADO",
@@ -1036,7 +1044,7 @@ def _clean_public_receipt_items_and_amounts(
             data["iva"] = _money_str(iva)
 
     # Aplicar SOLO las reglas del organismo que corresponde al proveedor.
-    # Evita que "CARGO FIJO" de agua (SEDALIB) coincida con la regla eléctrica primero.
+    # Evita que "CARGO FIJO" de agua (acueducto) coincida con la regla eléctrica primero.
     service_type = _get_regulated_service_type(data, items)
     if service_type == "WATER":
         applicable_rules = WATER_REGULATED_RULES
@@ -1183,7 +1191,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         # account_code que comienza por 2x o 3x, o por line_type INVENTORY_PURCHASE.
         ai_is_inventory = bool(raw.get("is_inventory", False))
         ai_item_class = _norm_text(raw.get("item_class")) or None
-        code_prefix = account_code[:2] if len(account_code) >= 2 else ""
+        code_prefix = account_code[:4] if len(account_code) >= 4 else ""
         is_inventory = (
             ai_is_inventory
             or kind == "INVENTORY_PURCHASE"
@@ -1270,8 +1278,8 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             # aunque la IA de Gemini haya devuelto "333x" (activo fijo).
             # La IA es buena leyendo texto/montos, pero el catálogo tiene las
             # reglas PUC correctas por tipo de bien.
-            cat_cta = match["cta"]   # ej: "252" para herramientas manuales
-            ai_cta  = acc[:3] if acc else ""
+            cat_cta = match["cta"]   # ej: "1435" para herramientas manuales
+            ai_cta  = acc[:4] if acc else ""
             # Solo respetar la cuenta de la IA si es compatible con el catálogo
             # (misma familia PUC: ambas 25x, ambas 33x, etc.)
             if ai_cta and ai_cta == cat_cta:
@@ -1287,11 +1295,11 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             # No está en catálogo → construir código provisional para almacén
             # account_code (contable) y catalog_code (almacén) son campos separados
             cta = acc if len(acc) >= 4 else "1435"   # mantener codigo PUC completo
-            cta3 = cta[:3]                           # solo primeros 3 dígitos para el token
-            nat = infer_nat_from_description(desc, cta3)
+            cta4 = cta[:4]                           # primeros 4 dígitos PUC para el token
+            nat = infer_nat_from_description(desc, cta4)
             tk  = infer_tk_from_description(desc, nat)
             # SEQQ 9999 = pendiente de asignar secuencia real al ingresar al almacén
-            provisional_code = build_structured_code(cta3, nat, "GE", 9999, tk)
+            provisional_code = build_structured_code(cta4, nat, "GE", 9999, tk)
             item["catalog_code"]   = provisional_code   # código almacén (≠ account_code)
             item["catalog_name"]   = desc
             item["catalog_unit"]   = _norm_text(item.get("unit")) or "UND"
@@ -1362,7 +1370,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             credit_by_key[key] = credit_by_key.get(key, Decimal("0.00")) + abs(amount)
             continue
 
-        target_cc = cc if code[:1] in {"6", "9"} else "-"
+        target_cc = cc if code[:1] in {"5", "6", "9"} else "-"
 
         # Ítems de inventario: una línea por ítem para ver Pala, Pico, etc. por separado
         if kind == "INVENTORY_PURCHASE" and amount > 0:
@@ -1671,13 +1679,13 @@ CREG - Energia electrica (EPM, ENEL COLOMBIA, CHEC, ESSA, ELECTRIFICADORA DEL CA
   * Cargo fijo → cuenta 513530
   * Alumbrado publico → cuenta 513530
   * Reposicion y mantenimiento → cuenta 513595
-  * Aporte Ordenanza municipal de alumbrado → cuenta 513530 (NO afecto IVA)
+  * Aporte alumbrado publico municipal → cuenta 513530 (NO afecto IVA)
   * FAZNI → cuenta 513530 (NO afecto IVA)
 
 SSPD - Acueducto y alcantarillado (ACUEDUCTO DE BOGOTA, EPM AGUAS, AGUAS DE MANIZALES, TRIPLE A BARRANQUILLA):
   * Cargo fijo / Cargo basico → cuenta 513506
   * Servicio de agua / Consumo agua potable (m3) → cuenta 513506
-  * Servicio alcantarillado / Alcantarillado / Desague → cuenta 513506
+  * Servicio alcantarillado / Alcantarillado → cuenta 513506
   * Aporte SSPD → cuenta 513530 (NO afecto IVA)
 
 RECIBOS DE AGUA CON TABLA DE RANGOS (ACUEDUCTO, EPM, TRIPLE A):
@@ -1698,7 +1706,7 @@ CRC - Telecomunicaciones (CLARO, MOVISTAR, WOM, TIGO-UNE):
   * Internet / banda ancha → cuenta 513595
   * Telefonia → cuenta 513540
   * TV cable → cuenta 513540
-  * Aporte CRC/FONTEL → cuenta 513595 (NO afecto IVA)
+  * Aporte CRC → cuenta 513595 (NO afecto IVA)
 
 SALDO ANTERIOR / DEUDA ANTERIOR (EN CUALQUIER RECIBO DE SERVICIO PUBLICO):
   * Si aparece "Saldo anterior", "Deuda anterior", "Recibo anterior" → es deuda de periodo anterior
@@ -1710,12 +1718,12 @@ REGLAS PARA TODOS LOS RECIBOS REGULADOS:
 - Cada fila del recibo = un item separado en el JSON. PROHIBIDO agrupar.
 - El IVA no va en items; solo como campo "iva" del JSON.
 - Si no lees el importe exacto, pon el importe mas cercano visible y marca requires_visual_review=true.
-- FAZNI y Aporte Ley aparecen DESPUES del total; si el total ya cuadra sin ellos, son informativos.
+- FAZNI y el aporte de alumbrado publico aparecen DESPUES del total; si el total ya cuadra sin ellos, son informativos.
 - Diferencia de redondeo / Saldo por redondeo → absorbe el cuadre contra el total.
 - Si existe IVA impreso o se deduce del SUB TOTAL visible, usar ese IVA; no convertir diferencias de IVA en redondeo falso.
 - Si el recibo trae Saldo por redondeo o Diferencia de redondeo, NO crear una tercera linea de ajuste.
 - La linea visible Diferencia de redondeo absorbe el cuadre contra el total impreso.
-- Aporte Ordenanza municipal de alumbrado es cargo regulado no afecto al IVA si aparece despues del IVA; no requiere revision contable si esta identificado.
+- El aporte de alumbrado publico municipal es cargo regulado no afecto al IVA si aparece despues del IVA; no requiere revision contable si esta identificado.
 - FAZNI posterior al total es informativo si el total ya cuadra sin sumarlo; no contabilizar doble.
 - El IVA no debe aparecer como item de detalle; debe ir solo a 240805.
 - Facturas comerciales normales siguen con validacion estricta.

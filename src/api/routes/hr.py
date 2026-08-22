@@ -78,7 +78,7 @@ class PayrollJournalPostPayload(BaseModel):
     month: int
     entry_date: date | None = None
     company_id: str | None = None
-    cost_center: str = "LIM-ADM"
+    cost_center: str = "BOG-ADM"
 
 
 class IdentityValidationPayload(BaseModel):

@@ -121,7 +121,7 @@ const emptyForm: WorkerForm = {
   pension_system: 'FONDO_PENSION',
   habilidades_clave: '',
   regimen_laboral: 'CST',
-  area_centro_costo: 'LIM-ADM',
+    area_centro_costo: 'BOG-ADM',
   estado_trabajador: 'ACTIVO',
   auxilio_transporte: '0.00',
   horas_extras: '0.00',
@@ -543,7 +543,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           pension_system: String(item.pension_system ?? 'FONDO_PENSION'),
           habilidades_clave: Array.isArray(item.habilidades_clave) ? (item.habilidades_clave as string[]).join(', ') : String(item.habilidades_clave ?? ''),
           regimen_laboral: String(item.regimen_laboral ?? 'CST'),
-          area_centro_costo: String(item.area_centro_costo ?? 'LIM-ADM'),
+          area_centro_costo: String(item.area_centro_costo ?? 'BOG-ADM'),
           estado_trabajador: normalizeWorkerStatus(item.estado_trabajador),
           auxilio_transporte: String(item.auxilio_transporte ?? '0.00'),
           horas_extras: String(item.horas_extras ?? '0.00'),
@@ -912,7 +912,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           year,
           month,
           entry_date: entryDate,
-          cost_center: form.area_centro_costo || selectedWorker?.area_centro_costo || 'LIM-ADM',
+          cost_center: form.area_centro_costo || selectedWorker?.area_centro_costo || 'BOG-ADM',
         }),
       });
       const payload = await response.json();
@@ -995,7 +995,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           <Button
             appearance="subtle"
             onClick={syncPayrollChartAccounts}
-            title="Registra en el plan contable todas las cuentas PUC de planilla (4111, 4031, 4032, 6211, 6271, etc.)"
+            title="Registra en el plan contable todas las cuentas PUC de planilla (510506, 510530, 237005, 250505, etc.)"
           >
             Sincronizar cuentas planilla
           </Button>
@@ -1012,7 +1012,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
             <DocumentPdf24Regular />
             <span>{isExtracting ? 'Procesando hoja de vida...' : 'Adjuntar hoja de vida'}</span>
           </label>
-          <div className="hr-hero-badge"><ShieldCheckmark24Regular /> Ley 29733 activa</div>
+          <div className="hr-hero-badge"><ShieldCheckmark24Regular /> Ley 1581/2012 activa</div>
         </div>
       </section>
 
@@ -1158,7 +1158,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               <Field label="Horas extras"><Input value={form.horas_extras} onChange={(_, data) => updateField('horas_extras', data.value)} /></Field>
               <Field label="Bonificaciones"><Input value={form.bonificaciones} onChange={(_, data) => updateField('bonificaciones', data.value)} /></Field>
               <Field label="Comisiones"><Input value={form.comisiones} onChange={(_, data) => updateField('comisiones', data.value)} /></Field>
-              <Field label="Primas de servicios"><Input value={form.primas_servicios} onChange={(_, data) => updateField(primas_servicios, data.value)} /></Field>
+              <Field label="Primas de servicios"><Input value={form.primas_servicios} onChange={(_, data) => updateField('primas_servicios', data.value)} /></Field>
               <Field label="CESANTIAS"><Input value={form.cesantias} onChange={(_, data) => updateField('cesantias', data.value)} /></Field>
               <Field label="Utilidades"><Input value={form.utilidades} onChange={(_, data) => updateField('utilidades', data.value)} /></Field>
             </div>
@@ -1682,10 +1682,10 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               padding: '10px 12px', fontFamily: 'Consolas, monospace', fontSize: 11, color: '#8b949e',
               lineHeight: 1.8,
             }}>
-              <div style={{ color: '#f85149' }}>62xx <span style={{ color: '#e6edf3' }}>Gastos de personal</span></div>
-              <div style={{ color: '#d29922' }}>40xx <span style={{ color: '#e6edf3' }}>Tributos (EPS)</span></div>
-              <div style={{ color: '#3fb950' }}>41xx <span style={{ color: '#e6edf3' }}>Remuneraciones por pagar</span></div>
-              <div style={{ color: '#58a6ff' }}>79xx <span style={{ color: '#e6edf3' }}>Cargas imputables</span></div>
+              <div style={{ color: '#f85149' }}>51xx <span style={{ color: '#e6edf3' }}>Gastos de personal</span></div>
+              <div style={{ color: '#d29922' }}>2370 <span style={{ color: '#e6edf3' }}>Aportes EPS/pensión por pagar</span></div>
+              <div style={{ color: '#3fb950' }}>2505 <span style={{ color: '#e6edf3' }}>Salarios por pagar</span></div>
+              <div style={{ color: '#58a6ff' }}>2510 <span style={{ color: '#e6edf3' }}>Prestaciones sociales consolidadas</span></div>
             </div>
             <div style={{
               background: 'rgba(63,185,80,0.08)', border: '1px solid rgba(63,185,80,0.25)',

@@ -1,5 +1,5 @@
 ﻿/* CONTA_PRO: convertido desde PurchaseFormEnterprise.tsx para ventas.
-   Asiento base: Debe 130505 CxC, Haber 70xx ingresos, Haber 240805 IVA debito fiscal.
+   Asiento base: Debe 130505 CxC, Haber 41xx ingresos (PUC), Haber 240805 IVA debito fiscal.
 */
 import React, { useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
@@ -269,16 +269,16 @@ type GeminiSaleResponse = {
 };
 
 const API_BASE = '/api/v1';
-const DEFAULT_COST_CENTER = 'LIM-ADM';
-const ENGINE_VERSION = 'CONTA_PRO_SALE_AI_RULES_PE_2026_01';
+const DEFAULT_COST_CENTER = 'BOG-ADM';
+const ENGINE_VERSION = 'CONTA_PRO_SALE_AI_RULES_CO_2026_01';
 const AUTO_ROUNDING_TOLERANCE = 0.5;
 
 const RECEIVABLE_ACCOUNT = '130505';
 const RECEIVABLE_NAME = 'Cuentas por cobrar comerciales';
 const SALES_IGV_ACCOUNT = '240805';
 const SALES_IGV_NAME = 'IVA débito fiscal';
-const DEFAULT_SERVICE_REVENUE_ACCOUNT = '704101';
-const DEFAULT_GOODS_REVENUE_ACCOUNT = '413501';
+const DEFAULT_SERVICE_REVENUE_ACCOUNT = '4140';
+const DEFAULT_GOODS_REVENUE_ACCOUNT = '4135';
 const ROUNDING_INCOME_ACCOUNT = '429595';
 const ROUNDING_EXPENSE_ACCOUNT = '519595';
 
@@ -307,16 +307,17 @@ const normalizeDate = (value?: string) => {
 const normalizeAccount = (value: string) => String(value || '').replace(/\D/g, '').slice(0, 10);
 
 const accountClassName = (accountCode: string) => {
+  // Clases PUC Colombia (Decreto 2650/1993)
   const first = normalizeAccount(accountCode).charAt(0);
   if (first === '1') return 'Activo';
   if (first === '2') return 'Pasivo';
   if (first === '3') return 'Patrimonio';
-  if (first === '4') return 'Tributos y aportes';
-  if (first === '5') return 'Patrimonio / resultados acumulados';
-  if (first === '6') return 'Gastos por naturaleza';
-  if (first === '7') return 'Ingresos';
-  if (first === '8') return 'Saldos intermediarios de gestión';
-  if (first === '9') return 'Contabilidad analítica';
+  if (first === '4') return 'Ingresos';
+  if (first === '5') return 'Gastos';
+  if (first === '6') return 'Costos de ventas';
+  if (first === '7') return 'Costos de producción';
+  if (first === '8') return 'Cuentas de orden deudoras';
+  if (first === '9') return 'Cuentas de orden acreedoras';
   return 'Cuenta por clasificar';
 };
 
@@ -333,9 +334,9 @@ const normalizeCostCenter = (value?: string) => {
 
 const shouldUseCostCenter = (accountCode: string) => {
   const first = normalizeAccount(accountCode).charAt(0);
-  // Ventas: se permite centro/profit center en ingresos clase 7 y analitica clase 9.
+  // Ventas: se permite centro de costo en ingresos clase 4 PUC colombiano.
   // No se fuerza centro de costo en CxC 130505 ni IVA 240805.
-  return first === '6' || first === '7' || first === '9';
+  return first === '4';
 };
 
 
@@ -393,10 +394,10 @@ const classifySaleItem = (description: string, customerName = '') => {
     return { accountCode: ROUNDING_INCOME_ACCOUNT, accountName: 'Ajuste por redondeo favorable', taxTreatment: 'Redondeo monetario de venta. No integra base imponible si solo es ajuste de centavos.', aiConfidence: 0.99, aiReason: 'Línea técnica de redondeo de venta.', requiresReview: false };
   }
   if (/DESCUENTO|BONIFICACION|BONIFICACIÓN|DSCTO|REBAJA|DEVOLUCION|DEVOLUCIÓN/.test(text)) {
-    return { accountCode: '741101', accountName: 'Descuentos, rebajas y bonificaciones concedidos', taxTreatment: 'Descuento o devolución de venta. Revisar nota de crédito si corresponde.', aiConfidence: 0.86, aiReason: 'Descuento/bonificación/devolución detectada.', requiresReview: true };
+    return { accountCode: '4175', accountName: 'Devoluciones en ventas', taxTreatment: 'Descuento o devolución de venta. Revisar nota de crédito si corresponde.', aiConfidence: 0.86, aiReason: 'Descuento/bonificación/devolución detectada.', requiresReview: true };
   }
   if (/ANTICIPO|ADELANTO|PAGO\s+A\s+CUENTA|COBRO\s+ANTICIPADO/.test(text)) {
-    return { accountCode: '122101', accountName: 'Anticipos de clientes', taxTreatment: 'Anticipo de cliente. Revisar devengo, comprobante y aplicación posterior.', aiConfidence: 0.82, aiReason: 'Anticipo/cobro a cuenta detectado.', requiresReview: true };
+    return { accountCode: '2805', accountName: 'Anticipos y avances recibidos (clientes)', taxTreatment: 'Anticipo de cliente. Revisar devengo, comprobante y aplicación posterior.', aiConfidence: 0.82, aiReason: 'Anticipo/cobro a cuenta detectado.', requiresReview: true };
   }
   if (/MERCADERIA|MERCADERÍA|PRODUCTO|BIEN|EQUIPO|ARTICULO|ARTÍCULO|MATERIAL|SUMINISTRO|STOCK/.test(text)) {
     return { accountCode: DEFAULT_GOODS_REVENUE_ACCOUNT, accountName: 'Venta de mercaderías', taxTreatment: 'Ingreso por venta de bienes. Debe amarrar a kardex y costo de ventas si aplica.', aiConfidence: 0.92, aiReason: 'Venta de biene$mercaderías identificada.', requiresReview: false };
@@ -405,10 +406,10 @@ const classifySaleItem = (description: string, customerName = '') => {
     return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios', taxTreatment: 'Ingreso por prestación de servicios gravado con IVA si corresponde; reconocer según devengo.', aiConfidence: 0.94, aiReason: 'Venta de servicios identificada.', requiresReview: false };
   }
   if (/ALQUILER|ARRENDAMIENTO|RENTA/.test(text)) {
-    return { accountCode: '704102', accountName: 'Ingresos por alquileres / arrendamientos', taxTreatment: 'Ingreso por arrendamiento. Revisar contrato, devengo, IVA y retención en la fuente si corresponde.', aiConfidence: 0.90, aiReason: 'Arrendamiento/alquiler detectado.', requiresReview: false };
+    return { accountCode: '4155', accountName: 'Ingresos por arrendamientos (actividades inmobiliarias)', taxTreatment: 'Ingreso por arrendamiento. Revisar contrato, devengo, IVA y retención en la fuente si corresponde.', aiConfidence: 0.90, aiReason: 'Arrendamiento/alquiler detectado.', requiresReview: false };
   }
   if (/INTERES|INTERÉS|MORA|PENALIDAD|RECARGO/.test(text)) {
-    return { accountCode: '772101', accountName: 'Ingresos financieros / intereses', taxTreatment: 'Interés, mora o penalidad. Revisar afectación tributaria y sustento contractual.', aiConfidence: 0.84, aiReason: 'Interé$mora/penalidad detectada.', requiresReview: true };
+    return { accountCode: '421001', accountName: 'Ingresos financieros - intereses', taxTreatment: 'Interés, mora o penalidad. Revisar afectación tributaria y sustento contractual.', aiConfidence: 0.84, aiReason: 'Interés/mora/penalidad detectada.', requiresReview: true };
   }
 
   return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios por clasificar', taxTreatment: 'Ingreso por venta pendiente de clasificar. Revisar naturaleza de la operación antes de cerrar periodo.', aiConfidence: 0.60, aiReason: 'No se identificó una regla específica; se usa ingreso por servicios como fallback.', requiresReview: true };
@@ -485,7 +486,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     [items],
   );
   const subtotal = toNumber(form.subtotal) > 0 ? toNumber(form.subtotal) : subtotalItems;
-  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.18 : toNumber(form.iva);
+  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.19 : toNumber(form.iva);
   const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + iva;
 
   const groupedLines = useMemo(() => {
@@ -594,7 +595,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     const next = { ...form, [key]: value };
 
     if (key === 'subtotal' && isAutoIva) {
-      next.iva = money(toNumber(value) * 0.18);
+      next.iva = money(toNumber(value) * 0.19);
     }
 
     if (key === 'costCenter') {
@@ -625,12 +626,12 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
 
         if (key === 'quantity' || key === 'unitPrice') {
           next.lineSubtotal = money(toNumber(next.quantity) * toNumber(next.unitPrice));
-          next.ivaAmount = next.taxable ? money(toNumber(next.lineSubtotal) * 0.18) : '0.00';
+          next.ivaAmount = next.taxable ? money(toNumber(next.lineSubtotal) * 0.19) : '0.00';
           next.totalLine = money(toNumber(next.lineSubtotal) + toNumber(next.ivaAmount));
         }
 
         if (key === 'lineSubtotal') {
-          next.ivaAmount = next.taxable ? money(toNumber(value) * 0.18) : '0.00';
+          next.ivaAmount = next.taxable ? money(toNumber(value) * 0.19) : '0.00';
           next.totalLine = money(toNumber(value) + toNumber(next.ivaAmount));
         }
 
@@ -739,7 +740,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         aiConfidence,
         requiresReview,
         taxable: Boolean(raw.taxable ?? detectedLineType === 'REVENUE'),
-        ivaAmount: money(toNumber(raw.iva_amount ?? raw.ivaAmount ?? (detectedLineType === 'REVENUE' ? lineSubtotal * 0.18 : 0))),
+        ivaAmount: money(toNumber(raw.iva_amount ?? raw.ivaAmount ?? (detectedLineType === 'REVENUE' ? lineSubtotal * 0.19 : 0))),
         totalLine: money(toNumber(raw.total_line ?? raw.totalLine ?? (lineSubtotal + toNumber(raw.iva_amount ?? raw.ivaAmount ?? 0)))),
         lineType: detectedLineType,
         requiresSupport,
@@ -783,7 +784,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       customerNit: nextCustomerRuc,
       subtotal: money(toNumber(payload.subtotal ?? (payload as any).taxable_base ?? mappedItems.reduce((a, i) => a + toNumber(i.lineSubtotal), 0))),
       iva: money(toNumber(payload.iva ?? mappedItems.reduce((a, i) => a + toNumber(i.ivaAmount), 0))),
-      revenueAccount: normalizeAccount(String(payload.revenue_account || mappedItems[0]?.accountCode || form.revenueAccount || '704101')),
+      revenueAccount: normalizeAccount(String(payload.revenue_account || mappedItems[0]?.accountCode || form.revenueAccount || '4135')),
       costCenter: nextCostCenter,
     });
 
@@ -821,7 +822,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`${API_BASE}/sale$process-ia`, {
+      const response = await fetch(`${API_BASE}/sales/process-ia`, {
         method: 'POST',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -945,7 +946,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     setAiLegalWarnings([]);
     setAiAccountingWarnings([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
-    onFormChange({ ...form, serie: '', number: '', customerNit: '', subtotal: '0.00', iva: '0.00', revenueAccount: '704101', costCenter: DEFAULT_COST_CENTER });
+    onFormChange({ ...form, serie: '', number: '', customerNit: '', subtotal: '0.00', iva: '0.00', revenueAccount: '4135', costCenter: DEFAULT_COST_CENTER });
   };
 
   const handleSubmit = async () => {
@@ -1096,7 +1097,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
           {selectedFileName && <span style={{ fontSize: 12, color: '#334155' }}>{selectedFileName}</span>}
         </div>
         <div style={{ marginTop: 8, fontSize: 12, color: '#64748b' }}>
-          Gemini analiza la factura de venta, extrae cliente, NIT, detalle, cuentas 70xx, CxC, IVA débito fiscal, guía y criterios tributarios.
+          Gemini analiza la factura de venta, extrae cliente, NIT, detalle, cuentas 41xx (PUC), CxC, IVA débito fiscal, guía y criterios tributarios.
         </div>
       </div>
 

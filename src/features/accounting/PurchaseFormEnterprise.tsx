@@ -218,8 +218,8 @@ type GeminiPurchaseResponse = {
 };
 
 const API_BASE = '/api/v1';
-const DEFAULT_COST_CENTER = 'LIM-ADM';
-const ENGINE_VERSION = 'CONTA_PRO_PURCHASE_AI_RULES_PE_2026_02';
+const DEFAULT_COST_CENTER = 'BOG-ADM';
+const ENGINE_VERSION = 'CONTA_PRO_PURCHASE_AI_RULES_CO_2026_02';
 const AUTO_ROUNDING_TOLERANCE = 0.5;
 
 const toNumber = (value: string | number | undefined | null) => {
@@ -247,16 +247,17 @@ const normalizeDate = (value?: string) => {
 const normalizeAccount = (value: string) => String(value || '').replace(/\D/g, '').slice(0, 10);
 
 const accountClassName = (accountCode: string) => {
+  // Clases PUC Colombia (Decreto 2650/1993)
   const first = normalizeAccount(accountCode).charAt(0);
   if (first === '1') return 'Activo';
   if (first === '2') return 'Pasivo';
   if (first === '3') return 'Patrimonio';
-  if (first === '4') return 'Tributos y aportes';
-  if (first === '5') return 'Patrimonio / resultados acumulados';
-  if (first === '6') return 'Gastos por naturaleza';
-  if (first === '7') return 'Ingresos';
-  if (first === '8') return 'Saldos intermediarios de gestión';
-  if (first === '9') return 'Contabilidad analítica';
+  if (first === '4') return 'Ingresos';
+  if (first === '5') return 'Gastos';
+  if (first === '6') return 'Costos de ventas';
+  if (first === '7') return 'Costos de producción';
+  if (first === '8') return 'Cuentas de orden deudoras';
+  if (first === '9') return 'Cuentas de orden acreedoras';
   return 'Cuenta por clasificar';
 };
 
@@ -334,39 +335,39 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
     return { accountCode: '519595', accountName: 'Moras, recargos e intereses por servicios', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Mora, penalidad o recargo separado del servicio principal. Deducibilidad e IVA sujetos a revisión.', aiConfidence: 0.86, aiReason: 'Mora, recargo o penalidad.', requiresReview: true };
   }
 
-  // Distribución obligatoria por tipo de gasto al centro de costo correcto (PUC CO)
+  // Distribución obligatoria por tipo de gasto al centro de costo correcto (PUC Colombia Decreto 2650)
   if (/AGUA|ACUEDUCTO|ALCANTARILLADO|EPM|EMCALI|LUZ|ELECTRICIDAD|CODENSA|ENEL|ENERGIA|GAS|INTERNET|TELEFON|CARGO FIJO|CLARO|MOVISTAR|TIGO/.test(text)) {
-    return { accountCode: '636101', accountName: 'Servicios básicos', costCenter: 'LIM-ADM', taxTreatment: 'IVA crédito fiscal si cumple causalidad, comprobante válido, fehaciencia y anotación oportuna', aiConfidence: 0.95, aiReason: 'Servicio básico identificado por proveedor/descripción.', requiresReview: false };
+    return { accountCode: '513530', accountName: 'Servicios públicos', costCenter: 'BOG-ADM', taxTreatment: 'IVA crédito fiscal si cumple causalidad, comprobante válido, fehaciencia y anotación oportuna', aiConfidence: 0.95, aiReason: 'Servicio básico identificado por proveedor/descripción.', requiresReview: false };
   }
   if (/ASESORIA|CONSULTORIA|CONSULTOR|SERVICIO PROFESIONAL|HONORARIO|AUDITORIA|LEGAL|CONTABLE/.test(text)) {
-    return { accountCode: '632101', accountName: 'Asesoría y consultoría', costCenter: 'LIM-ADM', taxTreatment: 'Gasto deducible sujeto a causalidad, sustento, fehaciencia y bancarización si corresponde', aiConfidence: 0.91, aiReason: 'Servicio profesional o consultoría.', requiresReview: false };
+    return { accountCode: '5110', accountName: 'Honorarios', costCenter: 'BOG-ADM', taxTreatment: 'Gasto deducible sujeto a causalidad, sustento, fehaciencia y bancarización si corresponde', aiConfidence: 0.91, aiReason: 'Servicio profesional o consultoría.', requiresReview: false };
   }
   if (/FLETE|TRANSPORTE|DELIVERY|COURIER|MOVILIDAD|TRASLADO|CARGA|ENVIO/.test(text)) {
-    return { accountCode: '624101', accountName: 'Transportes y fletes', costCenter: 'LOG-ALM', taxTreatment: 'Evaluar retención en la fuente (art. 395 E.T.) si aplica al servicio de transporte', aiConfidence: 0.9, aiReason: 'Gasto de transporte/flete.', requiresReview: false };
+    return { accountCode: '519595', accountName: 'Otros gastos - transportes y fletes', costCenter: 'LOG-ALM', taxTreatment: 'Evaluar retención en la fuente (art. 395 E.T.) si aplica al servicio de transporte', aiConfidence: 0.9, aiReason: 'Gasto de transporte/flete.', requiresReview: false };
   }
   if (/MANTENIMIENTO|REPARACION|SOPORTE|TECNICO|SERVICIO TECNICO/.test(text)) {
-    return { accountCode: '634101', accountName: 'Mantenimiento y reparaciones', costCenter: 'LIM-ADM', taxTreatment: 'Gasto deducible si está vinculado a bienes del negocio y existe sustento', aiConfidence: 0.88, aiReason: 'Mantenimiento o reparación.', requiresReview: false };
+    return { accountCode: '5145', accountName: 'Mantenimiento y reparaciones', costCenter: 'BOG-ADM', taxTreatment: 'Gasto deducible si está vinculado a bienes del negocio y existe sustento', aiConfidence: 0.88, aiReason: 'Mantenimiento o reparación.', requiresReview: false };
   }
   if (/UTILES|SUMINISTRO|MATERIAL|LIMPIEZA|OFICINA|PAPEL|TONER|TINTA/.test(text)) {
-    return { accountCode: '656101', accountName: 'Suministros diversos', costCenter: 'LIM-ADM', taxTreatment: 'Gasto operativo deducible si cumple causalidad y sustento', aiConfidence: 0.87, aiReason: 'Suministros de operación/oficina.', requiresReview: false };
+    return { accountCode: '519595', accountName: 'Otros gastos - suministros de operación', costCenter: 'BOG-ADM', taxTreatment: 'Gasto operativo deducible si cumple causalidad y sustento', aiConfidence: 0.87, aiReason: 'Suministros de operación/oficina.', requiresReview: false };
   }
   if (/PUBLICIDAD|MARKETING|ANUNCIO|CAMPAÑA|DISEÑO|REDES SOCIALES/.test(text)) {
-    return { accountCode: '637101', accountName: 'Publicidad y marketing', costCenter: 'LIM-COM', taxTreatment: 'Deducible si acredita necesidad comercial, contrato/orden y sustento documental', aiConfidence: 0.88, aiReason: 'Publicidad o marketing.', requiresReview: false };
+    return { accountCode: '529530', accountName: 'Publicidad, propaganda y promoción', costCenter: 'BOG-COM', taxTreatment: 'Deducible si acredita necesidad comercial, contrato/orden y sustento documental', aiConfidence: 0.88, aiReason: 'Publicidad o marketing.', requiresReview: false };
   }
   if (/ALQUILER|ARRENDAMIENTO|RENTA|LOCAL|OFICINA/.test(text)) {
-    return { accountCode: '635101', accountName: 'Alquileres', costCenter: 'LIM-ADM', taxTreatment: 'Revisar retención de arrendamientos (art. 394 E.T.), contrato y bancarización según corresponda', aiConfidence: 0.9, aiReason: 'Alquiler/arrendamiento.', requiresReview: false };
+    return { accountCode: '5120', accountName: 'Arrendamientos', costCenter: 'BOG-ADM', taxTreatment: 'Revisar retención de arrendamientos (art. 394 E.T.), contrato y bancarización según corresponda', aiConfidence: 0.9, aiReason: 'Alquiler/arrendamiento.', requiresReview: false };
   }
   if (/LAPTOP|COMPUTADORA|IMPRESORA|MAQUINA|EQUIPO|MOBILIARIO|ACTIVO|VEHICULO/.test(text)) {
-    return { accountCode: '336101', accountName: 'Activo fijo - equipos diversos', costCenter: 'LIM-ADM', taxTreatment: 'No enviar directo a gasto; activar y depreciar si supera política de capitalización', aiConfidence: 0.82, aiReason: 'Posible activo fijo. Requiere revisión de capitalización.', requiresReview: true };
+    return { accountCode: '1520', accountName: 'Equipo de oficina (activo fijo)', costCenter: 'BOG-ADM', taxTreatment: 'No enviar directo a gasto; activar y depreciar si supera política de capitalización', aiConfidence: 0.82, aiReason: 'Posible activo fijo. Requiere revisión de capitalización.', requiresReview: true };
   }
   if (/SOFTWARE|SERVIDOR|NUBE|HOSTING|SISTEMA|LICENCIA/.test(text)) {
-    return { accountCode: '632101', accountName: 'Tecnología y sistemas', costCenter: 'TI-CORE', taxTreatment: 'Gasto TI deducible si está vinculado a la operación. Evaluar capitalización si es >1 año.', aiConfidence: 0.88, aiReason: 'Gasto de tecnología/sistemas.', requiresReview: false };
+    return { accountCode: '519595', accountName: 'Otros gastos - tecnología y sistemas', costCenter: 'TI-CORE', taxTreatment: 'Gasto TI deducible si está vinculado a la operación. Evaluar capitalización si es >1 año.', aiConfidence: 0.88, aiReason: 'Gasto de tecnología/sistemas.', requiresReview: false };
   }
   if (/PLANILLA|CAPACITACION|PERSONAL|RRHH/.test(text)) {
-    return { accountCode: '621101', accountName: 'Recursos humanos', costCenter: 'RRHH', taxTreatment: 'Gasto de personal deducible si está relacionado con actividades generadoras de renta.', aiConfidence: 0.87, aiReason: 'Gasto de personal/RRHH.', requiresReview: false };
+    return { accountCode: '5105', accountName: 'Gastos de personal', costCenter: 'RRHH', taxTreatment: 'Gasto de personal deducible si está relacionado con actividades generadoras de renta.', aiConfidence: 0.87, aiReason: 'Gasto de personal/RRHH.', requiresReview: false };
   }
   if (/MERCADERIA|PRODUCTO PARA VENTA|INVENTARIO|STOCK/.test(text)) {
-    return { accountCode: '14350501', accountName: 'Compras de mercaderías', costCenter: 'LOG-ALM', taxTreatment: 'Afecta inventario/kardex y costo de ventas según política', aiConfidence: 0.86, aiReason: 'Mercadería/inventario.', requiresReview: false };
+    return { accountCode: '1435', accountName: 'Mercancías no fabricadas por la empresa', costCenter: 'LOG-ALM', taxTreatment: 'Afecta inventario/kardex y costo de ventas según política', aiConfidence: 0.86, aiReason: 'Mercadería/inventario.', requiresReview: false };
   }
 
   return { accountCode: '519595', accountName: 'Otros gastos de gestión', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Requiere revisión contable antes de postear', aiConfidence: 0.55, aiReason: 'No se identificó una regla confiable.', requiresReview: true };
@@ -443,7 +444,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     [items],
   );
   const subtotal = toNumber(form.subtotal) > 0 ? toNumber(form.subtotal) : subtotalItems;
-  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.18 : toNumber(form.iva);
+  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.19 : toNumber(form.iva);
   const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + iva;
 
   const groupedLines = useMemo(() => {
@@ -551,7 +552,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     const next = { ...form, [key]: value };
 
     if (key === 'subtotal' && isAutoIva) {
-      next.iva = money(toNumber(value) * 0.18);
+      next.iva = money(toNumber(value) * 0.19);
     }
 
     if (key === 'costCenter') {
@@ -765,7 +766,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`${API_BASE}/purchase$process-ia`, {
+      const response = await fetch(`${API_BASE}/purchases/process-ia`, {
         method: 'POST',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),

@@ -154,9 +154,9 @@ class MovementCreatePayload(BaseModel):
     post_cost_entry: bool = True
     year: int | None = None
     month: int | None = None
-    cogs_account: str = "6911"
-    inventory_account: str = "2011"
-    adjustment_account: str = "7599"
+    cogs_account: str = "613505"
+    inventory_account: str = "1435"
+    adjustment_account: str = "4295"
     cost_center: str = "INV-OPS"
 
 
@@ -174,9 +174,9 @@ class ValidatePurchasesPayload(BaseModel):
     year: int | None = None
     month: int | None = None
     post_cost_entry: bool = True
-    cogs_account: str = "6911"
-    inventory_account: str = "2011"
-    adjustment_account: str = "7599"
+    cogs_account: str = "613505"
+    inventory_account: str = "1435"
+    adjustment_account: str = "4295"
     cost_center: str = "INV-OPS"
 
 
@@ -493,22 +493,22 @@ async def get_kardex(product_id: str, warehouse_id: str | None = None, limit: in
 
 # Motivos de salida → cuenta débito y nombre del asiento
 EXIT_REASON_CONFIG: dict[str, dict] = {
-    # Consumo operativo / producción
-    "CONSUMO":          {"debit_account": "6569", "debit_name": "Suministros consumidos en operación",      "label": "Consumo / Uso operativo"},
-    "PRODUCCION":       {"debit_account": "9110", "debit_name": "Costo de producción - materiales",          "label": "Uso en producción"},
-    "VENTA":            {"debit_account": "6912", "debit_name": "Costo de ventas",                           "label": "Salida por venta"},
+    # Consumo operativo / producción (PUC Colombia)
+    "CONSUMO":          {"debit_account": "519595", "debit_name": "Suministros consumidos en operación",     "label": "Consumo / Uso operativo"},
+    "PRODUCCION":       {"debit_account": "710501", "debit_name": "Costo de producción - materiales",        "label": "Uso en producción"},
+    "VENTA":            {"debit_account": "613505", "debit_name": "Costo de ventas",                         "label": "Salida por venta"},
     # Bajas
-    "BAJA_DESGASTE":    {"debit_account": "65491","debit_name": "Baja por desgaste / deterioro",             "label": "Baja por desgaste"},
-    "BAJA_ANTIGUEDAD":  {"debit_account": "65491","debit_name": "Baja por obsolescencia / antigüedad",       "label": "Baja por antigüedad"},
-    "BAJA_VENCIMIENTO": {"debit_account": "65491","debit_name": "Baja por vencimiento / caducidad",          "label": "Baja por vencimiento"},
-    "BAJA_PERDIDA":     {"debit_account": "65921","debit_name": "Pérdida extraordinaria - extravío",         "label": "Baja por pérdida/extravío"},
-    "BAJA_ROBO":        {"debit_account": "65921","debit_name": "Pérdida extraordinaria - robo/sustracción", "label": "Baja por robo"},
-    "BAJA_SINIESTRO":   {"debit_account": "65921","debit_name": "Pérdida por siniestro / desastre",          "label": "Baja por siniestro"},
+    "BAJA_DESGASTE":    {"debit_account": "5199",  "debit_name": "Provisión deterioro - baja por desgaste",             "label": "Baja por desgaste"},
+    "BAJA_ANTIGUEDAD":  {"debit_account": "5199",  "debit_name": "Provisión deterioro - obsolescencia / antigüedad",    "label": "Baja por antigüedad"},
+    "BAJA_VENCIMIENTO": {"debit_account": "5199",  "debit_name": "Provisión deterioro - vencimiento / caducidad",       "label": "Baja por vencimiento"},
+    "BAJA_PERDIDA":     {"debit_account": "5395",  "debit_name": "Gastos diversos - extravío",                          "label": "Baja por pérdida/extravío"},
+    "BAJA_ROBO":        {"debit_account": "5395",  "debit_name": "Gastos diversos - robo/sustracción",                  "label": "Baja por robo"},
+    "BAJA_SINIESTRO":   {"debit_account": "5395",  "debit_name": "Gastos diversos - siniestro / desastre",              "label": "Baja por siniestro"},
     # Otros
     "DEVOLUCION":       {"debit_account": "220505", "debit_name": "Devolución a proveedor",                    "label": "Devolución a proveedor"},
-    "TRANSFERENCIA":    {"debit_account": "2011", "debit_name": "Transferencia entre almacenes",              "label": "Transferencia entre almacenes"},
-    "AJUSTE":           {"debit_account": "65491","debit_name": "Ajuste de inventario - diferencia",          "label": "Ajuste de inventario"},
-    "OTRO":             {"debit_account": "65491","debit_name": "Baja / salida - otros conceptos",            "label": "Otro motivo"},
+    "TRANSFERENCIA":    {"debit_account": "1435", "debit_name": "Transferencia entre almacenes",              "label": "Transferencia entre almacenes"},
+    "AJUSTE":           {"debit_account": "5199",  "debit_name": "Provisión deterioro - ajuste de inventario", "label": "Ajuste de inventario"},
+    "OTRO":             {"debit_account": "5199",  "debit_name": "Baja / salida - otros conceptos",            "label": "Otro motivo"},
 }
 
 
@@ -570,7 +570,7 @@ async def register_exit(payload: ExitPayload, request: Request, ctx=Depends(get_
         total_cost = (payload.qty * unit_cost).quantize(Decimal("0.01"))
 
         # Cuenta de inventario del producto (crédito al sacar del almacén)
-        inventory_account = product.default_cost_account or "252"
+        inventory_account = product.default_cost_account or "1435"
 
         # Registrar movimiento kardex
         service = InventoryService(repo)
@@ -940,21 +940,14 @@ async def report_by_account(ctx=Depends(get_current_context)):
 
 def _puc_account_name(code: str) -> str:
     _MAP = {
-        "201":"Mercaderías manufact.", "202":"Mercaderías no manufact.",
-        "211":"Productos terminados",  "231":"Productos en proceso",
-        "241":"Mat. primas manufact.", "242":"Mat. primas no manufact.",
-        "251":"Materiales auxiliares", "252":"Suministros",
-        "253":"Repuestos",             "261":"Envases", "262":"Embalajes",
-        "333":"Maquinaria y equipo",   "334":"Unidades de transporte",
-        "335":"Muebles y enseres",     "336":"Equipos diversos",
-        "337":"Herramientas y utensilios",
-        "2011":"Mercaderías manufact.","2012":"Mercaderías no manufact.",
-        "2411":"Mat. primas manufact.","2412":"Mat. primas no manufact.",
-        "2522":"Suministros",          "2523":"Repuestos",
-        "3336":"Equipos diversos",     "3337":"Herramientas",
+        "1405":"Materias primas",      "1410":"Productos en proceso",
+        "1430":"Productos terminados", "1435":"Mercancías no fabricadas",
+        "1504":"Terrenos",             "1508":"Construcciones y edificaciones",
+        "1516":"Maquinaria y equipo",  "1520":"Equipo de oficina",
+        "1524":"Equipo de computación","1528":"Equipo de transporte",
     }
     c = str(code or "")
-    return _MAP.get(c, _MAP.get(c[:3], f"Cuenta {c}"))
+    return _MAP.get(c, _MAP.get(c[:4], f"Cuenta {c}"))
 
 
 # =========================================================================
@@ -984,18 +977,14 @@ def _infer_item_class(item: dict) -> str:
     if any(k in desc for k in _TOOL_KEYWORDS):
         return "HERRAMIENTAS"
 
-    # Por cuenta PUC
-    if code.startswith("33") or code.startswith("34"):
+    # Por cuenta PUC colombiana (clase 14 inventarios, clase 15 PP&E)
+    if code.startswith("15") or code.startswith("33") or code.startswith("34"):
         return "ACTIVO_FIJO"
-    if code.startswith("2523") or code.startswith("253"):
-        return "INSUMOS"
-    if code.startswith("2522") or code.startswith("252") or code.startswith("2521") or code.startswith("251"):
-        return "INSUMOS"
-    if code.startswith("2411") or code.startswith("2412") or code.startswith("241") or code.startswith("242"):
+    if code.startswith("1405") or code.startswith("24"):
         return "MATERIA_PRIMA"
-    if code.startswith("20") or code.startswith("21") or code.startswith("22"):
+    if code.startswith("1430") or code.startswith("1435") or code.startswith("20") or code.startswith("21") or code.startswith("22"):
         return "MERCADERIA"
-    if code.startswith("60") or code.startswith("61"):
+    if code.startswith("61"):
         return "MERCADERIA"
 
     # Por descripcion (resto)
@@ -1084,7 +1073,7 @@ async def get_pending_purchases(
             supplier_name = str(meta.get("supplier_name") or "")
             supplier_nit  = str(meta.get("supplier_nit") or "")
             issue_date    = str(fin_doc.issue_date if fin_doc and fin_doc.issue_date else meta.get("issue_date") or str(entry.entry_date))
-            doc_type      = str(fin_doc.document_type if fin_doc and fin_doc.document_type else meta.get("document_type") or "01")
+            doc_type      = str(fin_doc.document_type if fin_doc and fin_doc.document_type else meta.get("document_type") or "FV")
             currency      = str(fin_doc.currency if fin_doc and fin_doc.currency else meta.get("currency") or "COP")
             total_doc     = float(fin_doc.total_amount if fin_doc and fin_doc.total_amount else meta.get("total") or 0)
 
@@ -1108,13 +1097,13 @@ async def get_pending_purchases(
                 line_type_raw = item.get("line_type")  # None si la IA no clasificó
                 line_type     = str(line_type_raw or "EXPENSE_OR_ASSET")
                 acc_code_raw  = str(item.get("account_code") or item.get("product_code") or "")
-                # Tomar solo el prefijo numérico (252-HE-... → "25")
+                # Tomar solo el prefijo numérico (1435-HE-... → "14")
                 acc_prefix_raw = acc_code_raw.split("-")[0] if "-" in acc_code_raw else acc_code_raw
                 acc_prefix     = acc_prefix_raw[:2] if len(acc_prefix_raw) >= 2 else ""
 
-                # Detectar si es bien físico de inventario por cuenta PUC:
-                # 20-26 = existencias, 33-35 = activo fijo capitalizable
-                _INVENTORY_PREFIXES = {"20","21","22","23","24","25","26","33","34","35"}
+                # Detectar si es bien físico de inventario por cuenta PUC colombiana:
+                # clase 14 = inventarios, clase 15 = propiedades planta y equipo capitalizable
+                _INVENTORY_PREFIXES = {"14", "15"}
                 is_inventory_by_account = acc_prefix in _INVENTORY_PREFIXES
                 is_inventory_flag = bool(item.get("is_inventory", False))
                 is_inv = is_inventory_flag or is_inventory_by_account or line_type == "INVENTORY_PURCHASE"
@@ -1199,15 +1188,15 @@ class ValidatePurchaseItemPayload(BaseModel):
     unit_cost: float
     item_class: str = "MERCADERIA"
     area: str = "ALMACEN"
-    account_code: str = "2011"
+    account_code: str = "1435"
     cost_center: str = "LOG-ALM"
     # Catálogo estructurado — vienen del lookup del catálogo de almacén
-    catalog_code: str | None = None      # Ej: 252-EP-GE-0001-F
+    catalog_code: str | None = None      # Ej: 1435-EP-GE-0001-F
     catalog_nat: str | None = None       # Ej: EP
     catalog_rub: str | None = None       # Ej: GE
     catalog_tk: str | None = None        # P | T | F
     catalog_match: bool = False          # True = encontrado en catálogo
-    gasto_account: str | None = None     # Cuenta de gasto (6xxx)
+    gasto_account: str | None = None     # Cuenta de gasto (clase 5 PUC)
     post_journal: bool = True
     year: int | None = None
     month: int | None = None
@@ -1252,8 +1241,8 @@ async def validate_purchase_items(
             else:
                 # 2. No existe → crear con código estructurado del catálogo
                 # account_code es la subcuenta PUC completa (ej: "1435")
-                # cta es solo los primeros 3 dígitos para el token del almacén (ej: "252")
-                cta   = (payload.account_code or "252")[:3]   # base para token almacén
+                # cta son los primeros 4 dígitos PUC para el token del almacén (ej: "1435")
+                cta   = (payload.account_code or "1435")[:4]   # base para token almacén
                 nat   = payload.catalog_nat or infer_nat_from_description(payload.product_name, cta)
                 rub   = payload.catalog_rub or "GE"
                 tk    = payload.catalog_tk  or infer_tk_from_description(payload.product_name, nat)
@@ -1280,7 +1269,7 @@ async def validate_purchase_items(
                     name=payload.product_name,
                     unit_of_measure=payload.unit,
                     default_cost=cost,
-                    default_sales_account="704101",
+                    default_sales_account="4135",
                     default_cost_account=payload.account_code or "1435",  # subcuenta PUC completa
                     item_class=item_cls,
                     token_type=token_type,
@@ -1310,7 +1299,7 @@ async def validate_purchase_items(
     response: dict = {**result.__dict__, "product_id": product_id}
 
     # Asiento contable — solo cuando NO viene de COMPRAS
-    # Bajo NIC 2 Sistema Permanente: COMPRAS ya debitó la cuenta de inventario (252x/251x)
+    # Bajo NIC 2 Sistema Permanente: COMPRAS ya debitó la cuenta de inventario (1435/1405)
     # al registrar la factura. Validar en almacén es solo control físico (kardex).
     # Crear un asiento adicional aquí duplicaría la deuda con el proveedor (220505).
     _PURCHASING_MODULES = {"PURCHASING", "COMPRAS", "PURCHASES", "GUIA_REMISION"}
@@ -1347,7 +1336,7 @@ async def validate_purchase_items(
                 "ip_address": request.client.host if request.client else None,
                 "user_agent": request.headers.get("user-agent"),
                 "lines": [
-                    {"account_code": payload.account_code or "2011", "account_name": "Inventarios",
+                    {"account_code": payload.account_code or "1435", "account_name": "Inventarios",
                      "debit": total_cost, "credit": D("0.00"), "cost_center": payload.cost_center},
                     {"account_code": "220505", "account_name": "Cuentas por pagar comerciales",
                      "debit": D("0.00"), "credit": total_cost},

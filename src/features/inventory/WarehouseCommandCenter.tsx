@@ -557,11 +557,11 @@ function ItemModal({
           <div style={{ ...row3, marginTop: 14 }}>
             <div>
               <label style={labelStyle}>Cta. Inventario (Haber)</label>
-              <input style={inputStyle} value={form.default_cost_account} onChange={e => set('default_cost_account', e.target.value)} placeholder="2011" />
+              <input style={inputStyle} value={form.default_cost_account} onChange={e => set('default_cost_account', e.target.value)} placeholder="1435" />
             </div>
             <div>
               <label style={labelStyle}>Cta. Costo de Ventas</label>
-              <input style={inputStyle} value={form.default_sales_account} onChange={e => set('default_sales_account', e.target.value)} placeholder="6911" />
+              <input style={inputStyle} value={form.default_sales_account} onChange={e => set('default_sales_account', e.target.value)} placeholder="613505" />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
               <label style={{ ...labelStyle, marginBottom: 10 }}>Estado del Artículo</label>
@@ -614,7 +614,7 @@ interface Props {
 const EMPTY_FORM: ItemFormData = {
   sku: '', token_code: '', name: '', detail_description: '', item_class: 'MERCADERIA',
   token_type: 'PERMANENTE', area: 'ALMACEN', unit_of_measure: 'NIU', default_cost: '0',
-  default_sales_account: '6911', default_cost_account: '2011',
+  default_sales_account: '613505', default_cost_account: '1435',
   min_stock: '0', max_stock: '0', brand: '', specs: '', location: '', is_active: true,
 };
 
@@ -730,7 +730,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             doc_number:    p.doc_number || '',
             doc_type:      p.doc_type || '01',
             unit:          p.unit || 'UND',
-            account_code:  p.account_code || '2011',
+            account_code:  p.account_code || '1435',
             cost_center:   p.cost_center || 'LOG-ALM',
             entry_id:      p.entry_id || '',
             source_doc:    p.source_doc || '',
@@ -857,8 +857,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       name: item.name, detail_description: item.detail_description || '',
       item_class: item.item_class, token_type: item.token_type, area: item.area,
       unit_of_measure: item.unit_of_measure, default_cost: String(item.default_cost),
-      default_sales_account: item.default_sales_account || '6911',
-      default_cost_account: item.default_cost_account || '2011',
+      default_sales_account: item.default_sales_account || '613505',
+      default_cost_account: item.default_cost_account || '1435',
       min_stock: String(item.min_stock), max_stock: String(item.max_stock),
       brand: item.brand || '', specs: item.specs || '',
       location: item.location || '', is_active: item.is_active,
@@ -1051,7 +1051,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             item_class: (cta.startsWith('24') ? 'MATERIA_PRIMA' : cta.startsWith('20') ? 'MERCADERIA' : cta.startsWith('33') ? (tk === 'T' ? 'HERRAMIENTAS' : 'ACTIVO_FIJO') : (nat === 'HE' || nat === 'HT' || nat === 'MQ') ? 'HERRAMIENTAS' : 'INSUMOS') as any,
             token_type: tk === 'P' ? 'PERMANENTE' : 'TEMPORAL', area: p.area,
             unit_of_measure: catalogMatch?.unit || p.unit || 'UND', default_cost: p.unit_cost,
-            default_cost_account: cta, default_sales_account: catalogMatch?.gasto || '6569',
+            default_cost_account: cta, default_sales_account: catalogMatch?.gasto || '519595',
             min_stock: 0, max_stock: 0, is_active: true,
             balance_qty: 0, balance_avg_cost: p.unit_cost, balance_value: 0,
           };
@@ -2870,8 +2870,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   // Auto-match catálogo para mostrar sugerencia
                   const catalogMatch = matchCatalogItem(p.product_name, p.account_code, activeRubro);
                   // ctaSuggested: primeros 3 dígitos para el token de almacén ()
-                  const ctaSuggested = catalogMatch?.cta || (p.account_code ? p.account_code.slice(0, 3) : '252');
-                  const gastoSuggested = catalogMatch?.gasto || '6569';
+                  const ctaSuggested = catalogMatch?.cta || (p.account_code ? p.account_code.slice(0, 4) : '1435');
+                  const gastoSuggested = catalogMatch?.gasto || '519595';
                   const isGuia = p.doc_type === '09';
                   return (
                   <tr key={p.id}

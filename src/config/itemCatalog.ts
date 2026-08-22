@@ -5,11 +5,13 @@
  * are computed from the 5-part code: CTA-NAT-RUB-SEQQ-TK
  *
  * Código: CTA-NAT-RUB-SEQQ-TK
- *   CTA  = Cuenta PUC de inventario (3 dígitos)
+ *   CTA  = Cuenta PUC de inventario (4 dígitos, Decreto 2650/1993)
  *   NAT  = Naturaleza del bien (2 letras)
  *   RUB  = Rubro/industria (2 letras)
  *   SEQQ = Correlativo (4 dígitos)
  *   TK   = P(ermanente) | T(emporal) | F(ungible)
+ *
+ * Sincronizado con el backend: src/domain/item_catalog.py
  */
 
 // ============================================================
@@ -62,76 +64,51 @@ export const RUBROS_DEF: Record<Rubro, { name: string; icon: string; color: stri
 };
 
 // ============================================================
-// MAPA DE CUENTAS PUC
+// MAPA DE CUENTAS PUC — Colombia (Decreto 2650/1993)
 // ============================================================
 export const PUC_INVENTARIO: Record<string, string> = {
-  '201': 'Mercaderías manufacturadas',
-  '202': 'Mercaderías no manufacturadas',
-  '211': 'Productos terminados',
-  '221': 'Subproductos',
-  '231': 'Productos en proceso',
-  '241': 'Materias primas manufactureras',
-  '242': 'Materias primas no manufactureras',
-  '251': 'Materiales auxiliares',
-  '252': 'Suministros',
-  '253': 'Repuestos',
-  '261': 'Envases',
-  '262': 'Embalajes',
-  '271': 'Activos NC disponibles para venta',
-  '281': 'Existencias por recibir',
-  '333': 'Maquinaria y equipo de explotación',
-  '334': 'Unidades de transporte',
-  '335': 'Muebles y enseres',
-  '336': 'Equipos diversos',
-  '337': 'Herramientas y unidades de reemplazo',
+  '1405': 'Materias Primas',
+  '1410': 'Productos en Proceso',
+  '1430': 'Productos Terminados',
+  '1435': 'Mercancías no Fabricadas por la Empresa',
+  '1504': 'Terrenos',
+  '1508': 'Construcciones y Edificaciones',
+  '1516': 'Maquinaria y Equipo',
+  '1520': 'Equipo de Oficina',
+  '1524': 'Equipo de Computación y Comunicación',
+  '1528': 'Equipo de Transporte, Tracción y Elevación',
 };
 
 export const PUC_GASTO: Record<string, string> = {
-  '143505': 'Compras de mercaderías (manufact.)',
-  '6012': 'Compras de mercaderías (no manufact.)',
-  '6021': 'Compras de mat. primas (manufact.)',
-  '6022': 'Compras de mat. primas (no manufact.)',
-  '6031': 'Materiales auxiliares',
-  '6032': 'Suministros',
-  '6033': 'Repuestos',
-  '6041': 'Envases',
-  '6042': 'Embalajes',
-  '6111': 'Variación MP manufactureras',
-  '6112': 'Variación MP no manufactureras',
-  '6131': 'Variación mat. auxiliares',
-  '6132': 'Variación suministros',
-  '6133': 'Variación repuestos',
-  '6411': 'Envases y embalajes',
-  '6412': 'Embalajes',
-  '6561': 'Suministros - útiles de oficina',
-  '6562': 'Suministros - combustibles',
-  '6563': 'Suministros - pequeños instrumentos',
-  '6564': 'Suministros - EPP',
-  '6569': 'Suministros - otros',
-  '6531': 'Repuestos y accesorios',
-  '6811': 'Depreciación - edificios',
-  '6813': 'Depreciación - maquinaria',
-  '6814': 'Depreciación - transporte',
-  '6815': 'Depreciación - muebles',
-  '6816': 'Depreciación - equipos',
-  '6817': 'Depreciación - herramientas',
-  '6911': 'Costo de ventas (merc. manufact.)',
-  '6912': 'Costo de ventas (merc. no manufact.)',
+  '519505': 'Útiles, papelería y fotocopias',
+  '519515': 'Combustibles y lubricantes',
+  '519595': 'Otros gastos diversos',
+  '514505': 'Repuestos y accesorios',
+  '513506': 'Acueducto y alcantarillado',
+  '513530': 'Energía eléctrica',
+  '513540': 'Teléfono',
+  '513595': 'Internet y comunicaciones',
+  '516010': 'Depreciación - maquinaria y equipo',
+  '516015': 'Depreciación - equipo de oficina y computación',
+  '516025': 'Depreciación - equipo de transporte',
+  '516030': 'Depreciación - herramientas',
+  '613505': 'Costo de ventas - mercancías',
+  '710501': 'Costo de producción - materias primas',
 };
 
 // ============================================================
-// DERIVATION MAPS
+// DERIVATION MAPS — sincronizado con src/domain/item_catalog.py
 // ============================================================
 const NAT_TO_GASTO: Record<string, string> = {
-  'SU': '6561', 'CO': '6562', 'EP': '6564', 'LI': '6569',
-  'GA': '6569', 'TI': '6561', 'AG': '6569', 'AL': '6569',
-  'HM': '6569', 'FE': '6569',
-  'MP': '6021', 'MC': '6021', 'MF': '6021', 'MM': '6022', 'MA': '6031',
-  'ME': '6012', 'MD': '6012',
-  'RM': '6531', 'RE': '6531', 'RN': '6531', 'RI': '6531',
-  'MQ': '6813', 'EQ': '6816', 'VH': '6814', 'MU': '6815',
-  'HT': '6817', 'HE': '6817',
-  'EX': '6562', 'QU': '6569', 'EC': '6411', 'CB': '6412',
+  'SU': '519505', 'CO': '519515', 'EP': '519595', 'LI': '519505',
+  'GA': '519505', 'TI': '519505', 'AG': '519505', 'AL': '519505',
+  'HM': '519595', 'FE': '519595',
+  'MP': '710501', 'MC': '710501', 'MF': '710501', 'MM': '710501', 'MA': '710501',
+  'ME': '613505', 'MD': '613505',
+  'RM': '514505', 'RE': '514505', 'RN': '514505', 'RI': '514505',
+  'MQ': '516010', 'EQ': '516015', 'VH': '516025', 'MU': '516015',
+  'HT': '516030', 'HE': '516030',
+  'EX': '519515', 'QU': '519595', 'EC': '513530', 'CB': '519515',
 };
 
 const NAT_NAMES: Record<string, string> = {
@@ -164,10 +141,9 @@ const NAT_TO_CLASS_TS: Record<string, string> = {
 
 // Special gasto overrides (CTA wins over NAT for these accounts)
 const GASTO_OVERRIDES: Record<string, string> = {
-  '201': '6911', '202': '6912', '211': '6111',
-  '241': '6021', '242': '6022', '251': '6031',
-  '261': '6411', '262': '6412',
-  '333': '6813', '334': '6814', '335': '6815', '336': '6816', '337': '6817',
+  '1430': '613505',
+  '1405': '710501',
+  '1516': '516010', '1528': '516025', '1524': '516015', '1560': '516030',
 };
 
 const ALL_RUBROS: Rubro[] = ['GE','MI','CO','FA','CM','DI','AG','PE','SA','HO','TR','EN','TE','RE','ED'];
@@ -184,7 +160,7 @@ interface CompactItem {
 function expandItem(item: CompactItem): CatalogItem {
   const parts = item.c.split('-');
   const cta = parts[0], nat = parts[1], tk = parts[4] as TokenTipo;
-  const gasto = GASTO_OVERRIDES[cta] ?? NAT_TO_GASTO[nat] ?? '6569';
+  const gasto = GASTO_OVERRIDES[cta] ?? NAT_TO_GASTO[nat] ?? '519595';
   return {
     code: item.c,
     name: item.n,
@@ -235,7 +211,7 @@ export function matchCatalogItem(
   let bestScore = 0;
 
   for (const item of pool) {
-    if (accountCode && item.cta !== accountCode.slice(0, 3) && item.cta !== accountCode) continue;
+    if (accountCode && item.cta !== accountCode.slice(0, 4) && item.cta !== accountCode) continue;
 
     let score = 0;
     for (const kw of item.ai_keywords) {

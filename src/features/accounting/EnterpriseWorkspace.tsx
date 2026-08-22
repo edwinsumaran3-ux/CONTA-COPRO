@@ -587,8 +587,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     customerNit: '',
     subtotal: '',
     iva: '',
-    revenueAccount: '704101',
-    costCenter: 'LIM-COM',
+    revenueAccount: '4135',
+    costCenter: 'BOG-COM',
   });
 
   const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>({
@@ -597,8 +597,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     supplierNit: '',
     subtotal: '',
     iva: '',
-    expenseAccount: '14350501',
-    costCenter: 'LIM-ADM',
+    expenseAccount: '1435',
+    costCenter: 'BOG-ADM',
     paymentType: 'CONTADO',
   });
 
@@ -1111,8 +1111,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         iva,
         total,
         currency: 'COP',
-        revenue_account: formSource.revenueAccount || salePayload.accountLines[0]?.accountCode || '704101',
-        cost_center: formSource.costCenter || salePayload.accountLines[0]?.costCenter || 'LIM-COM',
+        revenue_account: formSource.revenueAccount || salePayload.accountLines[0]?.accountCode || '4135',
+        cost_center: formSource.costCenter || salePayload.accountLines[0]?.costCenter || 'BOG-COM',
         line_items: salePayload.items.map((item) => ({
           product_code: item.code,
           description: item.description,
@@ -1221,7 +1221,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         total,
         currency: 'COP',
         expense_account: formSource.expenseAccount || accountLines[0]?.accountCode || '519595',
-        cost_center: formSource.costCenter || accountLines[0]?.costCenter || 'LIM-ADM',
+        cost_center: formSource.costCenter || accountLines[0]?.costCenter || 'BOG-ADM',
         payment_type: paymentType,
 
         items: items.map((item) => ({
@@ -2124,7 +2124,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         {activePanel === 'CHECKLIST' && (
           <div className="sheet-form">
             <Checkbox label="Conciliacion bancaria completada" checked={checklist.conciliacionBancos} onChange={(_, data) => setChecklist((prev) => ({ ...prev, conciliacionBancos: !!data.checked }))} />
-            <Checkbox label="Validacion IVA y rete_fuentees" checked={checklist.validarIgv} onChange={(_, data) => setChecklist((prev) => ({ ...prev, validarIgv: !!data.checked }))} />
+            <Checkbox label="Validacion IVA y retenciones" checked={checklist.validarIgv} onChange={(_, data) => setChecklist((prev) => ({ ...prev, validarIgv: !!data.checked }))} />
             <Checkbox label="Provision CxC 90+ dias" checked={checklist.provisionCxC} onChange={(_, data) => setChecklist((prev) => ({ ...prev, provisionCxC: !!data.checked }))} />
             <Checkbox label="CUD pendientes revisados" checked={checklist.cdrPendientes} onChange={(_, data) => setChecklist((prev) => ({ ...prev, cdrPendientes: !!data.checked }))} />
             <Checkbox label="Pre-cierre anual documentado" checked={checklist.cierreAnual} onChange={(_, data) => setChecklist((prev) => ({ ...prev, cierreAnual: !!data.checked }))} />
