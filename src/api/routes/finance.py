@@ -36,8 +36,10 @@ class DepreciationRequest(BaseModel):
     month: int
     amount: Decimal
     asset_code: str
-    expense_account: str = "681"
-    accumulated_account: str = "391"
+    # PUC: 5160 Gastos de depreciacion.
+    expense_account: str = "5160"
+    # PUC: 1592 Depreciacion acumulada.
+    accumulated_account: str = "1592"
     cost_center: str | None = None
 
 
@@ -49,7 +51,7 @@ class FxDifferenceRequest(BaseModel):
     amount: Decimal
     source_account: str
     gain: bool
-    partner_ruc: str | None = None
+    partner_nit: str | None = None
     document_series: str | None = None
     document_number: str | None = None
 
@@ -59,8 +61,10 @@ class AnnualCloseRequest(BaseModel):
     company_id: str | None = None
     fiscal_year: int
     profit_or_loss: Decimal
-    retained_earnings_account: str = "591"
-    result_account: str = "891"
+    # PUC: 3705 Utilidades acumuladas.
+    retained_earnings_account: str = "3705"
+    # PUC: 3605 Utilidad del ejercicio.
+    result_account: str = "3605"
 
 
 class ArPaymentRequest(BaseModel):
@@ -90,7 +94,7 @@ class TreasuryStatementImportRequest(BaseModel):
     tenant_id: str
     treasury_account_id: str
     csv_content: str
-    default_currency: str = "PEN"
+    default_currency: str = "COP"
 
 
 class TreasuryAutoMatchRequest(BaseModel):
@@ -122,7 +126,7 @@ async def post_provision(payload: ProvisionRequest, request: Request, ctx=Depend
         "description": payload.description,
         "source_module": "PROVISIONS",
         "source_id": f"provision:{payload.year}-{payload.month}:{payload.description}",
-        "currency": "PEN",
+        "currency": "COP",
         "lines": [
             {"account_code": payload.debit_account, "account_name": "Provision expense", "debit": payload.amount, "credit": Decimal("0.00"), "cost_center": payload.cost_center},
             {"account_code": payload.credit_account, "account_name": "Provision liability", "debit": Decimal("0.00"), "credit": payload.amount, "cost_center": payload.cost_center},
@@ -137,7 +141,7 @@ async def post_depreciation(payload: DepreciationRequest, request: Request, ctx=
         "description": f"Depreciacion activo {payload.asset_code}",
         "source_module": "FIXED_ASSETS",
         "source_id": f"depreciation:{payload.asset_code}:{payload.year}-{payload.month}",
-        "currency": "PEN",
+        "currency": "COP",
         "lines": [
             {"account_code": payload.expense_account, "account_name": "Depreciation expense", "debit": payload.amount, "credit": Decimal("0.00"), "cost_center": payload.cost_center},
             {"account_code": payload.accumulated_account, "account_name": "Accumulated depreciation", "debit": Decimal("0.00"), "credit": payload.amount, "cost_center": payload.cost_center},
@@ -147,17 +151,18 @@ async def post_depreciation(payload: DepreciationRequest, request: Request, ctx=
 
 @router.post("/currency/fx-difference")
 async def post_fx_difference(payload: FxDifferenceRequest, request: Request, ctx=Depends(require_roles("ADMIN", "CONTROLLER", "ACCOUNTANT", "TREASURY"))):
-    result_account = "776" if payload.gain else "676"
+    # PUC: 421005 Diferencia en cambio (ingreso) | 530520 Diferencia en cambio (gasto).
+    result_account = "421005" if payload.gain else "530520"
     lines = [
-        {"account_code": payload.source_account, "account_name": "Foreign currency source", "debit": payload.amount if payload.gain else Decimal("0.00"), "credit": Decimal("0.00") if payload.gain else payload.amount, "partner_ruc": payload.partner_ruc, "document_series": payload.document_series, "document_number": payload.document_number},
-        {"account_code": result_account, "account_name": "FX gain" if payload.gain else "FX loss", "debit": Decimal("0.00") if payload.gain else payload.amount, "credit": payload.amount if payload.gain else Decimal("0.00"), "partner_ruc": payload.partner_ruc, "document_series": payload.document_series, "document_number": payload.document_number},
+        {"account_code": payload.source_account, "account_name": "Foreign currency source", "debit": payload.amount if payload.gain else Decimal("0.00"), "credit": Decimal("0.00") if payload.gain else payload.amount, "partner_nit": payload.partner_nit, "document_series": payload.document_series, "document_number": payload.document_number},
+        {"account_code": result_account, "account_name": "FX gain" if payload.gain else "FX loss", "debit": Decimal("0.00") if payload.gain else payload.amount, "credit": payload.amount if payload.gain else Decimal("0.00"), "partner_nit": payload.partner_nit, "document_series": payload.document_series, "document_number": payload.document_number},
     ]
     return await _post({
         **payload.model_dump(),
         "description": "Diferencia de cambio ganancia" if payload.gain else "Diferencia de cambio perdida",
         "source_module": "FX_REVALUATION",
         "source_id": f"fx:{payload.source_account}:{payload.year}-{payload.month}",
-        "currency": "PEN",
+        "currency": "COP",
         "lines": lines,
     }, request, ctx)
 
@@ -178,7 +183,7 @@ async def post_annual_close(payload: AnnualCloseRequest, request: Request, ctx=D
         "description": f"Cierre anual {payload.fiscal_year}",
         "source_module": "ANNUAL_CLOSE",
         "source_id": f"annual-close:{payload.fiscal_year}",
-        "currency": "PEN",
+        "currency": "COP",
         "lines": lines,
     }, request, ctx)
 
@@ -337,7 +342,7 @@ async def auto_match_statement(payload: TreasuryAutoMatchRequest, ctx=Depends(re
 class TreasuryAccountCreateRequest(BaseModel):
     bank_code: str
     account_number: str
-    currency: str = "PEN"
+    currency: str = "COP"
     ledger_account_code: str
 
 
@@ -402,9 +407,9 @@ class ManualMovementRequest(BaseModel):
     movement_date: str          # ISO date YYYY-MM-DD
     movement_type: str          # INCOME | EXPENSE | RECEIPT | PAYMENT | TRANSFER_IN | TRANSFER_OUT | PETTY_CASH
     amount: Decimal
-    currency: str = "PEN"
+    currency: str = "COP"
     reference: str | None = None
-    partner_ruc: str | None = None
+    partner_nit: str | None = None
 
 
 @router.get("/treasury/movements")
@@ -480,7 +485,7 @@ async def register_manual_movement(
     """
     Registra un movimiento manual de tesorería.
     Actualiza el saldo de la cuenta automáticamente.
-    Cruza con business_partners por RUC si se proporciona.
+    Cruza con business_partners por NIT si se proporciona.
     """
     async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
         acc_res = await uow.session.execute(
@@ -494,13 +499,13 @@ async def register_manual_movement(
             raise HTTPException(status_code=404, detail="Cuenta de tesorería no encontrada")
 
         partner_id = None
-        if payload.partner_ruc:
+        if payload.partner_nit:
             p_res = await uow.session.execute(
                 text(
                     "SELECT id FROM business_partners "
-                    "WHERE tenant_id = :tid AND document_number = :ruc LIMIT 1"
+                    "WHERE tenant_id = :tid AND document_number = :nit LIMIT 1"
                 ),
-                {"tid": ctx["tenant_id"], "ruc": payload.partner_ruc},
+                {"tid": ctx["tenant_id"], "nit": payload.partner_nit},
             )
             p_row = p_res.fetchone()
             if p_row:

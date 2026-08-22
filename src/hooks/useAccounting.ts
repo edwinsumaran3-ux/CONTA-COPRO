@@ -64,7 +64,7 @@ export const useAccounting = () => {
         description: payload.description,
         source_module: 'SALES',
         source_id: `sale:${Date.now()}`,
-        currency: 'PEN',
+        currency: 'COP',
         lines: payload.lines.map((line) => ({
           account_code: line.account,
           account_name: `Cuenta ${line.account}`,
@@ -82,21 +82,21 @@ export const useAccounting = () => {
     return response.json();
   }, [getToken]);
 
-  const validateRUC = useCallback(async (ruc: string) => {
-    if (!/^\d{11}$/.test(ruc)) {
-      return { valid: false, message: 'RUC invalido, debe tener 11 digitos.' };
+  const validateRUC = useCallback(async (nit: string) => {
+    if (!/^\d{11}$/.test(nit)) {
+      return { valid: false, message: 'NIT invalido, debe incluir digito de verificacion.' };
     }
 
     try {
-      const response = await fetch(`https://api.apis.net.pe/v2/sunat/ruc?numero=${ruc}`);
+      const response = await fetch(`https://api.apis.net.pe/v2/dian/nit?numero=${nit}`);
       if (response.ok) {
         const payload = await response.json();
         const razonSocial = payload.razonSocial || payload.nombre || 'Contribuyente validado';
         return { valid: true, message: razonSocial };
       }
-      return { valid: true, message: 'RUC validado localmente. Servicio externo no disponible.' };
+      return { valid: true, message: 'NIT validado localmente. Servicio externo no disponible.' };
     } catch {
-      return { valid: true, message: 'RUC validado localmente. Sin conectividad a servicio externo.' };
+      return { valid: true, message: 'NIT validado localmente. Sin conectividad a servicio externo.' };
     }
   }, []);
 

@@ -7,7 +7,7 @@ from pydantic import BaseModel
 from sqlalchemy import func, select, text
 
 from src.api.dependencies import get_current_context, require_roles
-from src.data.pcge import PCGE_ACCOUNTS
+from src.data.puc import PUC_ACCOUNTS
 from src.domain.models.accounting import ChartAccount, CostCenter
 from src.infrastructure.db.session import AsyncSessionLocal
 from src.infrastructure.unit_of_work import UnitOfWork
@@ -20,27 +20,27 @@ async def company_info(ctx=Depends(get_current_context)):
     """Devuelve datos de la empresa registrada para el tenant activo."""
     async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
         result = await uow.session.execute(
-            text("SELECT legal_name, ruc, trade_name, sunat_environment FROM companies WHERE tenant_id = :tid LIMIT 1"),
+            text("SELECT legal_name, nit, trade_name, dian_environment FROM companies WHERE tenant_id = :tid LIMIT 1"),
             {"tid": ctx["tenant_id"]},
         )
         row = result.fetchone()
     if row:
         return {
             "legal_name": row[0] or "",
-            "ruc":        row[1] or "",
+            "nit":        row[1] or "",
             "trade_name": row[2] or row[0] or "",
-            "sunat_env":  row[3] or "BETA",
+            "dian_env":   row[3] or "HABILITACION",
         }
     # Fallback: leer desde tabla tenants
     async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
         r2 = await uow.session.execute(
-            text("SELECT legal_name, ruc FROM tenants WHERE id = :tid LIMIT 1"),
+            text("SELECT legal_name, nit FROM tenants WHERE id = :tid LIMIT 1"),
             {"tid": ctx["tenant_id"]},
         )
         row2 = r2.fetchone()
     if row2:
-        return {"legal_name": row2[0] or "", "ruc": row2[1] or "", "trade_name": row2[0] or "", "sunat_env": "BETA"}
-    return {"legal_name": "", "ruc": "", "trade_name": "", "sunat_env": "BETA"}
+        return {"legal_name": row2[0] or "", "nit": row2[1] or "", "trade_name": row2[0] or "", "dian_env": "HABILITACION"}
+    return {"legal_name": "", "nit": "", "trade_name": "", "dian_env": "HABILITACION"}
 
 
 class ChartAccountUpsertRequest(BaseModel):
@@ -87,32 +87,33 @@ async def list_chart_accounts(limit: int = 500, ctx=Depends(require_roles("ADMIN
         ]
 
 
-class SeedPcgeRequest(BaseModel):
-    ruc: str = ""
+class SeedPucRequest(BaseModel):
+    nit: str = ""
     legal_name: str = "Mi Empresa"
 
 
-@router.post("/chart-accounts/seed-pcge")
-async def seed_pcge_accounts(payload: SeedPcgeRequest = SeedPcgeRequest(), ctx=Depends(require_roles("ADMIN", "CONTROLLER", "ACCOUNTANT"))):
-    """Seed the standard Peruvian PCGE chart of accounts for this tenant.
-    Creates the tenant row if it doesn't exist (satisfies FK).
-    Idempotent: if any accounts already exist, returns them without re-inserting.
+@router.post("/chart-accounts/seed-puc")
+async def seed_puc_accounts(payload: SeedPucRequest = SeedPucRequest(), ctx=Depends(require_roles("ADMIN", "CONTROLLER", "ACCOUNTANT"))):
+    """Carga el Plan Unico de Cuentas (PUC, Decreto 2650 de 1993) estandar
+    colombiano para este tenant.
+    Crea la fila de tenant si no existe (satisface la FK).
+    Idempotente: si ya existen cuentas, las retorna sin reinsertar.
     """
     tenant_id = ctx["tenant_id"]
-    ruc = (payload.ruc or "").strip()[:11] or tenant_id.replace("-", "")[:11]
+    nit = (payload.nit or "").strip()[:15] or tenant_id.replace("-", "")[:15]
     legal_name = (payload.legal_name or "Mi Empresa").strip()
 
     async with UnitOfWork(AsyncSessionLocal, tenant_id) as uow:
         # Ensure tenant row exists (FK on chart_accounts requires it)
         await uow.session.execute(
             text("""
-                INSERT INTO tenants (id, legal_name, ruc, status)
-                VALUES (:id, :legal_name, :ruc, 'ACTIVE')
+                INSERT INTO tenants (id, legal_name, nit, status)
+                VALUES (:id, :legal_name, :nit, 'ACTIVE')
                 ON CONFLICT (id) DO UPDATE SET
                     legal_name = EXCLUDED.legal_name,
-                    ruc        = COALESCE(NULLIF(tenants.ruc,''), EXCLUDED.ruc)
+                    nit        = COALESCE(NULLIF(tenants.nit,''), EXCLUDED.nit)
             """),
-            {"id": tenant_id, "legal_name": legal_name, "ruc": ruc},
+            {"id": tenant_id, "legal_name": legal_name, "nit": nit},
         )
         await uow.commit()
 
@@ -125,7 +126,7 @@ async def seed_pcge_accounts(payload: SeedPcgeRequest = SeedPcgeRequest(), ctx=D
 
     inserted = 0
     async with UnitOfWork(AsyncSessionLocal, tenant_id) as uow:
-        for code, name, statement, nature, acc_cc, acc_partner in PCGE_ACCOUNTS:
+        for code, name, statement, nature, acc_cc, acc_partner in PUC_ACCOUNTS:
             account = ChartAccount(
                 id=uuid4(),
                 tenant_id=tenant_id,
@@ -143,7 +144,7 @@ async def seed_pcge_accounts(payload: SeedPcgeRequest = SeedPcgeRequest(), ctx=D
             inserted += 1
         await uow.commit()
 
-    return {"ok": True, "inserted": inserted, "message": f"PCGE cargado: {inserted} cuentas"}
+    return {"ok": True, "inserted": inserted, "message": f"PUC cargado: {inserted} cuentas"}
 
 
 @router.post("/chart-accounts/upsert")

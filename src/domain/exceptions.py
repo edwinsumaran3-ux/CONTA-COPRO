@@ -5,7 +5,7 @@ class UnbalancedEntryException(ContaProException): pass
 class LedgerIntegrityException(ContaProException): pass
 class UnauthorizedException(ContaProException): pass
 class ForbiddenException(ContaProException): pass
-class SunatCircuitOpenException(ContaProException): pass
+class DianCircuitOpenException(ContaProException): pass
 
 
 class ExpertValidationException(ContaProException):

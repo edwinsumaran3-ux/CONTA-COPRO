@@ -1,8 +1,22 @@
+"""DTOs del Ledger Engine y de las rutas de contabilidad (Colombia).
+
+Contrato canonico del Ledger Engine:
+  HeaderModel + AccountingLogicModel + ComplianceCheckModel + ActionRequiredModel
+  -> LedgerEngineOutput (build_ledger_engine_output)
+
+Los modelos incluyen campos de compatibilidad (aliases) para consumidores
+legacy que usaban las versiones anteriores de este archivo.
+"""
 from datetime import date
 from decimal import Decimal
+from typing import Any
+
 from pydantic import BaseModel, Field
 
 
+# ---------------------------------------------------------------------------
+# Modelos de peticion/respuesta de las rutas de contabilidad
+# ---------------------------------------------------------------------------
 class JournalLineRequest(BaseModel):
     account_code: str = Field(min_length=1, max_length=20)
     account_name: str | None = None
@@ -10,7 +24,7 @@ class JournalLineRequest(BaseModel):
     credit: Decimal = Decimal("0.00")
     cost_center: str | None = None
     project_code: str | None = None
-    partner_ruc: str | None = None
+    partner_nit: str | None = None
     document_type: str | None = None
     document_series: str | None = None
     document_number: str | None = None
@@ -35,7 +49,7 @@ class PurchaseLineItemRequest(BaseModel):
     unit_price: Decimal = Decimal("0.00")
     line_subtotal: Decimal = Decimal("0.00")
 
-    # Clasificación contable inteligente
+    # Clasificacion contable inteligente
     account_code: str = ""
     account_name: str = ""
     cost_center: str | None = None
@@ -98,7 +112,7 @@ class JournalPostRequest(BaseModel):
     description: str
     source_module: str = "ACCOUNTING"
     source_id: str | None = None
-    currency: str = "PEN"
+    currency: str = "COP"
     lines: list[JournalLineRequest] = Field(min_length=2)
     user_id: str | None = None
     trace_id: str | None = None
@@ -112,25 +126,25 @@ class InvoicePostRequest(BaseModel):
     year: int
     month: int
     invoice_id: str
-    customer_ruc: str | None = None
+    customer_nit: str | None = None
     doc_type: str = "01"
     serie: str
     number: str
     entry_date: date | None = None
     due_date: date | None = None
     subtotal: Decimal
-    igv: Decimal
+    iva: Decimal
     total: Decimal
     line_items: list[InvoiceLineItemRequest] = Field(default_factory=list)
-    currency: str = "PEN"
+    currency: str = "COP"
     exchange_rate: Decimal | None = None
-    detraccion_amount: Decimal = Decimal("0.00")
-    percepcion_amount: Decimal = Decimal("0.00")
-    retencion_amount: Decimal = Decimal("0.00")
+    rete_fuente_amount: Decimal = Decimal("0.00")
+    rete_iva_amount: Decimal = Decimal("0.00")
+    rete_ica_amount: Decimal = Decimal("0.00")
     cost_center: str | None = None
     xml_raw: str | None = None
     xml_hash: str | None = None
-    sunat_validation: dict | None = None
+    dian_validation: dict | None = None
     user_id: str | None = None
     trace_id: str | None = None
     ip_address: str | None = None
@@ -143,7 +157,7 @@ class PurchasePostRequest(BaseModel):
     year: int
     month: int
     purchase_id: str
-    supplier_ruc: str | None = None
+    supplier_nit: str | None = None
     supplier_name: str | None = None
     doc_type: str = "01"
     serie: str
@@ -152,10 +166,10 @@ class PurchasePostRequest(BaseModel):
     issue_date: date | None = None
     due_date: date | None = None
     subtotal: Decimal
-    igv: Decimal
+    iva: Decimal
     total: Decimal
 
-    # Compatibilidad con versión anterior
+    # Compatibilidad con version anterior
     line_items: list[PurchaseLineItemRequest] = Field(default_factory=list)
 
     # Nuevo payload inteligente desde PurchaseFormEnterprise
@@ -165,14 +179,14 @@ class PurchasePostRequest(BaseModel):
     cost_centers_to_upsert: list[PurchaseCostCenterUpsertRequest] = Field(default_factory=list)
     audit_metadata: PurchaseAuditMetadataRequest | None = None
 
-    detraccion_amount: Decimal = Decimal("0.00")
-    percepcion_amount: Decimal = Decimal("0.00")
-    retencion_amount: Decimal = Decimal("0.00")
-    currency: str = "PEN"
+    rete_fuente_amount: Decimal = Decimal("0.00")
+    rete_iva_amount: Decimal = Decimal("0.00")
+    rete_ica_amount: Decimal = Decimal("0.00")
+    currency: str = "COP"
     exchange_rate: Decimal | None = None
-    expense_account: str = "6011"
+    expense_account: str = "143505"
     cost_center: str | None = None
-    sunat_validation: dict | None = None
+    dian_validation: dict | None = None
     user_id: str | None = None
     trace_id: str | None = None
     ip_address: str | None = None
@@ -198,7 +212,7 @@ class JournalEntryListItem(BaseModel):
     total_credit: str
     row_hash: str
     previous_hash: str
-    sunat_status: str = "PENDING"
+    dian_status: str = "PENDING"
 
 
 class ReportQuery(BaseModel):
@@ -206,91 +220,55 @@ class ReportQuery(BaseModel):
     month: int | None = None
     company_id: str | None = None
 
-# --- FIX COMPATIBILIDAD LEDGER ENGINE ---
-from typing import Any
-from pydantic import BaseModel, Field
 
-
-class LedgerEngineHeader(BaseModel):
-    operacion_id: str = ""
-    modulo: str = ""
-    tipo_transaccion: str = ""
-    moneda: str = "PEN"
-
-
-class LedgerEngineAccountingLogic(BaseModel):
-    entries: list[dict[str, Any]] = Field(default_factory=list)
-    summary: dict[str, Any] = Field(default_factory=dict)
-
-
-class LedgerEngineComplianceCheck(BaseModel):
-    checks: list[dict[str, Any]] = Field(default_factory=list)
-    status: str = "OK"
-
-
-class LedgerEngineActionRequired(BaseModel):
-    actions: list[str] = Field(default_factory=list)
-    requires_review: bool = False
-
-
-class LedgerEngineOutput(BaseModel):
-    header: LedgerEngineHeader = Field(default_factory=LedgerEngineHeader)
-    accounting_logic: LedgerEngineAccountingLogic = Field(default_factory=LedgerEngineAccountingLogic)
-    compliance_check: LedgerEngineComplianceCheck = Field(default_factory=LedgerEngineComplianceCheck)
-    action_required: LedgerEngineActionRequired = Field(default_factory=LedgerEngineActionRequired)
-    bloquea_persistencia: bool = False
-    razon_bloqueo: str | None = None
-
-# --- FIN FIX COMPATIBILIDAD LEDGER ENGINE ---
-
-# --- FIX COMPATIBILIDAD MODELOS LEDGER ENGINE ---
-from typing import Any
-from pydantic import BaseModel, Field
-
-
+# ---------------------------------------------------------------------------
+# Ledger Engine: modelos canonicos (contrato del orquestador)
+# ---------------------------------------------------------------------------
 class HeaderModel(BaseModel):
     operacion_id: str = ""
     modulo: str = ""
     tipo_transaccion: str = ""
-    moneda: str = "PEN"
+    moneda: str = "COP"
+    entidad: str = "INTERNO"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
+class LineaAsientoModel(BaseModel):
+    """Linea de asiento contable (PUC Colombia)."""
+    cuenta: str = ""
+    debe: Decimal = Decimal("0.00")
+    haber: Decimal = Decimal("0.00")
+    glosa: str = ""
+    centro_costo: str | None = None
+
+    # Compatibilidad con nombres en ingles
+    account_code: str | None = None
+    account_name: str | None = None
+    debit: Decimal = Decimal("0.00")
+    credit: Decimal = Decimal("0.00")
+    cost_center: str | None = None
+
+
 class AccountingLogicModel(BaseModel):
+    """Logica contable generada por Unit A (clasificacion)."""
+    asiento_diario: list[LineaAsientoModel] = Field(default_factory=list)
+    asiento_destino: list[dict[str, Any]] = Field(default_factory=list)
+    retension_honorarios: Decimal | None = None
+    validaciones_puc: list[str] = Field(default_factory=list)
+
+    # Compatibilidad con consumidores legacy
     entries: list[dict[str, Any]] = Field(default_factory=list)
     summary: dict[str, Any] = Field(default_factory=dict)
     journal_lines: list[dict[str, Any]] = Field(default_factory=list)
 
 
-class ComplianceCheckModel(BaseModel):
-    checks: list[dict[str, Any]] = Field(default_factory=list)
-    status: str = "OK"
-    warnings: list[str] = Field(default_factory=list)
-    errors: list[str] = Field(default_factory=list)
-
-
-class ActionRequiredModel(BaseModel):
-    actions: list[str] = Field(default_factory=list)
-    requires_review: bool = False
-    requires_approval: bool = False
-
-
-class LedgerEngineOutput(BaseModel):
-    header: HeaderModel = Field(default_factory=HeaderModel)
-    accounting_logic: AccountingLogicModel = Field(default_factory=AccountingLogicModel)
-    compliance_check: ComplianceCheckModel = Field(default_factory=ComplianceCheckModel)
-    action_required: ActionRequiredModel = Field(default_factory=ActionRequiredModel)
-    bloquea_persistencia: bool = False
-    razon_bloqueo: str | None = None
-
-# --- FIN FIX COMPATIBILIDAD MODELOS LEDGER ENGINE ---
-
-# --- FIX COMPATIBILIDAD BANCARIZACION / SUNAT / TRIBUTARIO ---
-from typing import Any
-from pydantic import BaseModel, Field
-
-
 class BancarizacionModel(BaseModel):
+    """Validacion de bancarizacion (art. 831 E.T.)."""
+    requerida: bool = False
+    monto_actual: Decimal = Decimal("0.00")
+    medio_pago_validado: bool = False
+
+    # Compatibilidad con consumidores legacy
     aplica: bool = False
     obligado: bool = False
     monto_minimo_superado: bool = False
@@ -300,15 +278,77 @@ class BancarizacionModel(BaseModel):
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
-class DetraccionModel(BaseModel):
-    aplica: bool = False
-    porcentaje: float | None = None
-    monto: float | None = None
-    codigo_servicio: str | None = None
-    estado: str = "NO_APLICA"
-    observaciones: list[str] = Field(default_factory=list)
+class ComplianceCheckModel(BaseModel):
+    """Resultado de Unit B (cumplimiento legal/tributario)."""
+    bancarizacion_requerida: bool = False
+    bancarizacion_validada: BancarizacionModel | None = None
+    causalidad_cumplida: bool = True
+    rete_fuente_aplica: bool = False
+    rete_fuente_tasa: Decimal = Decimal("0.00")
+    rete_fuente_monto: Decimal = Decimal("0.00")
+    alerta_legal: str = "Ninguna. Cumple normativa."
+    bloqueante: bool = False
+
+    # Compatibilidad con consumidores legacy
+    checks: list[dict[str, Any]] = Field(default_factory=list)
+    status: str = "OK"
+    warnings: list[str] = Field(default_factory=list)
+    errors: list[str] = Field(default_factory=list)
 
 
+class ActionRequiredModel(BaseModel):
+    """Acciones requeridas tras el procesamiento."""
+    actions: list[str] = Field(default_factory=list)
+    requires_review: bool = False
+    requires_approval: bool = False
+    notificar_tesoreria: str | None = None
+    registro_dian_listo: bool = False
+    generar_carta_descargo: bool = False
+    requerimiento_tipo: str | None = None
+    fecha_vencimiento_respuesta: str | None = None
+
+
+class LedgerEngineOutput(BaseModel):
+    """Salida completa del Ledger Engine."""
+    header: HeaderModel = Field(default_factory=HeaderModel)
+    accounting: AccountingLogicModel = Field(default_factory=AccountingLogicModel)
+    compliance: ComplianceCheckModel = Field(default_factory=ComplianceCheckModel)
+    action_required: ActionRequiredModel = Field(default_factory=ActionRequiredModel)
+    bloquea_persistencia: bool = False
+    razon_bloqueo: str | None = None
+
+    # Aliases de compatibilidad con consumidores legacy
+    accounting_logic: AccountingLogicModel = Field(default_factory=AccountingLogicModel)
+    compliance_check: ComplianceCheckModel = Field(default_factory=ComplianceCheckModel)
+
+
+def build_ledger_engine_output(
+    *,
+    operacion_id: str = "",
+    tipo_documento: str = "",
+    entidad: str = "INTERNO",
+    accounting: AccountingLogicModel | None = None,
+    compliance: ComplianceCheckModel | None = None,
+    action_required: ActionRequiredModel | None = None,
+    **kwargs: Any,
+) -> LedgerEngineOutput:
+    """Constructor canonico del output del Ledger Engine."""
+    return LedgerEngineOutput(
+        header=HeaderModel(
+            operacion_id=operacion_id,
+            tipo_transaccion=tipo_documento,
+            entidad=entidad,
+        ),
+        accounting=accounting or AccountingLogicModel(),
+        compliance=compliance or ComplianceCheckModel(),
+        action_required=action_required or ActionRequiredModel(),
+        **kwargs,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Modelos auxiliares de cumplimiento (compatibilidad)
+# ---------------------------------------------------------------------------
 class RetencionModel(BaseModel):
     aplica: bool = False
     porcentaje: float | None = None
@@ -317,7 +357,7 @@ class RetencionModel(BaseModel):
     observaciones: list[str] = Field(default_factory=list)
 
 
-class PercepcionModel(BaseModel):
+class ReteIvaModel(BaseModel):
     aplica: bool = False
     porcentaje: float | None = None
     monto: float | None = None
@@ -325,17 +365,17 @@ class PercepcionModel(BaseModel):
     observaciones: list[str] = Field(default_factory=list)
 
 
-class SunatValidationModel(BaseModel):
+class DianValidationModel(BaseModel):
     validado: bool = False
     estado: str = "PENDIENTE"
-    cdr_status: str | None = None
+    cud_status: str | None = None
     observaciones: list[str] = Field(default_factory=list)
     metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class TaxTreatmentModel(BaseModel):
     tratamiento: str = ""
-    igv_credito_fiscal: bool = False
+    iva_credito_fiscal: bool = False
     gasto_deducible: bool = False
     requiere_revision: bool = False
     fundamento: str | None = None
@@ -356,59 +396,8 @@ class RiskModel(BaseModel):
     score: float = 0.0
 
 
-# --- FIN FIX COMPATIBILIDAD BANCARIZACION / SUNAT / TRIBUTARIO ---
-
-
-# --- FIX AUTOMATICO COMPATIBILIDAD LEDGER ENGINE ---
-from typing import Any
-from decimal import Decimal
-from pydantic import BaseModel, Field, ConfigDict
-
-
-class _CompatLedgerEngineModel(BaseModel):
-    model_config = ConfigDict(extra="allow", arbitrary_types_allowed=True)
-
-    id: str | None = None
-    codigo: str | None = None
-    nombre: str | None = None
-    descripcion: str | None = None
-    glosa: str | None = None
-
-    account_code: str | None = None
-    account_name: str | None = None
-    cuenta: str | None = None
-    cuenta_nombre: str | None = None
-
-    debit: Decimal = Decimal("0.00")
-    credit: Decimal = Decimal("0.00")
-    debe: Decimal = Decimal("0.00")
-    haber: Decimal = Decimal("0.00")
-    monto: Decimal = Decimal("0.00")
-    importe: Decimal = Decimal("0.00")
-
-    cost_center: str | None = None
-    centro_costo: str | None = None
-    project_code: str | None = None
-
-    estado: str = "OK"
-    status: str = "OK"
-    aplica: bool = False
-    bloqueante: bool = False
-    requiere_revision: bool = False
-
-    observaciones: list[str] = Field(default_factory=list)
-    warnings: list[str] = Field(default_factory=list)
-    errors: list[str] = Field(default_factory=list)
-    metadata: dict[str, Any] = Field(default_factory=dict)
-
-
-
-class LineaAsientoModel(_CompatLedgerEngineModel):
-    pass
-
-
-class build_ledger_engine_output(_CompatLedgerEngineModel):
-    pass
-
-
-# --- FIN FIX AUTOMATICO COMPATIBILIDAD LEDGER ENGINE ---
+# Aliases legacy (nombres antiguos del archivo)
+LedgerEngineHeader = HeaderModel
+LedgerEngineAccountingLogic = AccountingLogicModel
+LedgerEngineComplianceCheck = ComplianceCheckModel
+LedgerEngineActionRequired = ActionRequiredModel

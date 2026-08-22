@@ -1,4 +1,4 @@
-/**
+﻿/**
  * PlanSelectorModal — Pantalla flotante de selección de planes
  * Se muestra como overlay sobre cualquier pantalla
  * Detecta automáticamente si es Contador Independiente o Empresa
@@ -97,7 +97,7 @@ const PLANES_CONTADOR = [
     tag: 'POPULAR',
     tagColor: C.accent,
     negocios: 10,
-    ia: '50 usos/mes',
+    ia: '50 uso$mes',
     features: [
       '10 negocios activos',
       'Contabilidad completa',
@@ -121,7 +121,7 @@ const PLANES_CONTADOR = [
     tag: null,
     tagColor: '',
     negocios: 15,
-    ia: '100 usos/mes',
+    ia: '100 uso$mes',
     features: [
       '15 negocios activos',
       'Contabilidad completa',
@@ -154,7 +154,7 @@ const PLANES_CONTADOR = [
       'Planillas completas',
       'Centros de costo',
       'IA sin límite',
-      'SUNAT completo',
+      'DIAN completo',
       'Soporte dedicado',
     ],
     noIncluye: [],
@@ -173,13 +173,13 @@ const PLANES_EMPRESA = [
     color: C.accent,
     tag: null,
     tagColor: '',
-    ia: '100 docs/mes',
+    ia: '100 doc$mes',
     features: [
       '1 empresa',
       'Contabilidad completa',
       'Ventas y compras',
       'Inventario base',
-      'OCR IA — 100 docs/mes',
+      'OCR IA — 100 doc$mes',
       'Módulos según rubro',
       'Plan contable por actividad',
       'Reportes básicos',
@@ -197,18 +197,18 @@ const PLANES_EMPRESA = [
     color: C.blue,
     tag: 'RECOMENDADO',
     tagColor: C.blue,
-    ia: '200 docs/mes',
+    ia: '200 doc$mes',
     features: [
       '1 empresa',
       'Contabilidad completa',
       'Ventas y compras',
       'Inventario completo',
       'Planillas',
-      'OCR IA — 200 docs/mes',
+      'OCR IA — 200 doc$mes',
       'Centros de costo',
       'Almacenes múltiples',
       'BI avanzado',
-      'SUNAT integrado',
+      'DIAN integrado',
       'Reportes completos',
     ],
     noIncluye: ['Implementación personalizada'],
@@ -231,7 +231,7 @@ const PLANES_EMPRESA = [
       'Todos los módulos activos',
       'Múltiples usuarios',
       'IA configurada por área',
-      'SUNAT completo',
+      'DIAN completo',
       'Integraciones (banco/SAP/Odoo)',
       'Capacitación al equipo',
       'Soporte dedicado',
@@ -281,7 +281,7 @@ const PLAN_AUDIO: Record<string, string> = {
     'Es la solución completa para contadores que necesitan un ERP total. ' +
     'Negocios ilimitados. Inventario y almacén activados. Planillas completas. ' +
     'Centros de costo. Inteligencia artificial sin límite. ' +
-    'SUNAT integrado y auditoría avanzada. ' +
+    'DIAN integrado y auditoría avanzada. ' +
     'Incluye implementación guiada, capacitación y soporte dedicado. ' +
     'Si gestionas empresas complejas con inventario o personal, este es tu plan.',
 
@@ -300,7 +300,7 @@ const PLAN_AUDIO: Record<string, string> = {
     'Incluye todo lo del Plus más planillas, centros de costo, ' +
     'almacenes múltiples para controlar distintos depósitos, ' +
     'doscientos documentos procesados con inteligencia artificial al mes, ' +
-    'Business Intelligence avanzado y SUNAT integrado. ' +
+    'Business Intelligence avanzado y DIAN integrado. ' +
     'Si tu empresa tiene personal, inventario en varios almacenes y necesita reportes detallados, ' +
     'el Pro Empresa es tu solución ideal.',
 
@@ -594,3 +594,4 @@ export const PlanSelectorModal: React.FC<Props> = ({ defaultType, onSelect, onCl
 };
 
 export default PlanSelectorModal;
+

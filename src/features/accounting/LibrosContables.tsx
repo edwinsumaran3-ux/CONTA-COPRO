@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 
 // ─── Tipos ────────────────────────────────────────────────────────────────────
 type JournalRow = {
@@ -14,7 +14,7 @@ type JournalRow = {
   credit: string;
   status: string;
   sourceModule: string;
-  partnerRuc?: string;
+  partnerNit?: string;
   documentSeries?: string;
   documentNumber?: string;
 };
@@ -22,7 +22,7 @@ type JournalRow = {
 type Props = {
   rows: JournalRow[];
   companyName?: string;
-  companyRuc?: string;
+  companyNit?: string;
   period?: string;
 };
 
@@ -78,12 +78,12 @@ const PrintBtn = ({ label }: { label: string }) => (
 );
 
 // ─── Cabecera de libro ────────────────────────────────────────────────────────
-const BookHeader = ({ title, subtitle, companyName, ruc, period }: {
-  title: string; subtitle: string; companyName?: string; ruc?: string; period?: string;
+const BookHeader = ({ title, subtitle, companyName, nit, period }: {
+  title: string; subtitle: string; companyName?: string; nit?: string; period?: string;
 }) => (
   <div style={{ marginBottom: 14 }}>
     <div style={{ fontSize: 10, color: C.textDim, fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-      {companyName} {ruc ? `· RUC ${ruc}` : ''}
+      {companyName} {nit ? `· NIT ${nit}` : ''}
     </div>
     <div style={{ fontSize: 16, fontWeight: 800, color: C.text, marginTop: 2 }}>{title}</div>
     <div style={{ fontSize: 11, color: C.textMut }}>{subtitle} {period ? `· Período ${period}` : ''}</div>
@@ -113,7 +113,7 @@ const Td = ({ children, right, mono, bold }: { children: React.ReactNode; right?
 // ═══════════════════════════════════════════════════════════════════════════════
 // LIBRO DIARIO
 // ═══════════════════════════════════════════════════════════════════════════════
-const LibroDiario = ({ rows, companyName, ruc, period }: Props) => {
+const LibroDiario = ({ rows, companyName, nit, period }: Props) => {
   const entries = useMemo(() => groupByEntry(rows).sort((a, b) =>
     a.lines[0].date.localeCompare(b.lines[0].date)
   ), [rows]);
@@ -125,7 +125,7 @@ const LibroDiario = ({ rows, companyName, ruc, period }: Props) => {
     <div>
       <style>{PRINT_STYLE}</style>
       <div id="libro-print-area">
-        <BookHeader title="LIBRO DIARIO" subtitle="Registro cronológico de asientos contables" companyName={companyName} ruc={ruc} period={period} />
+        <BookHeader title="LIBRO DIARIO" subtitle="Registro cronológico de asientos contables" companyName={companyName} nit={nit} period={period} />
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
             <tr>
@@ -153,8 +153,8 @@ const LibroDiario = ({ rows, companyName, ruc, period }: Props) => {
           <tfoot>
             <tr style={{ background: C.header }}>
               <td colSpan={6} style={{ padding: '8px 10px', fontWeight: 800, color: C.text, fontSize: 12 }}>TOTALES</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace', fontSize: 12 }}>S/ {fmt(totalDebe)}</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace', fontSize: 12 }}>S/ {fmt(totalHaber)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace', fontSize: 12 }}>$ {fmt(totalDebe)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace', fontSize: 12 }}>$ {fmt(totalHaber)}</td>
             </tr>
           </tfoot>
         </table>
@@ -166,41 +166,41 @@ const LibroDiario = ({ rows, companyName, ruc, period }: Props) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // REGISTRO DE COMPRAS
 // ═══════════════════════════════════════════════════════════════════════════════
-const RegistroCompras = ({ rows, companyName, ruc, period }: Props) => {
+const RegistroCompras = ({ rows, companyName, nit, period }: Props) => {
   const entries = useMemo(() => {
     const compras = rows.filter(r => ['PURCHASING', 'COMPRAS'].includes((r.sourceModule || '').toUpperCase()));
     const groups = groupByEntry(compras);
     return groups.map(({ eid, lines }) => {
       const first = lines[0];
       const igvLine = lines.find(l => l.account?.startsWith('401'));
-      const igv = igvLine ? (toNum(igvLine.debit) || toNum(igvLine.credit)) : 0;
+      const iva = igvLine ? (toNum(igvLine.debit) || toNum(igvLine.credit)) : 0;
       const total = lines.reduce((s, l) => s + toNum(l.debit), 0);
-      const base = total - igv;
+      const base = total - iva;
       const doc = first.documentSeries && first.documentNumber
         ? `${first.documentSeries}-${first.documentNumber}` : eid.slice(-8).toUpperCase();
-      return { eid, first, lines, igv, base, total: Math.max(total, base + igv) };
+      return { eid, first, lines, iva, base, total: Math.max(total, base + iva) };
     }).sort((a, b) => a.first.date.localeCompare(b.first.date));
   }, [rows]);
 
   const totalBase  = entries.reduce((s, e) => s + e.base, 0);
-  const totalIgv   = entries.reduce((s, e) => s + e.igv, 0);
+  const totalIva   = entries.reduce((s, e) => s + e.iva, 0);
   const totalTotal = entries.reduce((s, e) => s + e.total, 0);
 
   return (
     <div>
       <style>{PRINT_STYLE}</style>
       <div id="libro-print-area">
-        <BookHeader title="REGISTRO DE COMPRAS" subtitle="Formato SUNAT 8.1 — Registro de Compras" companyName={companyName} ruc={ruc} period={period} />
+        <BookHeader title="REGISTRO DE COMPRAS" subtitle="Formato DIAN 8.1 — Registro de Compras" companyName={companyName} nit={nit} period={period} />
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
             <tr>
               <Th>N°</Th><Th>Fecha</Th><Th>T.Doc</Th><Th>Serie-Número</Th>
-              <Th>RUC Proveedor</Th><Th>Proveedor</Th>
-              <Th right>Base Imponible</Th><Th right>IGV (18%)</Th><Th right>Total</Th>
+              <Th>NIT Proveedor</Th><Th>Proveedor</Th>
+              <Th right>Base Imponible</Th><Th right>IVA (19%)</Th><Th right>Total</Th>
             </tr>
           </thead>
           <tbody>
-            {entries.map(({ eid, first, base, igv, total }, i) => {
+            {entries.map(({ eid, first, base, iva, total }, i) => {
               const doc = first.documentSeries && first.documentNumber
                 ? `${first.documentSeries}-${first.documentNumber}` : eid.slice(-8).toUpperCase();
               return (
@@ -209,11 +209,11 @@ const RegistroCompras = ({ rows, companyName, ruc, period }: Props) => {
                   <Td>{first.date}</Td>
                   <Td mono>{first.documentType || '01'}</Td>
                   <Td mono bold>{doc}</Td>
-                  <Td mono>{first.partnerRuc || '—'}</Td>
+                  <Td mono>{first.partnerNit || '—'}</Td>
                   <Td bold>{first.description || '—'}</Td>
-                  <Td right mono>S/ {fmt(base)}</Td>
-                  <Td right mono>S/ {fmt(igv)}</Td>
-                  <Td right mono bold>S/ {fmt(total)}</Td>
+                  <Td right mono>$ {fmt(base)}</Td>
+                  <Td right mono>$ {fmt(iva)}</Td>
+                  <Td right mono bold>$ {fmt(total)}</Td>
                 </tr>
               );
             })}
@@ -224,9 +224,9 @@ const RegistroCompras = ({ rows, companyName, ruc, period }: Props) => {
           <tfoot>
             <tr style={{ background: C.header }}>
               <td colSpan={6} style={{ padding: '8px 10px', fontWeight: 800, color: C.text, fontSize: 12 }}>TOTALES DEL PERÍODO</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totalBase)}</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.yellow, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totalIgv)}</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.accent, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totalTotal)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>$ {fmt(totalBase)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.yellow, fontFamily: 'Consolas,monospace' }}>$ {fmt(totalIva)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.accent, fontFamily: 'Consolas,monospace' }}>$ {fmt(totalTotal)}</td>
             </tr>
           </tfoot>
         </table>
@@ -238,39 +238,39 @@ const RegistroCompras = ({ rows, companyName, ruc, period }: Props) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // REGISTRO DE VENTAS
 // ═══════════════════════════════════════════════════════════════════════════════
-const RegistroVentas = ({ rows, companyName, ruc, period }: Props) => {
+const RegistroVentas = ({ rows, companyName, nit, period }: Props) => {
   const entries = useMemo(() => {
     const ventas = rows.filter(r => ['SALES', 'VENTAS', 'BILLING', 'FACTURACION'].includes((r.sourceModule || '').toUpperCase()));
     const groups = groupByEntry(ventas);
     return groups.map(({ eid, lines }) => {
       const first = lines[0];
       const igvLine = lines.find(l => l.account?.startsWith('401'));
-      const igv = igvLine ? (toNum(igvLine.debit) || toNum(igvLine.credit)) : 0;
+      const iva = igvLine ? (toNum(igvLine.debit) || toNum(igvLine.credit)) : 0;
       const total = lines.reduce((s, l) => s + toNum(l.credit), 0);
-      const base = total - igv;
-      return { eid, first, igv, base, total: Math.max(total, base + igv) };
+      const base = total - iva;
+      return { eid, first, iva, base, total: Math.max(total, base + iva) };
     }).sort((a, b) => a.first.date.localeCompare(b.first.date));
   }, [rows]);
 
   const totalBase  = entries.reduce((s, e) => s + e.base, 0);
-  const totalIgv   = entries.reduce((s, e) => s + e.igv, 0);
+  const totalIva   = entries.reduce((s, e) => s + e.iva, 0);
   const totalTotal = entries.reduce((s, e) => s + e.total, 0);
 
   return (
     <div>
       <style>{PRINT_STYLE}</style>
       <div id="libro-print-area">
-        <BookHeader title="REGISTRO DE VENTAS E INGRESOS" subtitle="Formato SUNAT 14.1 — Registro de Ventas" companyName={companyName} ruc={ruc} period={period} />
+        <BookHeader title="REGISTRO DE VENTAS E INGRESOS" subtitle="Formato DIAN 14.1 — Registro de Ventas" companyName={companyName} nit={nit} period={period} />
         <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
           <thead>
             <tr>
               <Th>N°</Th><Th>Fecha</Th><Th>T.Doc</Th><Th>Serie-Número</Th>
-              <Th>RUC Cliente</Th><Th>Cliente</Th>
-              <Th right>Base Imponible</Th><Th right>IGV (18%)</Th><Th right>Total</Th>
+              <Th>NIT Cliente</Th><Th>Cliente</Th>
+              <Th right>Base Imponible</Th><Th right>IVA (19%)</Th><Th right>Total</Th>
             </tr>
           </thead>
           <tbody>
-            {entries.map(({ eid, first, base, igv, total }, i) => {
+            {entries.map(({ eid, first, base, iva, total }, i) => {
               const doc = first.documentSeries && first.documentNumber
                 ? `${first.documentSeries}-${first.documentNumber}` : eid.slice(-8).toUpperCase();
               return (
@@ -279,11 +279,11 @@ const RegistroVentas = ({ rows, companyName, ruc, period }: Props) => {
                   <Td>{first.date}</Td>
                   <Td mono>{first.documentType || '01'}</Td>
                   <Td mono bold>{doc}</Td>
-                  <Td mono>{first.partnerRuc || '—'}</Td>
+                  <Td mono>{first.partnerNit || '—'}</Td>
                   <Td bold>{first.description || '—'}</Td>
-                  <Td right mono>S/ {fmt(base)}</Td>
-                  <Td right mono>S/ {fmt(igv)}</Td>
-                  <Td right mono bold>S/ {fmt(total)}</Td>
+                  <Td right mono>$ {fmt(base)}</Td>
+                  <Td right mono>$ {fmt(iva)}</Td>
+                  <Td right mono bold>$ {fmt(total)}</Td>
                 </tr>
               );
             })}
@@ -294,9 +294,9 @@ const RegistroVentas = ({ rows, companyName, ruc, period }: Props) => {
           <tfoot>
             <tr style={{ background: C.header }}>
               <td colSpan={6} style={{ padding: '8px 10px', fontWeight: 800, color: C.text, fontSize: 12 }}>TOTALES DEL PERÍODO</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totalBase)}</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.yellow, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totalIgv)}</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.accent, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totalTotal)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>$ {fmt(totalBase)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.yellow, fontFamily: 'Consolas,monospace' }}>$ {fmt(totalIva)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.accent, fontFamily: 'Consolas,monospace' }}>$ {fmt(totalTotal)}</td>
             </tr>
           </tfoot>
         </table>
@@ -308,7 +308,7 @@ const RegistroVentas = ({ rows, companyName, ruc, period }: Props) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // LIBRO MAYOR
 // ═══════════════════════════════════════════════════════════════════════════════
-const LibroMayor = ({ rows, companyName, ruc, period }: Props) => {
+const LibroMayor = ({ rows, companyName, nit, period }: Props) => {
   const [selectedAccount, setSelectedAccount] = useState<string | null>(null);
 
   const accounts = useMemo(() => {
@@ -358,7 +358,7 @@ const LibroMayor = ({ rows, companyName, ruc, period }: Props) => {
             <BookHeader
               title={`LIBRO MAYOR — ${selected.code}`}
               subtitle={selected.name}
-              companyName={companyName} ruc={ruc} period={period}
+              companyName={companyName} nit={nit} period={period}
             />
             <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
               <thead>
@@ -390,10 +390,10 @@ const LibroMayor = ({ rows, companyName, ruc, period }: Props) => {
               <tfoot>
                 <tr style={{ background: C.header }}>
                   <td colSpan={3} style={{ padding: '8px 10px', fontWeight: 800, color: C.text, fontSize: 12 }}>TOTALES</td>
-                  <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>S/ {fmt(selected.debe)}</td>
-                  <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.red, fontFamily: 'Consolas,monospace' }}>S/ {fmt(selected.haber)}</td>
+                  <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>$ {fmt(selected.debe)}</td>
+                  <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.red, fontFamily: 'Consolas,monospace' }}>$ {fmt(selected.haber)}</td>
                   <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.accent, fontFamily: 'Consolas,monospace' }}>
-                    S/ {fmt(Math.abs(selected.debe - selected.haber))} {selected.debe >= selected.haber ? 'D' : 'H'}
+                    $ {fmt(Math.abs(selected.debe - selected.haber))} {selected.debe >= selected.haber ? 'D' : 'H'}
                   </td>
                 </tr>
               </tfoot>
@@ -412,7 +412,7 @@ const LibroMayor = ({ rows, companyName, ruc, period }: Props) => {
 // ═══════════════════════════════════════════════════════════════════════════════
 // BALANCE DE COMPROBACIÓN
 // ═══════════════════════════════════════════════════════════════════════════════
-const BalanceComprobacion = ({ rows, companyName, ruc, period }: Props) => {
+const BalanceComprobacion = ({ rows, companyName, nit, period }: Props) => {
   const accounts = useMemo(() => {
     const map = new Map<string, { code: string; name: string; debe: number; haber: number }>();
     rows.forEach(r => {
@@ -434,7 +434,7 @@ const BalanceComprobacion = ({ rows, companyName, ruc, period }: Props) => {
       <style>{PRINT_STYLE}</style>
       <div id="libro-print-area">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-          <BookHeader title="BALANCE DE COMPROBACIÓN" subtitle="Sumas y saldos por cuenta" companyName={companyName} ruc={ruc} period={period} />
+          <BookHeader title="BALANCE DE COMPROBACIÓN" subtitle="Sumas y saldos por cuenta" companyName={companyName} nit={nit} period={period} />
           <div style={{
             padding: '6px 14px', borderRadius: 8, fontSize: 12, fontWeight: 700,
             background: balanced ? `${C.green}22` : `${C.red}22`,
@@ -460,10 +460,10 @@ const BalanceComprobacion = ({ rows, companyName, ruc, period }: Props) => {
                 <tr key={a.code} style={{ background: i % 2 === 1 ? C.bgRow : C.bgCard }}>
                   <Td mono bold>{a.code}</Td>
                   <Td>{a.name}</Td>
-                  <Td right mono>S/ {fmt(a.debe)}</Td>
-                  <Td right mono>S/ {fmt(a.haber)}</Td>
-                  <Td right mono>{saldoD > 0 ? `S/ ${fmt(saldoD)}` : ''}</Td>
-                  <Td right mono>{saldoH > 0 ? `S/ ${fmt(saldoH)}` : ''}</Td>
+                  <Td right mono>$ {fmt(a.debe)}</Td>
+                  <Td right mono>$ {fmt(a.haber)}</Td>
+                  <Td right mono>{saldoD > 0 ? `$ ${fmt(saldoD)}` : ''}</Td>
+                  <Td right mono>{saldoH > 0 ? `$ ${fmt(saldoH)}` : ''}</Td>
                 </tr>
               );
             })}
@@ -471,10 +471,10 @@ const BalanceComprobacion = ({ rows, companyName, ruc, period }: Props) => {
           <tfoot>
             <tr style={{ background: C.header }}>
               <td colSpan={2} style={{ padding: '8px 10px', fontWeight: 800, color: C.text, fontSize: 12 }}>TOTALES</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totDebe)}</td>
-              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.red, fontFamily: 'Consolas,monospace' }}>S/ {fmt(totHaber)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.green, fontFamily: 'Consolas,monospace' }}>$ {fmt(totDebe)}</td>
+              <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: C.red, fontFamily: 'Consolas,monospace' }}>$ {fmt(totHaber)}</td>
               <td colSpan={2} style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 800, color: balanced ? C.green : C.red, fontFamily: 'Consolas,monospace' }}>
-                {balanced ? '✓ Cuadrado' : `⚠ Dif. S/ ${fmt(Math.abs(totDebe - totHaber))}`}
+                {balanced ? '✓ Cuadrado' : `⚠ Dif. $ ${fmt(Math.abs(totDebe - totHaber))}`}
               </td>
             </tr>
           </tfoot>
@@ -497,10 +497,10 @@ const TABS: { id: TabId; label: string; icon: string }[] = [
   { id: 'balance', label: 'Balance de Comprobación',   icon: '⚖️' },
 ];
 
-export const LibrosContables: React.FC<Props> = ({ rows, companyName, companyRuc, period }) => {
+export const LibrosContables: React.FC<Props> = ({ rows, companyName, companyNit, period }) => {
   const [activeTab, setActiveTab] = useState<TabId>('diario');
 
-  const tabProps = { rows, companyName, companyRuc, period };
+  const tabProps = { rows, companyName, companyNit, period };
 
   return (
     <div style={{
@@ -556,3 +556,4 @@ export const LibrosContables: React.FC<Props> = ({ rows, companyName, companyRuc
     </div>
   );
 };
+

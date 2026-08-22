@@ -1,4 +1,4 @@
-"""Reinforced ledger schema: NUMERIC(18,4), tipo_cambio, debe_mn/haber_mn,
+"""Reinforced ledger schema: NUMERIC(18,4), tasa_cambio, debito_base/haber_base,
 comprobante fields, tercero fields, validator state, composite indexes.
 
 Implements F2 of the Enterprise Ledger Platform spec.
@@ -14,13 +14,13 @@ depends_on = None
 
 
 def upgrade():
-    # ---- journal_entries: precision + validator + tipo_cambio ----
+    # ---- journal_entries: precision + validator + tasa_cambio ----
     op.execute("ALTER TABLE journal_entries ALTER COLUMN total_debit TYPE NUMERIC(18, 4)")
     op.execute("ALTER TABLE journal_entries ALTER COLUMN total_credit TYPE NUMERIC(18, 4)")
 
     op.add_column(
         "journal_entries",
-        sa.Column("tipo_cambio", sa.Numeric(6, 4), nullable=False, server_default=sa.text("1.0000")),
+        sa.Column("tasa_cambio", sa.Numeric(6, 4), nullable=False, server_default=sa.text("1.0000")),
     )
     op.add_column(
         "journal_entries",
@@ -67,35 +67,35 @@ def upgrade():
         """
     )
 
-    # ---- journal_lines: precision + tipo_cambio + computed MN + comp/tercero/validator ----
+    # ---- journal_lines: precision + tasa_cambio + computed MN + comp/tercero/validator ----
     op.execute("ALTER TABLE journal_lines ALTER COLUMN debit TYPE NUMERIC(18, 4)")
     op.execute("ALTER TABLE journal_lines ALTER COLUMN credit TYPE NUMERIC(18, 4)")
 
     op.add_column(
         "journal_lines",
-        sa.Column("tipo_cambio", sa.Numeric(6, 4), nullable=False, server_default=sa.text("1.0000")),
+        sa.Column("tasa_cambio", sa.Numeric(6, 4), nullable=False, server_default=sa.text("1.0000")),
     )
 
-    # debe_mn / haber_mn as STORED generated columns (computed in DB)
+    # debito_base / haber_base as STORED generated columns (computed in DB)
     op.execute(
-        "ALTER TABLE journal_lines ADD COLUMN debe_mn NUMERIC(18, 4) "
-        "GENERATED ALWAYS AS (debit * tipo_cambio) STORED"
+        "ALTER TABLE journal_lines ADD COLUMN debito_base NUMERIC(18, 4) "
+        "GENERATED ALWAYS AS (debit * tasa_cambio) STORED"
     )
     op.execute(
-        "ALTER TABLE journal_lines ADD COLUMN haber_mn NUMERIC(18, 4) "
-        "GENERATED ALWAYS AS (credit * tipo_cambio) STORED"
+        "ALTER TABLE journal_lines ADD COLUMN haber_base NUMERIC(18, 4) "
+        "GENERATED ALWAYS AS (credit * tasa_cambio) STORED"
     )
 
     op.add_column("journal_lines", sa.Column("periodo_fiscal", sa.String(7), nullable=True))
     op.add_column("journal_lines", sa.Column("modulo_origen", sa.String(20), nullable=True))
     op.add_column("journal_lines", sa.Column("linea_idx", sa.Integer, nullable=True))
 
-    # Comprobante de Pago (Tabla 10 SUNAT)
-    op.add_column("journal_lines", sa.Column("comp_tipo", sa.CHAR(2), nullable=True))
-    op.add_column("journal_lines", sa.Column("comp_fecha_emision", sa.Date, nullable=True))
-    op.add_column("journal_lines", sa.Column("comp_fecha_vencimiento", sa.Date, nullable=True))
+    # Comprobante de Pago (Tabla 10 DIAN)
+    op.add_column("journal_lines", sa.Column("documento_tipo", sa.CHAR(2), nullable=True))
+    op.add_column("journal_lines", sa.Column("documento_fecha_emision", sa.Date, nullable=True))
+    op.add_column("journal_lines", sa.Column("documento_fecha_vencimiento", sa.Date, nullable=True))
 
-    # Tercero (Tabla 2 SUNAT)
+    # Tercero (Tabla 2 DIAN)
     op.add_column("journal_lines", sa.Column("tercero_tipo_doc", sa.CHAR(1), nullable=True))
     op.add_column("journal_lines", sa.Column("tercero_num", sa.String(15), nullable=True))
     op.add_column("journal_lines", sa.Column("tercero_razon_social", sa.String(255), nullable=True))
@@ -135,27 +135,27 @@ def upgrade():
         """
     )
 
-    # Backfill tercero_num / tercero_tipo_doc from partner_ruc when length permits
+    # Backfill tercero_num / tercero_tipo_doc from partner_nit when length permits
     op.execute(
         """
         UPDATE journal_lines
-        SET tercero_num      = partner_ruc,
+        SET tercero_num      = partner_nit,
             tercero_tipo_doc = CASE
-                WHEN partner_ruc IS NULL THEN NULL
-                WHEN length(partner_ruc) = 11 THEN '6'
-                WHEN length(partner_ruc) = 8  THEN '1'
+                WHEN partner_nit IS NULL THEN NULL
+                WHEN length(partner_nit) = 11 THEN '6'
+                WHEN length(partner_nit) = 8  THEN '1'
                 ELSE NULL
             END
-        WHERE partner_ruc IS NOT NULL AND tercero_num IS NULL;
+        WHERE partner_nit IS NOT NULL AND tercero_num IS NULL;
         """
     )
 
-    # Backfill comp_tipo / comp serie/numero from existing document_* fields
+    # Backfill documento_tipo / comp serie/numero from existing document_* fields
     op.execute(
         """
         UPDATE journal_lines
-        SET comp_tipo = document_type
-        WHERE document_type IS NOT NULL AND comp_tipo IS NULL;
+        SET documento_tipo = document_type
+        WHERE document_type IS NOT NULL AND documento_tipo IS NULL;
         """
     )
 
@@ -192,7 +192,7 @@ def upgrade():
     op.create_index(
         "ix_jl_comprobante",
         "journal_lines",
-        ["tenant_id", "comp_tipo", "document_series", "document_number"],
+        ["tenant_id", "documento_tipo", "document_series", "document_number"],
     )
     op.create_index(
         "ix_je_tenant_periodo_modulo",
@@ -221,15 +221,15 @@ def downgrade():
     op.drop_column("journal_lines", "tercero_razon_social")
     op.drop_column("journal_lines", "tercero_num")
     op.drop_column("journal_lines", "tercero_tipo_doc")
-    op.drop_column("journal_lines", "comp_fecha_vencimiento")
-    op.drop_column("journal_lines", "comp_fecha_emision")
-    op.drop_column("journal_lines", "comp_tipo")
+    op.drop_column("journal_lines", "documento_fecha_vencimiento")
+    op.drop_column("journal_lines", "documento_fecha_emision")
+    op.drop_column("journal_lines", "documento_tipo")
     op.drop_column("journal_lines", "linea_idx")
     op.drop_column("journal_lines", "modulo_origen")
     op.drop_column("journal_lines", "periodo_fiscal")
-    op.execute("ALTER TABLE journal_lines DROP COLUMN IF EXISTS haber_mn")
-    op.execute("ALTER TABLE journal_lines DROP COLUMN IF EXISTS debe_mn")
-    op.drop_column("journal_lines", "tipo_cambio")
+    op.execute("ALTER TABLE journal_lines DROP COLUMN IF EXISTS haber_base")
+    op.execute("ALTER TABLE journal_lines DROP COLUMN IF EXISTS debito_base")
+    op.drop_column("journal_lines", "tasa_cambio")
     op.execute("ALTER TABLE journal_lines ALTER COLUMN debit TYPE NUMERIC(18, 2)")
     op.execute("ALTER TABLE journal_lines ALTER COLUMN credit TYPE NUMERIC(18, 2)")
 
@@ -237,6 +237,6 @@ def downgrade():
     op.drop_column("journal_entries", "tipo_asiento_id")
     op.drop_column("journal_entries", "validar_status")
     op.drop_column("journal_entries", "estado_asiento")
-    op.drop_column("journal_entries", "tipo_cambio")
+    op.drop_column("journal_entries", "tasa_cambio")
     op.execute("ALTER TABLE journal_entries ALTER COLUMN total_debit TYPE NUMERIC(18, 2)")
     op.execute("ALTER TABLE journal_entries ALTER COLUMN total_credit TYPE NUMERIC(18, 2)")

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+﻿import React, { useEffect, useRef, useState } from 'react';
 import { PlanSelectorModal } from '../../components/PlanSelectorModal';
 import type { PlanSelected } from '../../components/PlanSelectorModal';
 import { useTenantStore } from '../../hooks/useTenantStore';
@@ -191,22 +191,22 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
   const [hoverOrb, setHoverOrb] = useState(false);
 
   // Estados del paso ADD_COMPANY (deben estar en el top — Rules of Hooks)
-  const [acNewRuc,    setAcNewRuc]    = useState('');
+  const [acNewNit,    setAcNewNit]    = useState('');
   const [acNewNombre, setAcNewNombre] = useState('');
   const [acNewRubro,  setAcNewRubro]  = useState('COMERCIAL');
   const [acAddError,  setAcAddError]  = useState('');
 
   // Estado formulario contador
   const [acctData, setAcctData] = useState({
-    nombres: '', apellidos: '', dni: '', telefono: '', email: '', password: '', confirmPass: '',
-    colegio: '', colegiatura: '', especialidad: '', anios: '', rucPersonal: '',
+    nombres: '', apellidos: '', cedula: '', telefono: '', email: '', password: '', confirmPass: '',
+    colegio: '', colegiatura: '', especialidad: '', anios: '', nitPersonal: '',
   });
 
   // Estado formulario empresa
   const [compData, setCompData] = useState({
-    ruc: '', razonSocial: '', nombreComercial: '', regimen: '', telefono: '', emailEmpresa: '',
+    nit: '', razonSocial: '', nombreComercial: '', regimen: '', telefono: '', emailEmpresa: '',
     direccion: '', departamento: '',
-    adminNombres: '', adminApellidos: '', adminDni: '', adminCargo: '', adminEmail: '', adminPass: '', adminPassC: '',
+    adminNombres: '', adminApellidos: '', adminDocumentoIdentidad: '', adminCargo: '', adminEmail: '', adminPass: '', adminPassC: '',
   });
 
   const mouseRef = useRef({ x: 0, y: 0 });
@@ -226,12 +226,12 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 
     REG_ACCOUNTANT:
       'Paso dos: ingresa tus datos personales como contador. ' +
-      'Completa tu nombre, apellidos, número de D N I, teléfono y correo electrónico. ' +
+      'Completa tu nombre, apellidos, número de cédula, teléfono y correo electrónico. ' +
       'Estos datos son los de tu perfil profesional. Los campos de colegiatura y especialidad son opcionales.',
 
     REG_COMPANY:
       'Paso dos: ingresa los datos de tu empresa. ' +
-      'Necesitamos el R U C de once dígitos, la razón social registrada en SUNAT, y los datos del administrador principal. ' +
+      'Necesitamos el R U C de once dígitos, la razón social registrada en DIAN, y los datos del administrador principal. ' +
       'El correo y la contraseña que ingreses serán tus credenciales de acceso.',
 
     PLAN_ACCOUNTANT:
@@ -519,7 +519,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
         <div style={{ ...card, padding: '36px 36px 28px', boxShadow: `0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px ${P.border}, 0 0 60px rgba(56,189,248,0.08)` }}>
           <div style={{ textAlign: 'center', marginBottom: 28 }}>
             <h2 style={{ color: P.text, fontSize: 22, fontWeight: 800, margin: '0 0 6px' }}>Bienvenido a CONTA_PRO</h2>
-            <p style={{ color: P.muted, fontSize: 13, margin: 0 }}>Contabilidad inteligente para Peru · Potenciado con IA</p>
+            <p style={{ color: P.muted, fontSize: 13, margin: 0 }}>Contabilidad inteligente para Colombia · Potenciado con IA</p>
           </div>
 
           {/* Botón Google — solo si VITE_GOOGLE_CLIENT_ID está configurado */}
@@ -581,7 +581,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, marginTop: 12 }}>
           {[
             { icon: '🤖', label: 'IA Contable', sub: 'Gemini + Claude' },
-            { icon: '📋', label: 'SUNAT Ready', sub: 'PLE · SIRE · CPE' },
+            { icon: '📋', label: 'DIAN Ready', sub: 'DIAN · RADIAN · CPE' },
             { icon: '🏢', label: 'Multi-empresa', sub: 'Rubros y ERP' },
           ].map((f, i) => (
             <div key={i} style={{ ...card, padding: '12px 10px', textAlign: 'center' }}>
@@ -738,7 +738,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
                 type: 'COMPANY' as const,
                 icon: '🏢', title: 'Empresa / Negocio',
                 desc: 'Manejas directamente la contabilidad de tu empresa.',
-                perks: ['Módulos activados por rubro', 'IA documental (100–200 docs/mes)', 'ERP Maestro personalizado'],
+                perks: ['Módulos activados por rubro', 'IA documental (100–200 doc$mes)', 'ERP Maestro personalizado'],
                 color: P.green,
               },
             ].map(c => (
@@ -786,10 +786,10 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
               {[
                 { k: 'nombres' as const, lbl: 'Nombres *', ph: 'Juan Carlos' },
                 { k: 'apellidos' as const, lbl: 'Apellidos *', ph: 'Pérez García' },
-                { k: 'dni' as const, lbl: 'DNI / CE *', ph: '12345678' },
+                { k: 'cedula' as const, lbl: 'CEDULA *', ph: '12345678' },
                 { k: 'telefono' as const, lbl: 'Teléfono *', ph: '+51 999 999 999' },
                 { k: 'email' as const, lbl: 'Correo electrónico *', ph: 'contador@email.com' },
-                { k: 'rucPersonal' as const, lbl: 'RUC personal', ph: '10XXXXXXXXX (si emite recibos)' },
+                { k: 'nitPersonal' as const, lbl: 'NIT personal', ph: '900XXXXXX-X' },
               ].map(f => (
                 <div key={f.k}>
                   <label style={label}>{f.lbl}</label>
@@ -860,7 +860,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
               {[
-                { k: 'ruc' as const, lbl: 'RUC *', ph: '20XXXXXXXXX', full: false },
+                { k: 'nit' as const, lbl: 'NIT *', ph: '20XXXXXXXXX', full: false },
                 { k: 'razonSocial' as const, lbl: 'Razón social *', ph: 'Mi Empresa S.A.C.', full: false },
                 { k: 'nombreComercial' as const, lbl: 'Nombre comercial', ph: 'Nombre de negocio', full: false },
                 { k: 'regimen' as const, lbl: 'Régimen tributario *', ph: 'RUS / RER / MYPE / General', full: false },
@@ -886,7 +886,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
               {[
                 { k: 'adminNombres' as const, lbl: 'Nombres *', ph: 'Juan' },
                 { k: 'adminApellidos' as const, lbl: 'Apellidos *', ph: 'Pérez' },
-                { k: 'adminDni' as const, lbl: 'DNI / CE *', ph: '12345678' },
+                { k: 'adminDocumentoIdentidad' as const, lbl: 'CEDULA *', ph: '12345678' },
                 { k: 'adminCargo' as const, lbl: 'Cargo *', ph: 'Gerente / Administrador / Contador' },
                 { k: 'adminEmail' as const, lbl: 'Correo (usuario acceso) *', ph: 'admin@empresa.com' },
                 { k: 'adminPass' as const, lbl: 'Contraseña *', ph: 'Mínimo 8 caracteres' },
@@ -1085,7 +1085,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
               <div style={{ background: `${P.green}10`, border: `1px solid ${P.green}33`, borderRadius: 8, padding: '10px 12px' }}>
                 <p style={{ margin: '0 0 5px', fontSize: 11, fontWeight: 700, color: P.green }}>✓ Con tu clave Gemini</p>
-                <p style={{ margin: 0, fontSize: 10, color: P.dim }}>La IA lee tus facturas pixel por pixel. Cuota tuya (1 millón tokens/mes gratis).</p>
+                <p style={{ margin: 0, fontSize: 10, color: P.dim }}>La IA lee tus facturas pixel por pixel. Cuota tuya (1 millón token$mes gratis).</p>
               </div>
               <div style={{ background: `rgba(255,255,255,0.04)`, border: `1px solid ${P.border}`, borderRadius: 8, padding: '10px 12px' }}>
                 <p style={{ margin: '0 0 5px', fontSize: 11, fontWeight: 700, color: P.muted }}>Sin clave Gemini</p>
@@ -1177,14 +1177,14 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 
             <button type="button" onClick={() => {
               const { addCompany } = useTenantStore.getState();
-              if (accountType === 'COMPANY' && compData.ruc && compData.razonSocial) {
+              if (accountType === 'COMPANY' && compData.nit && compData.razonSocial) {
                 const rubroMap: Record<string, Rubro> = {
                   COMERCIAL: 'CO', SERVICIOS: 'GE', CONSTRUCCION: 'CM',
                   FABRICACION: 'FA', MINERIA: 'MI', OTRO: 'GE',
                 };
                 addCompany({
                   id: `tenant-${Date.now()}`,
-                  ruc: compData.ruc,
+                  nit: compData.nit,
                   businessName: compData.razonSocial,
                   rubro: rubroMap[selectedRubro] ?? 'GE',
                   rubros: [rubroMap[selectedRubro] ?? 'GE'],
@@ -1222,11 +1222,11 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
     ];
 
     const handleAddEmpresa = () => {
-      if (!acNewRuc.trim() || acNewRuc.trim().length < 11) { setAcAddError('El RUC debe tener 11 dígitos.'); return; }
+      if (!acNewNit.trim() || acNewNit.trim().length < 11) { setAcAddError('Ingrese un NIT valido con digito de verificacion.'); return; }
       if (!acNewNombre.trim()) { setAcAddError('Ingresa la razón social.'); return; }
       const r = RUBROS_LISTA.find(x => x.id === acNewRubro);
-      addCompany({ id: `tenant-${Date.now()}`, ruc: acNewRuc.trim(), businessName: acNewNombre.trim(), rubro: r?.rCode ?? 'GE', rubros: [r?.rCode ?? 'GE'] });
-      setAcNewRuc(''); setAcNewNombre(''); setAcNewRubro('COMERCIAL'); setAcAddError('');
+      addCompany({ id: `tenant-${Date.now()}`, nit: acNewNit.trim(), businessName: acNewNombre.trim(), rubro: r?.rCode ?? 'GE', rubros: [r?.rCode ?? 'GE'] });
+      setAcNewNit(''); setAcNewNombre(''); setAcNewRubro('COMERCIAL'); setAcAddError('');
     };
 
     const currentCompanies = useTenantStore.getState().companies;
@@ -1256,9 +1256,9 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
               <p style={{ margin: '0 0 12px', color: P.accent, fontSize: 12, fontWeight: 700 }}>+ Nueva empresa cliente</p>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10, marginBottom: 10 }}>
                 <div>
-                  <label style={{ display: 'block', fontSize: 10, color: P.muted, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>RUC (11 dígitos)</label>
-                  <input value={acNewRuc} onChange={e => { setAcNewRuc(e.target.value); setAcAddError(''); }}
-                    placeholder="20XXXXXXXXX" maxLength={11}
+                  <label style={{ display: 'block', fontSize: 10, color: P.muted, marginBottom: 4, textTransform: 'uppercase', letterSpacing: '0.06em' }}>NIT (11 dígitos)</label>
+                  <input value={acNewNit} onChange={e => { setAcNewNit(e.target.value); setAcAddError(''); }}
+                    placeholder="900XXXXXX-X" maxLength={12}
                     style={{ ...input(false), fontSize: 13, fontFamily: 'Consolas, monospace' }} />
                 </div>
                 <div>
@@ -1299,7 +1299,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
                     <div key={c.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: `${P.green}10`, border: `1px solid ${P.green}33`, borderRadius: 8, padding: '8px 14px' }}>
                       <div>
                         <span style={{ color: P.text, fontSize: 12, fontWeight: 700 }}>{c.businessName}</span>
-                        <span style={{ color: P.dim, fontSize: 11, marginLeft: 8 }}>RUC {c.ruc}</span>
+                        <span style={{ color: P.dim, fontSize: 11, marginLeft: 8 }}>NIT {c.nit}</span>
                       </div>
                       <span style={{ color: P.green, fontSize: 11, fontWeight: 700 }}>✓</span>
                     </div>
@@ -1332,3 +1332,6 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 };
 
 export default LoginScreen;
+
+
+

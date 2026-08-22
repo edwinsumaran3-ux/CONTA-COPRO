@@ -37,7 +37,7 @@ class LedgerHashService:
                 "credit": money(line.credit),
                 "cost_center": line.cost_center,
                 "project_code": line.project_code,
-                "partner_ruc": line.partner_ruc,
+                "partner_nit": line.partner_nit,
                 "document_type": line.document_type,
                 "document_series": line.document_series,
                 "document_number": line.document_number,

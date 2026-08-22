@@ -3,7 +3,7 @@ import logging
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from uuid import UUID, uuid4
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from io import BytesIO
 import base64
@@ -21,7 +21,7 @@ from src.application.dto.ledger import InvoicePostRequest, JournalEntryListItem,
 from src.application.services.ledger_posting_service import LedgerPostingService
 from src.application.services.integrity_scanner import LedgerIntegrityScanner
 from src.application.services.expert_accounting_guard import ExpertAccountingGuard
-from src.application.services.sunat_realtime_verifier import SunatRealtimeVerifier
+from src.application.services.colombia_realtime_verifier import ColombiaRealtimeVerifier
 from src.config import settings
 from src.domain.models.accounting import AccountingPeriod, AuditLog, FinancialDocument, JournalEntry, OutboxEvent
 from src.domain.exceptions import ContaProException, ExpertValidationException
@@ -51,7 +51,9 @@ class GuiaLineItemRequest(BaseModel):
     quantity: str = "0.00"
 
 
-class GuiaRemisionRequest(BaseModel):
+class RemesaTransporteRequest(BaseModel):
+    """Documento de despacho/remision para transporte de mercancias en
+    Colombia (equivalente funcional de la guia de remision)."""
     tenant_id: str
     direction: str = Field(default="AR", pattern="^(AR|AP)$")
     source_document: str
@@ -64,19 +66,19 @@ class GuiaRemisionRequest(BaseModel):
     pesoBrutoTotal: str = "0.00"
     numeroBultos: str = "1"
     partidaDireccion: str
-    partidaUbigeo: str = "150101"
+    partidaCodigoDane: str = "11001"  # Bogota D.C.
     llegadaDireccion: str
-    llegadaUbigeo: str = "150101"
-    transportistaRuc: str
+    llegadaCodigoDane: str = "11001"
+    transportistaNit: str
     transportistaRazonSocial: str
-    conductorDni: str = ""
+    conductorCedula: str = ""
     conductorLicencia: str = ""
     placaVehiculo: str
-    destinatarioRuc: str
+    destinatarioNit: str
     line_items: list[GuiaLineItemRequest] = Field(default_factory=list)
 
 
-class GuiaRemisionPrintRequest(BaseModel):
+class RemesaTransportePrintRequest(BaseModel):
     tenant_id: str
     direction: str = Field(default="AR", pattern="^(AR|AP)$")
     serie: str
@@ -85,7 +87,7 @@ class GuiaRemisionPrintRequest(BaseModel):
     printer_ip: str | None = None
 
 
-class GuiaRemisionPdfRequest(BaseModel):
+class RemesaTransportePdfRequest(BaseModel):
     tenant_id: str
     direction: str = Field(default="AR", pattern="^(AR|AP)$")
     serie: str
@@ -218,15 +220,14 @@ def _split_series_number(q: str | None, series: str | None, number: str | None) 
     if q and "-" in q:
         left, right = q.strip().split("-", 1)
         return left.upper(), right
-    raise HTTPException(status_code=422, detail="Ingrese Serie-Numero, por ejemplo F001-8422")
+    raise HTTPException(status_code=422, detail="Ingrese Serie-Numero, por ejemplo SETP-8422")
 
 
-def _third_day_next_month(issue_date):
-    from datetime import date
-
+def _last_day_of_month(issue_date):
     year = issue_date.year + (1 if issue_date.month == 12 else 0)
     month = 1 if issue_date.month == 12 else issue_date.month + 1
-    return date(year, month, 3)
+    first_next = date(year, month, 1)
+    return first_next - timedelta(days=1)
 
 
 def _document_to_old_payload(document: FinancialDocument) -> dict:
@@ -243,23 +244,23 @@ def _document_to_old_payload(document: FinancialDocument) -> dict:
         "tax_amount": str(document.tax_amount),
         "total_amount": str(document.total_amount),
         "total": str(document.total_amount),
-        "partner_ruc": metadata.get("customer_ruc") or metadata.get("supplier_ruc"),
-        "customer_ruc": metadata.get("customer_ruc"),
-        "supplier_ruc": metadata.get("supplier_ruc"),
+        "partner_nit": metadata.get("customer_nit") or metadata.get("supplier_nit"),
+        "customer_nit": metadata.get("customer_nit"),
+        "supplier_nit": metadata.get("supplier_nit"),
         "metadata": metadata,
     }
 
 
 def _guard() -> ExpertAccountingGuard:
     return ExpertAccountingGuard(
-        SunatRealtimeVerifier(
-            ruc_lookup_url=settings.sunat_ruc_lookup_url,
-            cpe_lookup_url=settings.sunat_cpe_lookup_url,
-            token=settings.sunat_lookup_token,
-            timeout_seconds=settings.sunat_realtime_timeout_seconds,
+        ColombiaRealtimeVerifier(
+            rues_lookup_url=settings.dian_nit_lookup_url,
+            dian_document_status_url=settings.dian_cufe_validation_url,
+            token=settings.dian_lookup_token,
+            timeout_seconds=settings.dian_realtime_timeout_seconds,
         ),
-        sunat_enabled=settings.sunat_realtime_guard_enabled,
-        block_on_unavailable=settings.sunat_guard_block_on_unavailable,
+        dian_enabled=settings.dian_realtime_guard_enabled,
+        block_on_unavailable=settings.dian_guard_block_on_unavailable,
     )
 
 
@@ -293,19 +294,19 @@ def _build_guide_pdf_bytes(document: FinancialDocument) -> bytes:
     )
 
     story = []
-    story.append(Paragraph("GUIA DE REMISION REMITENTE", styles["Title"]))
+    story.append(Paragraph("REMESE DE TRANSPORTE DE MERCANCIAS", styles["Title"]))
     story.append(Spacer(1, 4 * mm))
 
     header_data = [
         ["Serie-Numero", f"{document.series}-{document.number}", "Tipo", "09"],
         ["Documento origen", metadata.get("source_document", ""), "Fecha emision", document.issue_date.isoformat()],
         ["Fecha traslado", metadata.get("transferDate", ""), "Motivo", metadata.get("motivoTraslado", "")],
-        ["Modalidad", metadata.get("modalidadTransporte", ""), "Destinatario RUC", metadata.get("destinatarioRuc", "")],
-        ["Partida", metadata.get("partidaDireccion", ""), "Ubigeo", metadata.get("partidaUbigeo", "")],
-        ["Llegada", metadata.get("llegadaDireccion", ""), "Ubigeo", metadata.get("llegadaUbigeo", "")],
-        ["Transportista", metadata.get("transportistaRazonSocial", ""), "RUC", metadata.get("transportistaRuc", "")],
+        ["Modalidad", metadata.get("modalidadTransporte", ""), "Destinatario NIT", metadata.get("destinatarioNit", "")],
+        ["Partida", metadata.get("partidaDireccion", ""), "Cod. DANE", metadata.get("partidaCodigoDane", "")],
+        ["Llegada", metadata.get("llegadaDireccion", ""), "Cod. DANE", metadata.get("llegadaCodigoDane", "")],
+        ["Transportista", metadata.get("transportistaRazonSocial", ""), "NIT", metadata.get("transportistaNit", "")],
         ["Placa", metadata.get("placaVehiculo", ""), "Licencia", metadata.get("conductorLicencia", "")],
-        ["DNI Conductor", metadata.get("conductorDni", ""), "Bultos", metadata.get("numeroBultos", "")],
+        ["Cedula Conductor", metadata.get("conductorCedula", ""), "Bultos", metadata.get("numeroBultos", "")],
     ]
     header_table = Table(header_data, colWidths=[35 * mm, 70 * mm, 30 * mm, 45 * mm])
     header_table.setStyle(
@@ -349,7 +350,7 @@ def _build_guide_pdf_bytes(document: FinancialDocument) -> bytes:
     story.append(detail_table)
 
     story.append(Spacer(1, 4 * mm))
-    story.append(Paragraph("Representacion impresa de la Guia de Remision Remitente (SUNAT)", styles["Italic"]))
+    story.append(Paragraph("Representacion impresa del documento de remision de transporte", styles["Italic"]))
 
     pdf.build(story)
     return buffer.getvalue()
@@ -631,12 +632,12 @@ async def list_journal(
                     total_credit=str(entry.total_credit),
                     row_hash=entry.row_hash,
                     previous_hash=entry.previous_hash,
-                    sunat_status=getattr(entry, "status", "POSTED"),
+                    dian_status=getattr(entry, "status", "POSTED"),
                     account_code=None if first_line is None else first_line.account_code,
                     account_name=None if first_line is None else first_line.account_name,
                     cost_center=None if first_line is None else first_line.cost_center,
                     asiento_num=getattr(entry, "asiento_num", None),
-                    tipo_cambio=str(getattr(entry, "tipo_cambio", "1.0000")),
+                    tasa_cambio=str(getattr(entry, "tasa_cambio", "1.0000")),
                     estado_asiento=getattr(entry, "estado_asiento", "VALIDADO"),
                     validar_status=getattr(entry, "validar_status", "OK"),
                     tipo_asiento_id=int(getattr(entry, "tipo_asiento_id", 1) or 1),
@@ -649,16 +650,16 @@ async def list_journal(
                             "cost_center": line.cost_center,
                             "debit": str(line.debit),
                             "credit": str(line.credit),
-                            "debe_mn": str(getattr(line, "debe_mn", line.debit) or line.debit),
-                            "haber_mn": str(getattr(line, "haber_mn", line.credit) or line.credit),
-                            "tipo_cambio": str(getattr(line, "tipo_cambio", "1.0000") or "1.0000"),
+                            "debito_base": str(getattr(line, "debito_base", line.debit) or line.debit),
+                            "haber_base": str(getattr(line, "haber_base", line.credit) or line.credit),
+                            "tasa_cambio": str(getattr(line, "tasa_cambio", "1.0000") or "1.0000"),
                             "periodo_fiscal": getattr(line, "periodo_fiscal", None),
                             "modulo_origen": getattr(line, "modulo_origen", None),
-                            "partner_ruc": line.partner_ruc,
+                            "partner_nit": line.partner_nit,
                             "document_type": line.document_type,
                             "document_series": line.document_series,
                             "document_number": line.document_number,
-                            "comp_tipo": getattr(line, "comp_tipo", None),
+                            "documento_tipo": getattr(line, "documento_tipo", None),
                             "tercero_tipo_doc": getattr(line, "tercero_tipo_doc", None),
                             "tercero_num": getattr(line, "tercero_num", None),
                             "tercero_razon_social": getattr(line, "tercero_razon_social", None),
@@ -705,7 +706,7 @@ async def lookup_financial_document(
             raise HTTPException(status_code=404, detail="Documento no encontrado")
 
         document, entry = row
-        deadline = _third_day_next_month(document.issue_date)
+        deadline = _last_day_of_month(document.issue_date)
         metadata = document.metadata_json or {}
         return {
             "found": True,
@@ -722,12 +723,12 @@ async def lookup_financial_document(
                 "tax_amount": str(document.tax_amount),
                 "total_amount": str(document.total_amount),
                 "balance_amount": str(document.balance_amount),
-                "sunat_status": document.sunat_status,
-                "cdr_status": document.cdr_status,
+                "dian_status": document.dian_status,
+                "cud_status": document.cud_status,
                 "metadata_json": metadata,
-                "partner_ruc": metadata.get("customer_ruc") or metadata.get("supplier_ruc"),
-                "customer_ruc": metadata.get("customer_ruc"),
-                "supplier_ruc": metadata.get("supplier_ruc"),
+                "partner_nit": metadata.get("customer_nit") or metadata.get("supplier_nit"),
+                "customer_nit": metadata.get("customer_nit"),
+                "supplier_nit": metadata.get("supplier_nit"),
             },
             "entry": None if entry is None else {
                 "id": str(entry.id),
@@ -738,9 +739,9 @@ async def lookup_financial_document(
                 "description": entry.description,
             },
             "compliance": {
-                "annulment_deadline": deadline.isoformat(),
-                "annulment_status": "EN_PLAZO" if date.today() <= deadline else "VENCIDO",
-                "annulment_rule": "Solo hasta el 3er dia calendario del mes siguiente segun politica de control configurada.",
+                "correction_deadline": deadline.isoformat(),
+                "correction_status": "EN_PLAZO" if date.today() <= deadline else "REQUIERE_NOTA_CREDITO",
+                "correction_rule": "Correccion directa permitida mientras el periodo tributario no este declarado ante la DIAN.",
             },
         }
 
@@ -811,7 +812,7 @@ async def validate_document_modification(payload: DocumentModificationRequest, c
             uow.session.add(
                 OutboxEvent(
                     tenant_id=ctx["tenant_id"],
-                    topic="sunat.credit_note.draft",
+                    topic="dian.credit_note.draft",
                     aggregate_type="FinancialDocument",
                     aggregate_id=str(document.id),
                     payload={
@@ -852,7 +853,7 @@ async def detect_printers(ctx=Depends(get_current_context)):
 
 
 @router.post("/documents/guide/save")
-async def save_guia_remision(payload: GuiaRemisionRequest, ctx=Depends(get_current_context)):
+async def save_remesa_transporte(payload: RemesaTransporteRequest, ctx=Depends(get_current_context)):
     if payload.tenant_id != ctx["tenant_id"]:
         raise HTTPException(status_code=403, detail="Tenant mismatch")
 
@@ -897,15 +898,15 @@ async def save_guia_remision(payload: GuiaRemisionRequest, ctx=Depends(get_curre
             "pesoBrutoTotal": payload.pesoBrutoTotal,
             "numeroBultos": payload.numeroBultos,
             "partidaDireccion": payload.partidaDireccion,
-            "partidaUbigeo": payload.partidaUbigeo,
+            "partidaCodigoDane": payload.partidaCodigoDane,
             "llegadaDireccion": payload.llegadaDireccion,
-            "llegadaUbigeo": payload.llegadaUbigeo,
-            "transportistaRuc": payload.transportistaRuc,
+            "llegadaCodigoDane": payload.llegadaCodigoDane,
+            "transportistaNit": payload.transportistaNit,
             "transportistaRazonSocial": payload.transportistaRazonSocial,
-            "conductorDni": payload.conductorDni,
+            "conductorCedula": payload.conductorCedula,
             "conductorLicencia": payload.conductorLicencia,
             "placaVehiculo": payload.placaVehiculo,
-            "destinatarioRuc": payload.destinatarioRuc,
+            "destinatarioNit": payload.destinatarioNit,
             "line_items": [item.model_dump() for item in payload.line_items],
         }
 
@@ -918,16 +919,16 @@ async def save_guia_remision(payload: GuiaRemisionRequest, ctx=Depends(get_curre
                 series=series,
                 number=number,
                 issue_date=issue_date,
-                currency="PEN",
+                currency="COP",
                 taxable_amount=Decimal("0.00"),
                 tax_amount=Decimal("0.00"),
                 exempt_amount=Decimal("0.00"),
                 total_amount=Decimal("0.00"),
                 balance_amount=Decimal("0.00"),
-                detraccion_amount=Decimal("0.00"),
-                percepcion_amount=Decimal("0.00"),
-                retencion_amount=Decimal("0.00"),
-                sunat_status="PENDING",
+                rete_fuente_amount=Decimal("0.00"),
+                rete_iva_amount=Decimal("0.00"),
+                rete_ica_amount=Decimal("0.00"),
+                dian_status="PENDING",
                 metadata_json=metadata,
             )
             uow.session.add(document)
@@ -947,7 +948,7 @@ async def save_guia_remision(payload: GuiaRemisionRequest, ctx=Depends(get_curre
 
 
 @router.post("/documents/guide/pdf")
-async def guide_pdf(payload: GuiaRemisionPdfRequest, ctx=Depends(get_current_context)):
+async def guide_pdf(payload: RemesaTransportePdfRequest, ctx=Depends(get_current_context)):
     if payload.tenant_id != ctx["tenant_id"]:
         raise HTTPException(status_code=403, detail="Tenant mismatch")
 
@@ -965,18 +966,18 @@ async def guide_pdf(payload: GuiaRemisionPdfRequest, ctx=Depends(get_current_con
         )
         document = result.scalar_one_or_none()
         if document is None:
-            raise HTTPException(status_code=404, detail="Guia no encontrada")
+            raise HTTPException(status_code=404, detail="Remesa no encontrada")
 
         pdf_bytes = _build_guide_pdf_bytes(document)
         return Response(
             content=pdf_bytes,
             media_type="application/pdf",
-            headers={"Content-Disposition": f"inline; filename=guia-{document.series}-{document.number}.pdf"},
+            headers={"Content-Disposition": f"inline; filename=remesa-{document.series}-{document.number}.pdf"},
         )
 
 
 @router.post("/documents/guide/print")
-async def queue_guide_print(payload: GuiaRemisionPrintRequest, ctx=Depends(get_current_context)):
+async def queue_guide_print(payload: RemesaTransportePrintRequest, ctx=Depends(get_current_context)):
     if payload.tenant_id != ctx["tenant_id"]:
         raise HTTPException(status_code=403, detail="Tenant mismatch")
 
@@ -994,7 +995,7 @@ async def queue_guide_print(payload: GuiaRemisionPrintRequest, ctx=Depends(get_c
         )
         document = result.scalar_one_or_none()
         if document is None:
-            raise HTTPException(status_code=404, detail="Guia no encontrada")
+            raise HTTPException(status_code=404, detail="Remesa no encontrada")
 
         pdf_bytes = _build_guide_pdf_bytes(document)
         pdf_b64 = base64.b64encode(pdf_bytes).decode("utf-8")

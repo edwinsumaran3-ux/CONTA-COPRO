@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ColombianPayrollEngine — Motor de nómina Colombia
  * Cumple: CST · Ley 100/1993 · Ley 1607/2012 · Decreto 1072/2015
  * Ministerio del Trabajo · UGPP · DIAN · Superintendencia Financiera
@@ -16,10 +16,10 @@ export const PARAMETROS_COLOMBIA_2026 = {
   uvt:                    47_065,     // UVT 2026 DIAN
   limiteAuxTransporte: 2,             // Aplica si salario <= 2 SMMLV
 
-  // AFP / Pensiones (Art. 20 Ley 100/1993)
-  afpEmpleado:         0.04,          // 4%
-  afpEmpleador:        0.12,          // 12%
-  totalAfp:            0.16,          // 16% total
+  // FONDO_PENSION / Pensiones (Art. 20 Ley 100/1993)
+  pensionEmpleado:         0.04,          // 4%
+  pensionEmpleador:        0.12,          // 12%
+  totalPension:            0.16,          // 16% total
 
   // EPS / Salud (Art. 204 Ley 100/1993)
   epsEmpleado:         0.04,          // 4%
@@ -43,10 +43,10 @@ export const PARAMETROS_COLOMBIA_2026 = {
   limiteSenaIcbf: 10,                 // Exonerados si < 10 SMMLV
 
   // Prestaciones sociales (CST)
-  cesantias:           1 / 12,        // 8.33% mensual (1 mes/año)
+  cesantias:           1 / 12,        // 8.33% mensual (1 me$año)
   intCesantias:        0.12,          // 12% anual sobre saldo cesantías
   prima:               1 / 12,        // 8.33% mensual (2 pagos: jun y dic)
-  vacaciones:          15 / 360,      // 4.17% mensual (15 días/año)
+  vacaciones:          15 / 360,      // 4.17% mensual (15 día$año)
 
   // Horas extras (Art. 168 CST)
   recHEDiurna:         0.25,          // +25% del valor hora ordinaria
@@ -134,7 +134,7 @@ export interface EmpleadoInput {
 
 export interface LiquidacionNomina {
   // ── DEVENGADO ──────────────────────────────────────────────────
-  salario_proporcional:    number;   // Salario × días_trabajados/30
+  salario_proporcional:    number;   // Salario × días_trabajado$30
   auxilio_transporte:      number;   // 0 si > 2 SMMLV o salario integral
   horas_extras_diurnas_val:       number;
   horas_extras_nocturnas_val:     number;
@@ -150,7 +150,7 @@ export interface LiquidacionNomina {
   total_devengado:         number;
 
   // ── DEDUCCIONES EMPLEADO ────────────────────────────────────────
-  afp_empleado:            number;   // 4% salario
+  pension_empleado:            number;   // 4% salario
   eps_empleado:            number;   // 4% salario
   fondo_solidaridad:       number;   // 1%+ si >= 4 SMMLV
   retefuente:              number;   // Art. 383 ET
@@ -163,7 +163,7 @@ export interface LiquidacionNomina {
   neto_pagar:              number;
 
   // ── APORTES EMPLEADOR (no descuentan al empleado) ──────────────
-  afp_empleador:           number;   // 12%
+  pension_empleador:           number;   // 12%
   eps_empleador:           number;   // 8.5%
   arl:                     number;   // Según clase I-V
   ccf:                     number;   // 4%
@@ -189,7 +189,7 @@ export interface LiquidacionNomina {
 
   // ── METADATOS ──────────────────────────────────────────────────
   params: typeof PARAMETROS_COLOMBIA_2026;
-  base_calculo_seguridad:  number;   // Base para AFP/EPS (salario o 70% integral)
+  base_calculo_seguridad:  number;   // Base para FONDO_PENSION/EPS (salario o 70% integral)
   aplica_auxilio_transporte: boolean;
   exonerado_sena_icbf:     boolean;
   hora_ordinaria_valor:    number;
@@ -264,7 +264,7 @@ export function liquidarNomina(emp: EmpleadoInput): LiquidacionNomina {
   );
 
   // ── DEDUCCIONES EMPLEADO ──────────────────────────────────────────
-  const afpEmpleado  = round(baseSeguridad * P.afpEmpleado * (diasTrab / 30));
+  const pensionEmpleado  = round(baseSeguridad * P.pensionEmpleado * (diasTrab / 30));
   const epsEmpleado  = round(baseSeguridad * P.epsEmpleado * (diasTrab / 30));
 
   // Fondo solidaridad (1% si salario >= 4 SMMLV)
@@ -286,14 +286,14 @@ export function liquidarNomina(emp: EmpleadoInput): LiquidacionNomina {
   }
 
   const totalDeducciones = round(
-    afpEmpleado + epsEmpleado + fondoSolidaridad + retefuente
+    pensionEmpleado + epsEmpleado + fondoSolidaridad + retefuente
     + emp.libranza + emp.adelanto_nomina + emp.otras_deducciones
   );
 
   const netoPagar = round(totalDevengado - totalDeducciones);
 
   // ── APORTES EMPLEADOR ─────────────────────────────────────────────
-  const afpEmpleador = round(baseSeguridad * P.afpEmpleador * (diasTrab / 30));
+  const pensionEmpleador = round(baseSeguridad * P.pensionEmpleador * (diasTrab / 30));
   const epsEmpleador = round(baseSeguridad * P.epsEmpleador * (diasTrab / 30));
   const arl = round(baseSeguridad * (P.arlClases[emp.arl_clase] ?? P.arlClases.I) * (diasTrab / 30));
   const ccf = round(salarioProporcional * P.ccf);
@@ -307,7 +307,7 @@ export function liquidarNomina(emp: EmpleadoInput): LiquidacionNomina {
     alertas.push('✅ Exonerado SENA/ICBF/EPS empleador (Ley 1607/2012 Art. 65 — salario < 10 SMMLV).');
   }
 
-  const totalAportesEmpleador = round(afpEmpleador + epsEmpleador + arl + ccf + sena + icbf);
+  const totalAportesEmpleador = round(pensionEmpleador + epsEmpleador + arl + ccf + sena + icbf);
 
   // ── PROVISIONES MENSUALES ─────────────────────────────────────────
   // Base provisiones = salario + auxilio transporte (Art. 249 CST para cesantías)
@@ -327,11 +327,11 @@ export function liquidarNomina(emp: EmpleadoInput): LiquidacionNomina {
     recNoc, recDom, bonConst: emp.bonificaciones_constitutivas,
     bonNoCon: emp.bonificaciones_no_constitutivas, comisiones: emp.comisiones,
     incapacidadVal, vacacionesVal,
-    afpEmpleado, epsEmpleado, fondoSolidaridad, retefuente,
+    pensionEmpleado, epsEmpleado, fondoSolidaridad, retefuente,
     libranza: emp.libranza, adelanto: emp.adelanto_nomina,
     otrasDed: emp.otras_deducciones,
     netoPagar,
-    afpEmpleador, epsEmpleador, arl, ccf, sena, icbf,
+    pensionEmpleador, epsEmpleador, arl, ccf, sena, icbf,
     provCesantias, provIntCes, provPrima, provVacaciones,
   });
 
@@ -355,7 +355,7 @@ export function liquidarNomina(emp: EmpleadoInput): LiquidacionNomina {
     incapacidad_val: incapacidadVal,
     vacaciones_val: vacacionesVal,
     total_devengado: totalDevengado,
-    afp_empleado: afpEmpleado,
+    pension_empleado: pensionEmpleado,
     eps_empleado: epsEmpleado,
     fondo_solidaridad: fondoSolidaridad,
     retefuente,
@@ -364,7 +364,7 @@ export function liquidarNomina(emp: EmpleadoInput): LiquidacionNomina {
     otras_deducciones: emp.otras_deducciones,
     total_deducciones: totalDeducciones,
     neto_pagar: netoPagar,
-    afp_empleador: afpEmpleador,
+    pension_empleador: pensionEmpleador,
     eps_empleador: epsEmpleador,
     arl,
     ccf,
@@ -424,9 +424,9 @@ interface AsientosInput {
   heDiv: number; heNoc: number; heDomDi: number; heDomNo: number;
   recNoc: number; recDom: number; bonConst: number; bonNoCon: number;
   comisiones: number; incapacidadVal: number; vacacionesVal: number;
-  afpEmpleado: number; epsEmpleado: number; fondoSolidaridad: number;
+  pensionEmpleado: number; epsEmpleado: number; fondoSolidaridad: number;
   retefuente: number; libranza: number; adelanto: number; otrasDed: number;
-  netoPagar: number; afpEmpleador: number; epsEmpleador: number;
+  netoPagar: number; pensionEmpleador: number; epsEmpleador: number;
   arl: number; ccf: number; sena: number; icbf: number;
   provCesantias: number; provIntCes: number; provPrima: number; provVacaciones: number;
 }
@@ -453,7 +453,7 @@ function generarAsientosPUC(d: AsientosInput): AsientoPUC[] {
   if (d.provVacaciones > 0) asientos.push({ cuenta: '510527', nombre: 'Gasto provisión vacaciones (4.17% — Art. 186 CST)', debito: d.provVacaciones, credito: 0 });
 
   // 3. Aportes parafiscales empleador
-  if (d.afpEmpleador > 0) asientos.push({ cuenta: '510524', nombre: 'Gasto AFP empleador 12% (Art. 20 Ley 100/1993)', debito: d.afpEmpleador, credito: 0 });
+  if (d.pensionEmpleador > 0) asientos.push({ cuenta: '510524', nombre: 'Gasto FONDO_PENSION empleador 12% (Art. 20 Ley 100/1993)', debito: d.pensionEmpleador, credito: 0 });
   if (d.epsEmpleador > 0) asientos.push({ cuenta: '510522', nombre: 'Gasto EPS empleador 8.5% (Art. 204 Ley 100/1993)', debito: d.epsEmpleador, credito: 0 });
   if (d.arl > 0) asientos.push({ cuenta: '510523', nombre: 'Gasto ARL empleador (Decreto 1607/2002)', debito: d.arl, credito: 0 });
   if (d.ccf > 0) asientos.push({ cuenta: '510525', nombre: 'Gasto CCF 4% (Ley 21/1982)', debito: d.ccf, credito: 0 });
@@ -461,7 +461,7 @@ function generarAsientosPUC(d: AsientosInput): AsientoPUC[] {
   if (d.icbf > 0) asientos.push({ cuenta: '510515', nombre: 'Gasto ICBF 3% (Ley 21/1982)', debito: d.icbf, credito: 0 });
 
   // 4. Pasivos empleado (deducciones)
-  asientos.push({ cuenta: '2405', nombre: 'AFP pensiones por pagar (4% empleado + 12% empleador)', debito: 0, credito: round(d.afpEmpleado + d.afpEmpleador), nota: 'Pago vía PILA antes del 21' });
+  asientos.push({ cuenta: '2405', nombre: 'FONDO_PENSION pensiones por pagar (4% empleado + 12% empleador)', debito: 0, credito: round(d.pensionEmpleado + d.pensionEmpleador), nota: 'Pago vía PILA antes del 21' });
   asientos.push({ cuenta: '2406', nombre: 'EPS salud por pagar (4% empleado + 8.5% empleador)', debito: 0, credito: round(d.epsEmpleado + d.epsEmpleador), nota: 'Pago vía PILA antes del 21' });
   if (d.arl > 0) asientos.push({ cuenta: '2407', nombre: 'ARL por pagar (empleador)', debito: 0, credito: d.arl });
   if (d.ccf > 0) asientos.push({ cuenta: '2413', nombre: 'CCF por pagar (4%)', debito: 0, credito: d.ccf });
@@ -528,3 +528,4 @@ export const CLASES_RIESGO_ARL: Record<ClaseRiesgoArl, { descripcion: string; ej
 // ─── FORMATO MONEDA ──────────────────────────────────────────────────────────
 export const fmtCOP = (n: number): string =>
   `$ ${Math.round(n).toLocaleString('es-CO')}`;
+

@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ApiConfigPanel — Configuración de claves API propias del usuario
  * Cada usuario gestiona sus propias claves: Gemini (IA facturas) y Google OAuth
  * Las claves se guardan en localStorage (solo en el navegador del usuario)
@@ -154,7 +154,7 @@ export const ApiConfigPanel: React.FC = () => {
             <p style={{ margin: '8px 0 0', fontSize: 10, color: C.yellow, lineHeight: 1.5 }}>
               ⚠ Nota de seguridad: esta clave se guarda en el navegador (localStorage) y se usa
               desde el cliente. No la compartas ni la uses en dispositivos públicos.
-              Las funciones de contabilidad principal (OCR de facturas, registro PCGE) usan
+              Las funciones de contabilidad principal (OCR de facturas, registro PUC) usan
               credenciales del servidor y no dependen de esta clave.
             </p>
           </div>
@@ -287,3 +287,4 @@ export const ApiConfigPanel: React.FC = () => {
 };
 
 export default ApiConfigPanel;
+

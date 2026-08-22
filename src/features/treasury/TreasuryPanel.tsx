@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+﻿import React, { useCallback, useEffect, useState } from 'react';
 
 // ─── Paleta ───────────────────────────────────────────────────────────────────
 const C = {
@@ -88,8 +88,8 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
   const [modalMv,    setModalMv]    = useState(false);
   const [flash,      setFlash]      = useState('');
 
-  const [newAcc, setNewAcc] = useState({ bank_code: 'BCP', account_number: '', currency: 'PEN', ledger_account_code: '104' });
-  const [newMv,  setNewMv]  = useState({ treasury_account_id: '', movement_date: today(), movement_type: 'INCOME', amount: '', currency: 'PEN', reference: '', partner_ruc: '' });
+  const [newAcc, setNewAcc] = useState({ bank_code: 'BCP', account_number: '', currency: 'COP', ledger_account_code: '104' });
+  const [newMv,  setNewMv]  = useState({ treasury_account_id: '', movement_date: today(), movement_type: 'INCOME', amount: '', currency: 'COP', reference: '', partner_nit: '' });
 
   const H = authH(token, tenantId);
 
@@ -118,7 +118,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
   const doCreateAcc = async () => {
     if (!newAcc.account_number || !newAcc.ledger_account_code) { notify('Completa número de cuenta y código contable.'); return; }
     const r = await fetch(`${apiBase}/finance/treasury/accounts`, { method: 'POST', headers: H, body: JSON.stringify(newAcc) });
-    if (r.ok) { notify('Cuenta creada.'); setModalAcc(false); setNewAcc({ bank_code: 'BCP', account_number: '', currency: 'PEN', ledger_account_code: '104' }); await Promise.all([loadAccounts(), loadSummary()]); }
+    if (r.ok) { notify('Cuenta creada.'); setModalAcc(false); setNewAcc({ bank_code: 'BCP', account_number: '', currency: 'COP', ledger_account_code: '104' }); await Promise.all([loadAccounts(), loadSummary()]); }
     else { const e = await r.json().catch(() => ({})); notify(`Error: ${e.detail ?? r.status}`); }
   };
 
@@ -127,9 +127,9 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
     if (!aid || !newMv.amount || !newMv.movement_date) { notify('Selecciona cuenta, fecha y monto.'); return; }
     const r = await fetch(`${apiBase}/finance/treasury/movements`, {
       method: 'POST', headers: H,
-      body: JSON.stringify({ ...newMv, treasury_account_id: aid, amount: parseFloat(newMv.amount), reference: newMv.reference || null, partner_ruc: newMv.partner_ruc || null }),
+      body: JSON.stringify({ ...newMv, treasury_account_id: aid, amount: parseFloat(newMv.amount), reference: newMv.reference || null, partner_nit: newMv.partner_nit || null }),
     });
-    if (r.ok) { const d = await r.json(); notify(`Registrado. Saldo: S/ ${fmt(d.new_balance)}`); setModalMv(false); setNewMv({ treasury_account_id: '', movement_date: today(), movement_type: 'INCOME', amount: '', currency: 'PEN', reference: '', partner_ruc: '' }); await Promise.all([loadMv(selAcc), loadAccounts(), loadSummary()]); }
+    if (r.ok) { const d = await r.json(); notify(`Registrado. Saldo: $ ${fmt(d.new_balance)}`); setModalMv(false); setNewMv({ treasury_account_id: '', movement_date: today(), movement_type: 'INCOME', amount: '', currency: 'COP', reference: '', partner_nit: '' }); await Promise.all([loadMv(selAcc), loadAccounts(), loadSummary()]); }
     else { const e = await r.json().catch(() => ({})); notify(`Error: ${e.detail ?? r.status}`); }
   };
 
@@ -170,12 +170,12 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
 
         {/* Saldo total por moneda */}
         {summary?.balances.length === 0 ? (
-          <KpiCard icon="🏦" label="Saldo total PEN" value="S/ 0.00" color={C.muted} sub="Sin cuentas registradas" />
+          <KpiCard icon="🏦" label="Saldo total COP" value="$ 0.00" color={C.muted} sub="Sin cuentas registradas" />
         ) : summary?.balances.map(b => (
           <KpiCard key={b.currency}
-            icon={b.currency === 'PEN' ? '💳' : '💵'}
+            icon={b.currency === 'COP' ? '💳' : '💵'}
             label={`Saldo ${b.currency}`}
-            value={`${b.currency === 'PEN' ? 'S/' : '$'} ${fmt(b.total)}`}
+            value={`${b.currency === 'COP' ? '$' : '$'} ${fmt(b.total)}`}
             color={Number(b.total) >= 0 ? C.green : C.red}
             sub={`${b.accounts} cuenta${b.accounts !== 1 ? 's' : ''} activa${b.accounts !== 1 ? 's' : ''}`}
           />
@@ -189,12 +189,12 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
           sub="movimientos pendientes"
         />
         <KpiCard icon="📥" label="Por cobrar (AR)"
-          value={`S/ ${fmt(summary?.ar_pending_amount ?? '0')}`}
+          value={`$ ${fmt(summary?.ar_pending_amount ?? '0')}`}
           color={C.teal}
           sub={`${summary?.ar_pending_count ?? 0} documentos`}
         />
         <KpiCard icon="📤" label="Por pagar (AP)"
-          value={`S/ ${fmt(summary?.ap_pending_amount ?? '0')}`}
+          value={`$ ${fmt(summary?.ap_pending_amount ?? '0')}`}
           color={C.orange}
           sub={`${summary?.ap_pending_count ?? 0} documentos`}
         />
@@ -203,7 +203,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
 
         {/* Flujo neto de los movimientos cargados */}
         <KpiCard icon="📊" label="Flujo neto"
-          value={`${netFlow >= 0 ? '+' : ''}S/ ${fmt(netFlow)}`}
+          value={`${netFlow >= 0 ? '+' : ''}$ ${fmt(netFlow)}`}
           color={netFlow >= 0 ? C.green : C.red}
           sub={`${movements.length} movimientos`}
         />
@@ -245,7 +245,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                   </div>
                   <div style={{ fontSize: 10, color: C.muted, marginTop: 3 }}>···{acc.account_number.slice(-6)}</div>
                   <div style={{ fontSize: 14, fontWeight: 800, color: bal >= 0 ? C.green : C.red, marginTop: 5 }}>
-                    {acc.currency === 'PEN' ? 'S/' : '$'} {fmt(bal)}
+                    {acc.currency === 'COP' ? '$' : '$'} {fmt(bal)}
                   </div>
                   <div style={{ fontSize: 9, color: C.dim, marginTop: 2 }}>
                     Cta contable: <span style={{ color: C.muted }}>{acc.ledger_account_code}</span>
@@ -352,7 +352,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                             </td>
                             <td style={{ padding: '7px 10px', textAlign: 'right', fontWeight: 800, fontSize: 13, whiteSpace: 'nowrap' }}>
                               <span style={{ color: meta.sign > 0 ? C.green : C.red }}>
-                                {meta.sign > 0 ? '+' : '−'}{mv.currency === 'PEN' ? 'S/' : '$'} {fmt(mv.amount)}
+                                {meta.sign > 0 ? '+' : '−'}{mv.currency === 'COP' ? '$' : '$'} {fmt(mv.amount)}
                               </span>
                             </td>
                             <td style={{ padding: '7px 10px', textAlign: 'right' }}>
@@ -415,7 +415,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                           <SepBar />
                           <div style={{ fontSize: 11, color: C.muted }}>Saldo actual</div>
                           <div style={{ fontSize: 22, fontWeight: 800, color: bal >= 0 ? C.green : C.red, marginTop: 2 }}>
-                            {acc.currency === 'PEN' ? 'S/' : '$'} {fmt(bal)}
+                            {acc.currency === 'COP' ? '$' : '$'} {fmt(bal)}
                           </div>
                           <div style={{ fontSize: 10, color: C.dim, marginTop: 6 }}>
                             Creada: {new Date(acc.created_at).toLocaleDateString('es-PE')}
@@ -433,9 +433,9 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
                 {/* Tarjetas flujo */}
                 <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
-                  <FlowCard label="Total ingresos" value={`S/ ${fmt(totalIn)}`} color={C.green} icon="↑" sub={`${movements.filter(m => (MOVE_META[m.movement_type]?.sign ?? 1) > 0).length} movimientos`} />
-                  <FlowCard label="Total egresos"  value={`S/ ${fmt(totalOut)}`} color={C.red}   icon="↓" sub={`${movements.filter(m => (MOVE_META[m.movement_type]?.sign ?? 1) < 0).length} movimientos`} />
-                  <FlowCard label="Flujo neto"     value={`${netFlow >= 0 ? '+' : ''}S/ ${fmt(netFlow)}`} color={netFlow >= 0 ? C.green : C.red} icon="=" sub="Ingresos − Egresos" />
+                  <FlowCard label="Total ingresos" value={`$ ${fmt(totalIn)}`} color={C.green} icon="↑" sub={`${movements.filter(m => (MOVE_META[m.movement_type]?.sign ?? 1) > 0).length} movimientos`} />
+                  <FlowCard label="Total egresos"  value={`$ ${fmt(totalOut)}`} color={C.red}   icon="↓" sub={`${movements.filter(m => (MOVE_META[m.movement_type]?.sign ?? 1) < 0).length} movimientos`} />
+                  <FlowCard label="Flujo neto"     value={`${netFlow >= 0 ? '+' : ''}$ ${fmt(netFlow)}`} color={netFlow >= 0 ? C.green : C.red} icon="=" sub="Ingresos − Egresos" />
                 </div>
 
                 <SepBar wide />
@@ -467,7 +467,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                             </td>
                             <td style={{ padding: '7px 12px', textAlign: 'right', color: C.muted }}>{group.length}</td>
                             <td style={{ padding: '7px 12px', textAlign: 'right', fontWeight: 700, color: meta.sign > 0 ? C.green : C.red }}>
-                              {meta.sign > 0 ? '+' : '−'}S/ {fmt(total)}
+                              {meta.sign > 0 ? '+' : '−'}$ {fmt(total)}
                             </td>
                             <td style={{ padding: '7px 12px', textAlign: 'right' }}>
                               <div style={{ height: 6, background: C.border, borderRadius: 3, width: 80, marginLeft: 'auto' }}>
@@ -495,7 +495,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                     <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                       <thead>
                         <tr style={{ background: '#030810' }}>
-                          {['Banco', 'Número', 'Moneda', 'Cuenta PCGE', 'Saldo actual'].map((h, i) => (
+                          {['Banco', 'Número', 'Moneda', 'Cuenta PUC', 'Saldo actual'].map((h, i) => (
                             <th key={i} style={{ padding: '7px 12px', textAlign: i >= 4 ? 'right' : 'left', fontSize: 10, fontWeight: 700, color: C.muted, textTransform: 'uppercase', borderBottom: `1px solid ${C.border}` }}>{h}</th>
                           ))}
                         </tr>
@@ -510,7 +510,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                               <td style={{ padding: '7px 12px', color: C.dim }}>{acc.currency}</td>
                               <td style={{ padding: '7px 12px', color: C.accent }}>{acc.ledger_account_code}</td>
                               <td style={{ padding: '7px 12px', textAlign: 'right', fontWeight: 800, fontSize: 14, color: bal >= 0 ? C.green : C.red }}>
-                                {acc.currency === 'PEN' ? 'S/' : '$'} {fmt(bal)}
+                                {acc.currency === 'COP' ? '$' : '$'} {fmt(bal)}
                               </td>
                             </tr>
                           );
@@ -518,9 +518,9 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                       </tbody>
                       <tfoot>
                         <tr style={{ background: '#030810', borderTop: `1px solid ${C.border}` }}>
-                          <td colSpan={4} style={{ padding: '8px 12px', fontWeight: 700, color: C.muted, fontSize: 11 }}>TOTAL GENERAL (PEN)</td>
+                          <td colSpan={4} style={{ padding: '8px 12px', fontWeight: 700, color: C.muted, fontSize: 11 }}>TOTAL GENERAL (COP)</td>
                           <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 800, fontSize: 15, color: C.green }}>
-                            S/ {fmt(accounts.filter(a => a.currency === 'PEN').reduce((s, a) => s + Number(a.current_balance), 0))}
+                            $ {fmt(accounts.filter(a => a.currency === 'COP').reduce((s, a) => s + Number(a.current_balance), 0))}
                           </td>
                         </tr>
                       </tfoot>
@@ -546,15 +546,15 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
           </FormRow>
           <FormRow label="Moneda">
             <select value={newAcc.currency} onChange={e => setNewAcc(a => ({ ...a, currency: e.target.value }))} style={inp}>
-              <option value="PEN">🇵🇪 PEN — Soles</option>
+              <option value="COP">🇵🇪 COP — Pesos colombianos</option>
               <option value="USD">🇺🇸 USD — Dólares</option>
             </select>
           </FormRow>
-          <FormRow label="Cuenta contable PCGE">
+          <FormRow label="Cuenta contable PUC">
             <input value={newAcc.ledger_account_code} onChange={e => setNewAcc(a => ({ ...a, ledger_account_code: e.target.value }))} placeholder="101 Caja / 104 Banco / 106 Caja chica" style={inp} />
           </FormRow>
           <div style={{ fontSize: 10, color: C.dim, marginTop: -4, marginBottom: 14, padding: '6px 10px', background: `${C.accent}0a`, border: `1px solid ${C.accent}22`, borderRadius: 6 }}>
-            💡 Cuentas PCGE comunes: <b style={{ color: C.muted }}>101</b> Caja · <b style={{ color: C.muted }}>104</b> Cuentas bancarias · <b style={{ color: C.muted }}>106</b> Caja chica
+            💡 Cuentas PUC comunes: <b style={{ color: C.muted }}>101</b> Caja · <b style={{ color: C.muted }}>104</b> Cuentas bancarias · <b style={{ color: C.muted }}>106</b> Caja chica
           </div>
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
             <button onClick={() => setModalAcc(false)} style={btnSm}>Cancelar</button>
@@ -583,7 +583,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
             </FormRow>
             <FormRow label="Moneda">
               <select value={newMv.currency} onChange={e => setNewMv(m => ({ ...m, currency: e.target.value }))} style={inp}>
-                <option value="PEN">PEN</option>
+                <option value="COP">COP</option>
                 <option value="USD">USD</option>
               </select>
             </FormRow>
@@ -594,8 +594,8 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
           <FormRow label="Referencia (descripción)">
             <input value={newMv.reference} onChange={e => setNewMv(m => ({ ...m, reference: e.target.value }))} placeholder="Ej: Pago factura E001-00123, Depósito cliente..." style={inp} />
           </FormRow>
-          <FormRow label="RUC proveedor / cliente (opcional)">
-            <input value={newMv.partner_ruc} onChange={e => setNewMv(m => ({ ...m, partner_ruc: e.target.value }))} placeholder="20123456789 — se busca en directorio de socios" maxLength={11} style={inp} />
+          <FormRow label="NIT proveedor / cliente (opcional)">
+            <input value={newMv.partner_nit} onChange={e => setNewMv(m => ({ ...m, partner_nit: e.target.value }))} placeholder="20123456789 — se busca en directorio de socios" maxLength={11} style={inp} />
           </FormRow>
           <div style={{ fontSize: 10, color: C.dim, padding: '6px 10px', background: `${C.orange}0a`, border: `1px solid ${C.orange}22`, borderRadius: 6, marginBottom: 14 }}>
             ⚡ El saldo de la cuenta se actualiza automáticamente al registrar.
@@ -691,3 +691,5 @@ const sectionTitle: React.CSSProperties = {
   fontSize: 10, fontWeight: 700, color: C.muted,
   textTransform: 'uppercase', letterSpacing: '0.08em',
 };
+
+

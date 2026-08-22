@@ -1,11 +1,11 @@
-/**
+﻿/**
  * WarehouseCommandCenter — Sistema experto de gestión de almacén
- * Multi-empresa · Multi-rubro · PCGE Perú · NIC 2
+ * Multi-empresa · Multi-rubro · PUC Colombia · NIC 2
  * Clasificación basada en catálogo maestro con cuentas contables
  */
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  CATALOG, RUBROS_DEF, PCGE_INVENTARIO, PCGE_GASTO,
+  CATALOG, RUBROS_DEF, PUC_INVENTARIO, PUC_GASTO,
   getCatalogByRubro, matchCatalogItem, generateNextCode, getCtasForRubro,
   type Rubro, type CatalogItem,
 } from '../../config/itemCatalog';
@@ -84,7 +84,7 @@ interface PendingPurchase {
   unit_cost: number;
   total: number;
   supplier_name: string;
-  supplier_ruc?: string;
+  supplier_nit?: string;
   doc_date: string;
   doc_series: string;
   doc_number: string;
@@ -113,7 +113,7 @@ interface ToolAssignment {
   tool_code: string;
   tool_name: string;
   worker_name: string;
-  worker_doc: string;       // DNI / código trabajador
+  worker_doc: string;       // CEDULA / código trabajador
   project: string;
   area: Area;
   assigned_date: string;
@@ -539,7 +539,7 @@ function ItemModal({
           </p>
           <div style={row3}>
             <div>
-              <label style={labelStyle}>Costo Unitario (S/)</label>
+              <label style={labelStyle}>Costo Unitario ($)</label>
               <input style={inputStyle} type="number" step="0.01" value={form.default_cost}
                 onChange={e => set('default_cost', e.target.value)} />
             </div>
@@ -642,7 +642,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
   });
   // Estados para Devolución de Herramientas (deben ser top-level — Rules of Hooks)
   const [selectedWorkerKey, setSelectedWorkerKey] = useState<string | null>(null);
-  // Catálogo PCGE / Rubro
+  // Catálogo PUC / Rubro
   const tenantStore = useTenantStore();
   const [activeRubro, setActiveRubro] = useState<Rubro>(tenantStore.currentCompany.rubro ?? 'GE');
   const [catalogFilter, setCatalogFilter] = useState({ cta: '', nat: '', tk: '', search: '' });
@@ -652,14 +652,14 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
   const [dispatchRef, setDispatchRef] = useState({ reference: '', destination: '', notes: '' });
   const tableRef = useRef<HTMLDivElement>(null);
 
-  // ── Estados para vista Salidas/Bajas (hoisted — Rules of Hooks) ──────────
+  // ── Estados para vista Salida$Bajas (hoisted — Rules of Hooks) ──────────
   const [exitForm, setExitForm] = useState({
     product_id: '', qty: '1', exit_reason: 'CONSUMO', notes: '', doc_ref: '',
   });
   const [exitLoading, setExitLoading] = useState(false);
   const [exitMsg, setExitMsg]     = useState('');
 
-  // ── Estados para reporte Por Cuenta PCGE ─────────────────────────────────
+  // ── Estados para reporte Por Cuenta PUC ─────────────────────────────────
   const [acctData, setAcctData]       = useState<any>(null);
   const [acctLoading, setAcctLoading] = useState(false);
   const [acctExpanded, setAcctExpanded] = useState<Set<string>>(new Set());
@@ -724,7 +724,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             unit_cost:     parseFloat(p.unit_cost) || 0,
             total:         parseFloat(p.total) || 0,
             supplier_name: p.supplier_name || '',
-            supplier_ruc:  p.supplier_ruc || '',
+            supplier_nit:  p.supplier_nit || '',
             doc_date:      p.doc_date || '',
             doc_series:    p.doc_series || '',
             doc_number:    p.doc_number || '',
@@ -764,7 +764,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     const onFocus   = () => loadData();
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onFocus);
-    // Polling cada 60 segundos para reflejar cambios de otros usuarios/módulos
+    // Polling cada 60 segundos para reflejar cambios de otros usuario$módulos
     const poll = setInterval(loadData, 60_000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);
@@ -900,7 +900,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       // Persist to backend (skip local-only IDs)
       if (token && !form.id.startsWith('local-')) {
         try {
-          await fetch(`${apiBase}/inventory/products/${form.id}`, {
+          await fetch(`${apiBase}/inventory/product$${form.id}`, {
             method: 'PUT',
             headers: { Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId, 'Content-Type': 'application/json' },
             body: JSON.stringify({
@@ -973,8 +973,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       for (const p of toValidate) {
         // Preferir datos que ya vienen del backend (catalog_code del catálogo Python)
         const catalogMatch = matchCatalogItem(p.product_name, p.account_code, activeRubro);
-        // cta: primeros 3 dígitos de la subcuenta PCGE — solo para construir el token de almacén
-        // account_code completo (ej: "2522") se pasa por separado al backend
+        // cta: primeros 3 dígitos de la subcuenta PUC — solo para construir el token de almacén
+        // account_code completo (ej: "1435") se pasa por separado al backend
         const cta          = catalogMatch?.cta  || (p.account_code ? p.account_code.slice(0, 3) : '252');
         const nat          = p.catalog_nat  || catalogMatch?.nat  || 'SU';
         const rub          = p.catalog_rub  || activeRubro || 'GE';
@@ -994,7 +994,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
           unit_cost:     p.unit_cost,
           item_class:    p.item_class    || 'MERCADERIA',
           area:          p.area          || 'ALMACEN',
-          account_code:  p.account_code  || cta,  // subcuenta PCGE completa (ej: "2522", no "252")
+          account_code:  p.account_code  || cta,  // subcuenta PUC completa (ej: "1435", no "252")
           cost_center:   p.cost_center   || 'LOG-ALM',
           catalog_code:  catalogCode,              // código almacén (ej: "252-HE-PA-0001-P")
           catalog_nat:   nat,
@@ -1109,7 +1109,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       if (!res.ok) { setExitMsg(`Error: ${await res.text()}`); return; }
       const data = await res.json();
       const reason = EXIT_REASONS.find(r => r.code === exitForm.exit_reason);
-      setExitMsg(`${reason?.icon} ${data.qty} und | S/. ${data.total_cost} | Saldo: ${data.new_balance_qty} und`);
+      setExitMsg(`${reason?.icon} ${data.qty} und | $. ${data.total_cost} | Saldo: ${data.new_balance_qty} und`);
       setExitForm(f => ({ ...f, product_id: '', qty: '1', notes: '', doc_ref: '' }));
       await loadData();
     } catch { setExitMsg('Error de conexión'); } finally { setExitLoading(false); }
@@ -1188,7 +1188,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
               {stats.total} artículos
             </span>
             <span style={{ background: '#1a3a20', color: '#3fb950', borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700 }}>
-              S/ {fmt(stats.totalValue)}
+              $ {fmt(stats.totalValue)}
             </span>
             {stats.alerts > 0 && (
               <span style={{ background: '#3a1a1a', color: C.accentR, borderRadius: 20, padding: '3px 10px', fontSize: 11, fontWeight: 700 }}>
@@ -1269,11 +1269,11 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             { id: 'adjustments', icon: '⚖',  label: 'Ajustes',             desc: 'Diferencias y ajustes' },
             { id: 'tokens',      icon: '🏷',  label: 'Códigos / Tokens',    desc: 'Gestión de códigos' },
             { id: 'reports',     icon: '📈',  label: 'Reportes',            desc: 'Valorización y stock' },
-            { id: 'by_account',  icon: '🔢',  label: 'Por Cuenta PCGE',     desc: 'Rotación y valor por cuenta' },
+            { id: 'by_account',  icon: '🔢',  label: 'Por Cuenta PUC',     desc: 'Rotación y valor por cuenta' },
             { id: 'tool_delivery', icon: '🔧',  label: 'Entrega Herram.',        desc: 'Asignar a trabajador/obra' },
             { id: 'tool_return',   icon: '↩',   label: 'Devolución Herram.',     desc: 'Retorno al almacén' },
             { id: 'dispatch',      icon: '📦',  label: 'Despacho Mercadería',    desc: 'Salidas para venta/prod.' },
-            { id: 'catalog',       icon: '📗',  label: 'Catálogo PCGE',          desc: 'Artículos por rubro/cuenta' },
+            { id: 'catalog',       icon: '📗',  label: 'Catálogo PUC',          desc: 'Artículos por rubro/cuenta' },
           ].map(item => (
             <button key={item.id} onClick={() => setSubView(item.id)} style={{
               background: subView === item.id ? '#1f3a5f' : 'transparent',
@@ -1384,9 +1384,9 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                       <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: m.movement_type === 'ENTRY' ? C.accentG : C.accentR }}>
                         {m.movement_type === 'ENTRY' ? '+' : '-'}{fmt(m.qty, 0)}
                       </td>
-                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(m.unit_cost)}</td>
+                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(m.unit_cost)}</td>
                       <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>{fmt(m.balance_qty, 0)}</td>
-                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(m.balance_avg_cost)}</td>
+                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(m.balance_avg_cost)}</td>
                       <td style={{ ...td, fontFamily: 'monospace', fontSize: 11, color: C.accent }}>{m.movement_reference}</td>
                       <td style={{ ...td, fontSize: 11 }}>{m.source_document}</td>
                       <td style={{ ...td, fontSize: 11, color: C.textMut }}>{m.area}</td>
@@ -1419,7 +1419,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                       </div>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, marginTop: 4 }}>
                         <span style={{ color: C.textMut }}>Valor total:</span>
-                        <span style={{ color: C.accentG, fontFamily: 'monospace', fontWeight: 700 }}>S/ {fmt(wValue)}</span>
+                        <span style={{ color: C.accentG, fontFamily: 'monospace', fontWeight: 700 }}>$ {fmt(wValue)}</span>
                       </div>
                     </div>
                     {/* Mini breakdown por clase */}
@@ -1448,7 +1448,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
               <div style={{ color: C.textDim, fontSize: 13, padding: 20, textAlign: 'center' }}>Sin entradas registradas. Valide compras desde el panel inferior o cree movimientos manualmente.</div>
             )}
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-              <thead><tr>{['Fecha', 'Artículo', 'Clase', 'Área', 'Cant', 'Costo U.', 'Total S/', 'Documento', 'Referencia', 'Acciones'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Fecha', 'Artículo', 'Clase', 'Área', 'Cant', 'Costo U.', 'Total $', 'Documento', 'Referencia', 'Acciones'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
               <tbody>
                 {movements.filter(m => m.movement_type === 'ENTRY').map((m, idx) => {
                   const it = items.find(i => i.id === m.product_id);
@@ -1459,8 +1459,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                       <td style={td}>{it && <ClassBadge cls={it.item_class} />}</td>
                       <td style={{ ...td, fontSize: 11, color: C.textMut }}>{m.area}</td>
                       <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentG }}>+{fmt(m.qty, 0)}</td>
-                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(m.unit_cost)}</td>
-                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentG }}>S/ {fmt(m.qty * m.unit_cost)}</td>
+                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(m.unit_cost)}</td>
+                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentG }}>$ {fmt(m.qty * m.unit_cost)}</td>
                       <td style={{ ...td, fontFamily: 'monospace', fontSize: 11 }}>{m.source_document}</td>
                       <td style={{ ...td, fontFamily: 'monospace', fontSize: 11, color: C.accent }}>{m.movement_reference}</td>
                       <td style={td}>
@@ -1475,7 +1475,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                 <tr style={{ background: C.bg }}>
                   <td colSpan={7} style={{ ...td, borderTop: `2px solid ${C.border}`, fontWeight: 700, color: C.textMut }}>Total entradas</td>
                   <td style={{ ...td, borderTop: `2px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>
-                    S/ {fmt(movements.filter(m => m.movement_type === 'ENTRY').reduce((s, m) => s + m.qty * m.unit_cost, 0))}
+                    $ {fmt(movements.filter(m => m.movement_type === 'ENTRY').reduce((s, m) => s + m.qty * m.unit_cost, 0))}
                   </td>
                   <td colSpan={2} style={{ ...td, borderTop: `2px solid ${C.border}` }} />
                 </tr>
@@ -1501,7 +1501,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                       <option value="">— Seleccionar artículo —</option>
                       {items.filter(i => i.balance_qty > 0 && i.is_active).map(i => (
                         <option key={i.id} value={i.id}>
-                          {i.token_code} · {i.name} (Disp: {fmt(i.balance_qty, 0)} {i.unit_of_measure} | Costo avg: S/ {fmt(i.balance_avg_cost)})
+                          {i.token_code} · {i.name} (Disp: {fmt(i.balance_qty, 0)} {i.unit_of_measure} | Costo avg: $ {fmt(i.balance_avg_cost)})
                         </option>
                       ))}
                     </select>
@@ -1537,8 +1537,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                 {selectedProduct && exitQty > 0 && (
                   <div style={{ background: C.bg, border: `1px solid ${C.border}`, borderRadius: 6, padding: 10, marginBottom: 12, fontFamily: 'monospace', fontSize: 11 }}>
                     <div style={{ color: C.textMut, marginBottom: 4, fontFamily: 'sans-serif', fontSize: 10, fontWeight: 700 }}>ASIENTO AUTOMÁTICO QUE SE GENERARÁ:</div>
-                    <div style={{ color: C.accentR }}>  DEBE  {selectedReason?.label}  S/ {fmt(estimatedValue)}</div>
-                    <div style={{ color: C.accentG }}>  HABER Inventario {selectedProduct.token_code}  S/ {fmt(estimatedValue)}</div>
+                    <div style={{ color: C.accentR }}>  DEBE  {selectedReason?.label}  $ {fmt(estimatedValue)}</div>
+                    <div style={{ color: C.accentG }}>  HABER Inventario {selectedProduct.token_code}  $ {fmt(estimatedValue)}</div>
                   </div>
                 )}
                 <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
@@ -1554,7 +1554,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
               )}
               <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                 <thead>
-                  <tr>{['Fecha', 'Código', 'Artículo', 'Clase', 'Área', 'Motivo / Nota', 'Cant', 'Costo U.', 'Valor S/', 'Documento', 'Referencia', 'Acciones'].map(h => <th key={h} style={th}>{h}</th>)}</tr>
+                  <tr>{['Fecha', 'Código', 'Artículo', 'Clase', 'Área', 'Motivo / Nota', 'Cant', 'Costo U.', 'Valor $', 'Documento', 'Referencia', 'Acciones'].map(h => <th key={h} style={th}>{h}</th>)}</tr>
                 </thead>
                 <tbody>
                   {movements.filter(m => m.movement_type === 'EXIT').map((m, idx) => {
@@ -1573,8 +1573,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                           <span style={{ color: C.textMut }}>{(m.notes || '').replace(/\[[A-Z_]+\]/, '').trim()}</span>
                         </td>
                         <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentR }}>-{fmt(m.qty, 0)}</td>
-                        <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(m.unit_cost)}</td>
-                        <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentR }}>S/ {fmt(m.qty * m.unit_cost)}</td>
+                        <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(m.unit_cost)}</td>
+                        <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentR }}>$ {fmt(m.qty * m.unit_cost)}</td>
                         <td style={{ ...td, fontFamily: 'monospace', fontSize: 11 }}>{m.source_document}</td>
                         <td style={{ ...td, fontFamily: 'monospace', fontSize: 11, color: C.accent }}>{m.movement_reference}</td>
                         <td style={td}>
@@ -1589,7 +1589,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   <tr style={{ background: C.bg }}>
                     <td colSpan={8} style={{ ...td, borderTop: `2px solid ${C.border}`, fontWeight: 700, color: C.textMut }}>Total salidas / bajas</td>
                     <td style={{ ...td, borderTop: `2px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentR }}>
-                      S/ {fmt(movements.filter(m => m.movement_type === 'EXIT').reduce((s, m) => s + m.qty * m.unit_cost, 0))}
+                      $ {fmt(movements.filter(m => m.movement_type === 'EXIT').reduce((s, m) => s + m.qty * m.unit_cost, 0))}
                     </td>
                     <td colSpan={3} style={{ ...td, borderTop: `2px solid ${C.border}` }} />
                   </tr>
@@ -1683,7 +1683,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12, marginBottom: 20 }}>
               {[
                 { label: 'Total artículos', value: String(items.length), color: C.accent },
-                { label: 'Valor total S/', value: `S/ ${fmt(items.reduce((s, i) => s + i.balance_value, 0))}`, color: C.accentG },
+                { label: 'Valor total $', value: `$ ${fmt(items.reduce((s, i) => s + i.balance_value, 0))}`, color: C.accentG },
                 { label: 'Total entradas', value: String(movements.filter(m => m.movement_type === 'ENTRY').length), color: C.accentG },
                 { label: 'Total salidas',  value: String(movements.filter(m => m.movement_type === 'EXIT').length), color: C.accentR },
               ].map(m => (
@@ -1696,7 +1696,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             {/* Valorización por clase */}
             <h4 style={{ color: C.textMut, fontSize: 12, marginBottom: 8 }}>Valorización por Clase</h4>
             <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: 20 }}>
-              <thead><tr>{['Clase', 'Artículos', 'Qty Total', 'Valor S/', '% del Total'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
+              <thead><tr>{['Clase', 'Artículos', 'Qty Total', 'Valor $', '% del Total'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead>
               <tbody>
                 {CLASSES.map((cls, idx) => {
                   const cItems = items.filter(i => i.item_class === cls);
@@ -1709,7 +1709,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                       <td style={td}><ClassBadge cls={cls} /></td>
                       <td style={{ ...td, textAlign: 'right' }}>{cItems.length}</td>
                       <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>{fmt(cItems.reduce((s, i) => s + i.balance_qty, 0), 0)}</td>
-                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: CLASS_COLOR[cls] }}>S/ {fmt(val)}</td>
+                      <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: CLASS_COLOR[cls] }}>$ {fmt(val)}</td>
                       <td style={{ ...td, textAlign: 'right' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end' }}>
                           <div style={{ width: 60, height: 6, borderRadius: 3, background: C.border }}>
@@ -1746,14 +1746,14 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
           </div>
         )}
         {/* ─────────────────────────────────────────────────
-            SUB-VISTA: POR CUENTA PCGE — ROTACIÓN Y VALOR
+            SUB-VISTA: POR CUENTA PUC — ROTACIÓN Y VALOR
             ───────────────────────────────────────────────── */}
         {subView === 'by_account' && (() => {
           const ROTATION_COLOR = (pct: number) => pct >= 80 ? '#f85149' : pct >= 40 ? '#d29922' : '#3fb950';
           return (
             <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <h3 style={{ color: C.accent, margin: 0, fontSize: 15 }}>🔢 Inventario por Cuenta PCGE — Rotación y Valor</h3>
+                <h3 style={{ color: C.accent, margin: 0, fontSize: 15 }}>🔢 Inventario por Cuenta PUC — Rotación y Valor</h3>
                 <button style={btn('primary')} onClick={handleRefreshAcct}>🔄 Actualizar</button>
               </div>
 
@@ -1764,8 +1764,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   {/* Totales */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12, marginBottom: 20 }}>
                     {[
-                      { label: 'Valor total inventario', value: `S/ ${fmt(acctData.grand_total_value)}`, color: C.accentG },
-                      { label: 'Cuentas PCGE activas',   value: String(acctData.accounts_count),         color: C.accent },
+                      { label: 'Valor total inventario', value: `$ ${fmt(acctData.grand_total_value)}`, color: C.accentG },
+                      { label: 'Cuentas PUC activas',   value: String(acctData.accounts_count),         color: C.accent },
                       { label: 'Artículos totales',      value: String(acctData.by_account?.reduce((s: number, a: any) => s + a.products_count, 0) || 0), color: C.textMut },
                     ].map(m => (
                       <div key={m.label} style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 8, padding: 14 }}>
@@ -1788,7 +1788,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                         <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
                           <div style={{ textAlign: 'right' }}>
                             <div style={{ fontSize: 10, color: C.textMut }}>Valor</div>
-                            <div style={{ fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>S/ {fmt(acc.total_value)}</div>
+                            <div style={{ fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>$ {fmt(acc.total_value)}</div>
                           </div>
                           <div style={{ textAlign: 'right' }}>
                             <div style={{ fontSize: 10, color: C.textMut }}>Entradas</div>
@@ -1811,7 +1811,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                         <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                           <thead>
                             <tr style={{ background: C.bg }}>
-                              {['Token Code', 'Artículo', 'Clase', 'Stock', 'Costo Avg', 'Valor S/', 'Entradas', 'Salidas', 'Rotación', 'Estado'].map(h => (
+                              {['Token Code', 'Artículo', 'Clase', 'Stock', 'Costo Avg', 'Valor $', 'Entradas', 'Salidas', 'Rotación', 'Estado'].map(h => (
                                 <th key={h} style={{ ...th, fontSize: 10 }}>{h}</th>
                               ))}
                             </tr>
@@ -1823,8 +1823,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                                 <td style={{ ...td, maxWidth: 200, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item.name}</td>
                                 <td style={td}><ClassBadge cls={item.item_class as ItemClass} /></td>
                                 <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>{fmt(item.balance_qty, 0)} {item.unit}</td>
-                                <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(item.avg_cost)}</td>
-                                <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>S/ {fmt(item.balance_value)}</td>
+                                <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(item.avg_cost)}</td>
+                                <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>$ {fmt(item.balance_value)}</td>
                                 <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', color: C.accentG }}>▲ {fmt(item.entries_qty, 0)}</td>
                                 <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', color: C.accentR }}>▼ {fmt(item.exits_qty, 0)}</td>
                                 <td style={{ ...td, textAlign: 'center' }}>
@@ -1846,7 +1846,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                           <tfoot>
                             <tr style={{ background: C.bg }}>
                               <td colSpan={5} style={{ ...td, borderTop: `1px solid ${C.border}`, fontWeight: 700, color: C.textMut, fontSize: 11 }}>Subtotal cuenta {acc.account_code}</td>
-                              <td style={{ ...td, borderTop: `1px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>S/ {fmt(acc.total_value)}</td>
+                              <td style={{ ...td, borderTop: `1px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentG }}>$ {fmt(acc.total_value)}</td>
                               <td style={{ ...td, borderTop: `1px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', color: C.accentG }}>{fmt(acc.total_entries_qty, 0)}</td>
                               <td style={{ ...td, borderTop: `1px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', color: C.accentR }}>{fmt(acc.total_exits_qty, 0)}</td>
                               <td colSpan={2} style={{ ...td, borderTop: `1px solid ${C.border}` }} />
@@ -1893,7 +1893,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   <input style={inputStyle} value={toolForm.worker_name} onChange={e => setToolForm(f => ({ ...f, worker_name: e.target.value }))} placeholder="Ej: Juan Pérez Quispe" />
                 </div>
                 <div>
-                  <label style={labelStyle}>DNI / Código Trabajador</label>
+                  <label style={labelStyle}>CEDULA / Código Trabajador</label>
                   <input style={inputStyle} value={toolForm.worker_doc} onChange={e => setToolForm(f => ({ ...f, worker_doc: e.target.value }))} placeholder="00000000" />
                 </div>
                 <div>
@@ -1959,7 +1959,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
 
                 const now       = new Date();
                 const dateStr   = now.toLocaleDateString('en-CA').replace(/-/g, '');
-                const workerKey = (toolForm.worker_doc || toolForm.worker_name.slice(0, 6)).replace(/\s/g, '').slice(0, 8);
+                const workerKey = (toolForm.worker_doc || toolForm.worker_name.slice(0, 6)).replace(/\$/g, '').slice(0, 8);
                 // 3 partes del código (CTA-NAT-RUB) → único por tipo de herramienta
                 // 252-HE-PA → "252HEPA"  |  252-HE-PI → "252HEPI"
                 const toolShort = (tool.token_code || tool.sku || 'ITEM').split('-').slice(0, 3).join('').slice(0, 10).toUpperCase();
@@ -2027,7 +2027,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             <table style={{ width: '100%', borderCollapse: 'collapse' }}>
               <thead>
                 <tr>
-                  {['Código Tool', 'Token ASG (temporal)', 'Herramienta', 'Trabajador', 'DNI', 'Proyecto / Área', 'Asignado', 'Dev. Prevista', 'Horas uso', 'Estado', 'Condición Salida'].map(h => (
+                  {['Código Tool', 'Token ASG (temporal)', 'Herramienta', 'Trabajador', 'CEDULA', 'Proyecto / Área', 'Asignado', 'Dev. Prevista', 'Horas uso', 'Estado', 'Condición Salida'].map(h => (
                     <th key={h} style={th}>{h}</th>
                   ))}
                 </tr>
@@ -2165,7 +2165,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                         borderLeft: isSelected ? `3px solid ${C.accent}` : '3px solid transparent',
                       }}>
                       <div style={{ fontSize: 13, fontWeight: 600, color: isSelected ? C.accent : C.text }}>👷 {w.name}</div>
-                      <div style={{ fontSize: 11, color: C.textDim }}>DNI: {w.doc}</div>
+                      <div style={{ fontSize: 11, color: C.textDim }}>CEDULA: {w.doc}</div>
                       <div style={{ display: 'flex', gap: 8, marginTop: 4 }}>
                         <span style={{ fontSize: 10, color: active > 0 ? C.accentO : C.accentG, fontWeight: 700 }}>
                           {active} pendiente{active !== 1 ? 's' : ''}
@@ -2190,7 +2190,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 8 }}>
                       <div>
                         <h3 style={{ color: C.accent, margin: 0, fontSize: 15 }}>👷 {workerData.name}</h3>
-                        <div style={{ fontSize: 12, color: C.textMut }}>DNI: {workerData.doc} · {workerData.assignments.length} ítem(s) asignado(s)</div>
+                        <div style={{ fontSize: 12, color: C.textMut }}>CEDULA: {workerData.doc} · {workerData.assignments.length} ítem(s) asignado(s)</div>
                       </div>
                       <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         {returnChecked.size > 0 && (
@@ -2332,7 +2332,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
               <thead>
                 <tr>
                   <th style={th}><input type="checkbox" onChange={e => setDispatchItems(prev => prev.map(d => ({ ...d, checked: e.target.checked })))} /></th>
-                  {['Código', 'Artículo', 'Clase', 'Unid', 'Disp.', 'Cant. Despacho', 'Costo U.', 'Total S/', 'Destino'].map(h => <th key={h} style={th}>{h}</th>)}
+                  {['Código', 'Artículo', 'Clase', 'Unid', 'Disp.', 'Cant. Despacho', 'Costo U.', 'Total $', 'Destino'].map(h => <th key={h} style={th}>{h}</th>)}
                 </tr>
               </thead>
               <tbody>
@@ -2350,8 +2350,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                         value={d.qty_to_dispatch || ''}
                         onChange={e => setDispatchItems(prev => prev.map(x => x.id === d.id ? { ...x, qty_to_dispatch: Math.min(parseFloat(e.target.value) || 0, x.qty_available), checked: true } : x))} />
                     </td>
-                    <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(d.unit_cost)}</td>
-                    <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentR }}>S/ {fmt(d.qty_to_dispatch * d.unit_cost)}</td>
+                    <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(d.unit_cost)}</td>
+                    <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentR }}>$ {fmt(d.qty_to_dispatch * d.unit_cost)}</td>
                     <td style={{ ...td, fontSize: 11 }}>
                       <input style={{ ...inputStyle, fontSize: 11, padding: '3px 6px' }}
                         value={d.destination} onChange={e => setDispatchItems(prev => prev.map(x => x.id === d.id ? { ...x, destination: e.target.value } : x))}
@@ -2366,7 +2366,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                     {dispatchItems.filter(d => d.checked && d.qty_to_dispatch > 0).length} artículos seleccionados
                   </td>
                   <td style={{ ...td, borderTop: `2px solid ${C.border}`, textAlign: 'right', fontFamily: 'monospace', fontWeight: 800, color: C.accentR }}>
-                    S/ {fmt(dispatchItems.filter(d => d.checked).reduce((s, d) => s + d.qty_to_dispatch * d.unit_cost, 0))}
+                    $ {fmt(dispatchItems.filter(d => d.checked).reduce((s, d) => s + d.qty_to_dispatch * d.unit_cost, 0))}
                   </td>
                   <td style={{ ...td, borderTop: `2px solid ${C.border}` }} />
                 </tr>
@@ -2416,7 +2416,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
         )}
 
         {/* ═══════════════════════════════════════════════════════
-            SUB-VISTA: CATÁLOGO PCGE / RUBRO
+            SUB-VISTA: CATÁLOGO PUC / RUBRO
             Browser del catálogo maestro con selección de rubro,
             filtro por cuenta, naturaleza y búsqueda.
             Al hacer clic en un artículo se puede crear en el inventario.
@@ -2502,8 +2502,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                     value={catalogFilter.search} onChange={e => setCatalogFilter(f => ({ ...f, search: e.target.value }))} />
                   <select style={{ ...selectStyle, width: 100, height: 30, fontSize: 12 }} value={catalogFilter.cta}
                     onChange={e => setCatalogFilter(f => ({ ...f, cta: e.target.value }))}>
-                    <option value="">Cta. PCGE</option>
-                    {uniqueCtas.map(c => <option key={c} value={c}>{c} — {PCGE_INVENTARIO[c]?.slice(0,20) || c}</option>)}
+                    <option value="">Cta. PUC</option>
+                    {uniqueCtas.map(c => <option key={c} value={c}>{c} — {PUC_INVENTARIO[c]?.slice(0,20) || c}</option>)}
                   </select>
                   <select style={{ ...selectStyle, width: 80, height: 30, fontSize: 12 }} value={catalogFilter.tk}
                     onChange={e => setCatalogFilter(f => ({ ...f, tk: e.target.value }))}>
@@ -2577,7 +2577,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   <span>
                     <span style={{ color: C.accentR, fontWeight: 700 }}>Cta. Gasto (Dr consumo):</span> Cuenta 6XX + Centro de Costo
                   </span>
-                  <span style={{ color: C.textDim }}>NIC 2 · PCGE Perú · Promedio Ponderado</span>
+                  <span style={{ color: C.textDim }}>NIC 2 · PUC Colombia · Promedio Ponderado</span>
                 </div>
               </div>
             </div>
@@ -2610,7 +2610,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   <th style={th}>Unid</th>
                   <th style={th}>Stock</th>
                   <th style={th}>Costo Prom</th>
-                  <th style={th}>Valor S/</th>
+                  <th style={th}>Valor $</th>
                   <th style={th}>Acciones</th>
                 </tr>
               </thead>
@@ -2678,7 +2678,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   </td>
                   <td style={{ ...td, borderTop: `2px solid ${C.border}` }} />
                   <td style={{ ...td, borderTop: `2px solid ${C.border}`, textAlign: 'right', fontWeight: 800, fontSize: 13, color: C.accentG, fontFamily: 'monospace' }}>
-                    S/ {fmt(stats.totalValue)}
+                    $ {fmt(stats.totalValue)}
                   </td>
                   <td style={{ ...td, borderTop: `2px solid ${C.border}` }} />
                 </tr>
@@ -2700,7 +2700,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                 <TokenBadge type={selectedItem.token_type} />
                 <span style={{ fontSize: 11, color: C.textMut }}>
                   Stock: <strong style={{ color: C.accentG }}>{fmt(selectedItem.balance_qty, 0)} {selectedItem.unit_of_measure}</strong>
-                  &nbsp;· Valor: <strong style={{ color: C.accentG }}>S/ {fmt(selectedItem.balance_value)}</strong>
+                  &nbsp;· Valor: <strong style={{ color: C.accentG }}>$ {fmt(selectedItem.balance_value)}</strong>
                 </span>
               </div>
             )}
@@ -2760,7 +2760,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   </div>
                   <div style={{ display: 'flex', gap: 12, fontSize: 10, color: C.textDim, marginTop: 2 }}>
                     <span>Área: <span style={{ color: C.textMut }}>{m.area || '—'}</span></span>
-                    <span>Costo: S/ {fmt(m.unit_cost)}</span>
+                    <span>Costo: $ {fmt(m.unit_cost)}</span>
                     <span>Saldo: {fmt(m.balance_qty, 0)}</span>
                   </div>
                   {m.notes && (
@@ -2787,7 +2787,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                     <div key={cls} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <span style={{ width: 20, height: 10, borderRadius: 2, background: CLASS_COLOR[cls], flexShrink: 0 }} />
                       <span style={{ fontSize: 10, color: C.textMut, flex: 1 }}>{CLASS_LABEL[cls]}</span>
-                      <span style={{ fontSize: 10, fontFamily: 'monospace', color: C.text }}>S/ {fmt(val)}</span>
+                      <span style={{ fontSize: 10, fontFamily: 'monospace', color: C.text }}>$ {fmt(val)}</span>
                       <div style={{ width: 60, height: 4, borderRadius: 2, background: C.border, overflow: 'hidden' }}>
                         <div style={{ height: '100%', width: `${pct}%`, background: CLASS_COLOR[cls] }} />
                       </div>
@@ -2819,7 +2819,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
           {pendingChecked.length > 0 && (
             <>
               <span style={{ fontSize: 11, color: C.textMut }}>
-                {pendingChecked.length} seleccionados · S/ {fmt(pendingTotal)}
+                {pendingChecked.length} seleccionados · $ {fmt(pendingTotal)}
               </span>
               <button style={btn('success')} onClick={e => { e.stopPropagation(); handleValidatePurchases(); }}>
                 ✓ Ingresar al Almacén ({pendingChecked.length})
@@ -2860,16 +2860,16 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                   <th style={th}>Área CC</th>
                   <th style={th}>Cant</th>
                   <th style={th}>Costo U.</th>
-                  <th style={th}>Proveedor RUC</th>
+                  <th style={th}>Proveedor NIT</th>
                   <th style={th}>Fecha</th>
-                  <th style={th}>Total S/</th>
+                  <th style={th}>Total $</th>
                 </tr>
               </thead>
               <tbody>
                 {pendingPurchases.map((p, idx) => {
                   // Auto-match catálogo para mostrar sugerencia
                   const catalogMatch = matchCatalogItem(p.product_name, p.account_code, activeRubro);
-                  // ctaSuggested: primeros 3 dígitos para el token de almacén (no truncar account_code completo)
+                  // ctaSuggested: primeros 3 dígitos para el token de almacén ()
                   const ctaSuggested = catalogMatch?.cta || (p.account_code ? p.account_code.slice(0, 3) : '252');
                   const gastoSuggested = catalogMatch?.gasto || '6569';
                   const isGuia = p.doc_type === '09';
@@ -2902,22 +2902,22 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                     </td>
                     <td style={td}>
                       <div style={{ fontFamily: 'monospace', fontWeight: 700, color: C.accentG, fontSize: 12 }}>{ctaSuggested}</div>
-                      <div style={{ fontSize: 9, color: C.textDim }}>{PCGE_INVENTARIO[ctaSuggested]?.slice(0,22) || ''}</div>
+                      <div style={{ fontSize: 9, color: C.textDim }}>{PUC_INVENTARIO[ctaSuggested]?.slice(0,22) || ''}</div>
                     </td>
                     <td style={td}>
                       <div style={{ fontFamily: 'monospace', fontWeight: 700, color: C.accentR, fontSize: 12 }}>{gastoSuggested}</div>
-                      <div style={{ fontSize: 9, color: C.textDim }}>{PCGE_GASTO[gastoSuggested]?.slice(0,22) || ''}</div>
+                      <div style={{ fontSize: 9, color: C.textDim }}>{PUC_GASTO[gastoSuggested]?.slice(0,22) || ''}</div>
                     </td>
                     <td style={{ ...td, fontSize: 11, color: C.textMut }}>{AREA_PREFIX[p.area]}</td>
                     <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700 }}>{fmt(p.qty, 0)}</td>
-                    <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>S/ {fmt(p.unit_cost)}</td>
+                    <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace' }}>$ {fmt(p.unit_cost)}</td>
                     <td style={{ ...td, fontSize: 11 }}>
                       <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 130 }} title={p.supplier_name}>{p.supplier_name}</div>
-                      {p.supplier_ruc && <div style={{ fontSize: 9, fontFamily: 'monospace', color: C.textDim }}>{p.supplier_ruc}</div>}
+                      {p.supplier_nit && <div style={{ fontSize: 9, fontFamily: 'monospace', color: C.textDim }}>{p.supplier_nit}</div>}
                     </td>
                     <td style={{ ...td, fontSize: 11, color: C.textDim }}>{fmtDate(p.doc_date)}</td>
                     <td style={{ ...td, textAlign: 'right', fontFamily: 'monospace', fontWeight: 700, color: C.accentG }}>
-                      S/ {fmt(p.total)}
+                      $ {fmt(p.total)}
                     </td>
                   </tr>
                   );
@@ -2929,7 +2929,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                     {pendingPurchases.length} compras pendientes · {pendingChecked.length} seleccionadas
                   </td>
                   <td style={{ ...td, borderTop: `2px solid ${C.border}`, textAlign: 'right', fontWeight: 800, color: C.accentY, fontFamily: 'monospace' }}>
-                    S/ {fmt(pendingPurchases.reduce((s, p) => s + p.total, 0))}
+                    $ {fmt(pendingPurchases.reduce((s, p) => s + p.total, 0))}
                   </td>
                 </tr>
               </tfoot>
@@ -2961,3 +2961,6 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     </div>
   );
 }
+
+
+

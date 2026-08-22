@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { LockClosed24Regular } from '@fluentui/react-icons';
 
 export const PeriodCloseAction = () => {
@@ -24,7 +24,7 @@ export const PeriodCloseAction = () => {
       <ul className="text-xs space-y-2 mb-6">
         <li className="flex items-center gap-2">✅ 452 Asientos verificados</li>
         <li className="flex items-center gap-2">✅ Diferencia de cambio calculada</li>
-        <li className="flex items-center gap-2">✅ Libros PLE 5.1 y 5.2 generados</li>
+        <li className="flex items-center gap-2">✅ Reportes Contables DIAN 5.1 y 5.2 generados</li>
       </ul>
 
       <button type="button" className="btn-fluent-primary bg-red-700 border-red-900 w-full" onClick={onClosePeriod}>
@@ -33,3 +33,4 @@ export const PeriodCloseAction = () => {
     </div>
   );
 };
+

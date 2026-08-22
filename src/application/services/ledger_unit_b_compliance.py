@@ -1,6 +1,6 @@
 """
 The Ledger Engine - Unit B: Compliance Agent (Legal/Tributary/Labor)
-Audita documentos contra SUNAT, Código Tributario, MTPE y derecho laboral
+Audita documentos contra DIAN, Código Tributario, Ministerio del Trabajo y derecho laboral
 """
 
 from __future__ import annotations
@@ -24,9 +24,14 @@ class CausalityStatus(str, Enum):
     REQUIRES_REVIEW = "REQUIRES_REVIEW"
 
 
-class DetraccionStatus(str, Enum):
+class RetencionStatus(str, Enum):
     NO_APLICA = "NO_APLICA"
     APLICA_10 = "APLICA_10"
+    APLICA_1 = "APLICA_1"
+    APLICA_2_5 = "APLICA_2_5"
+    APLICA_3_5 = "APLICA_3_5"
+    APLICA_6 = "APLICA_6"
+    APLICA_15 = "APLICA_15"
     APLICA_12 = "APLICA_12"
     APLICA_30 = "APLICA_30"
 
@@ -38,9 +43,9 @@ class LaborValidationStatus(str, Enum):
 
 
 class BankingValidation(BaseModel):
-    """Validación de bancarización según Ley de Lucha contra Evasión"""
-    monto_threshold_pen: Decimal = Decimal("2000")
-    monto_threshold_usd: Decimal = Decimal("500")
+    """Validación de bancarización según Estatuto Tributario art. 831"""
+    monto_threshold_cop: Decimal = Decimal("535060")  # 10 UVT (UVT 2025: $53.506)
+    monto_threshold_usd: Decimal = Decimal("140")  # equivalente aprox. 10 UVT
     monto_actual: Decimal
     requiere_bancarizacion: BankingRequirementStatus
     codigo_operacion: str | None = None
@@ -48,26 +53,26 @@ class BankingValidation(BaseModel):
 
 
 class CausalityValidation(BaseModel):
-    """Validación del Principio de Causalidad (TUO LIR Art. 37)"""
+    """Validación del Principio de Causalidad (art. 107 Estatuto Tributario)"""
     es_necesario_para_mantener_fuente: bool | None = None
     gasto_no_deducible: bool = False
     razon_deducibilidad: str = ""
     status: CausalityStatus
 
 
-class DetraccionValidation(BaseModel):
-    """Validación de Sistema de Detracciones (SPOT)"""
-    status: DetraccionStatus
+class RetencionValidation(BaseModel):
+    """Validación de Regimen colombiano de retenciones"""
+    status: RetencionStatus
     tasa_porcentaje: Decimal = Decimal("0.00")
     codigo_servicio: str | None = None
-    monto_detraccion: Decimal = Decimal("0.00")
+    monto_retencion: Decimal = Decimal("0.00")
 
 
 class ComplianceCheckOutput(BaseModel):
     """Output Unit B: Auditoría legal, tributaria y laboral"""
     bancarizacion: BankingValidation
     causalidad: CausalityValidation
-    detraccion: DetraccionValidation
+    rete_fuente: RetencionValidation
     requiere_descargo: bool = False
     alerta_legal: str = "Ninguna. Cumple normativa."
     bloqueante: bool = False
@@ -80,22 +85,22 @@ class ComplianceAgent:
     Unit B: Agente de Cumplimiento Legal/Tributario/Laboral
     
     Responsabilidades:
-    1. Cruza documento con BD SUNAT y Código Tributario
-    2. Bancarización: Si >$500 o >S/2,000, valida medio de pago
-    3. Causalidad: Evalúa Principio de Causalidad (TUO LIR Art. 37)
-    4. Laboral: Si contrato/liquidación, valida contra D. Leg. 728
+    1. Cruza documento con BD DIAN y Código Tributario
+    2. Bancarización: Si supera 10 UVT (~$535.060 COP), exige medio de pago bancario (art. 831 E.T.)
+    3. Causalidad: Evalúa Principio de Causalidad (art. 107 E.T.)
+    4. Laboral: Si contrato/liquidación, valida contra el Código Sustantivo del Trabajo
     """
 
-    def __init__(self, sunat_verifier=None):
-        self.sunat_verifier = sunat_verifier
+    def __init__(self, dian_verifier=None):
+        self.dian_verifier = dian_verifier
 
     def audit_document(
         self,
         transaction_type: str,
         amount: Decimal,
-        currency: Literal["PEN", "USD"] = "PEN",
+        currency: Literal["COP", "USD"] = "COP",
         payment_method: str | None = None,
-        supplier_ruc: str | None = None,
+        supplier_nit: str | None = None,
         service_code: str | None = None,
         doc_type_code: str | None = None,
     ) -> ComplianceCheckOutput:
@@ -112,7 +117,7 @@ class ComplianceAgent:
             amount=amount,
         )
 
-        detraccion = self._check_detraccion(
+        rete_fuente = self._check_retencion(
             service_code=service_code,
             amount=amount,
             doc_type_code=doc_type_code,
@@ -134,13 +139,13 @@ class ComplianceAgent:
             elif causalidad.status == CausalityStatus.INVALID:
                 razon_bloqueo = "Gasto no deducible. No cumple Principio de Causalidad"
 
-        if detraccion.status != DetraccionStatus.NO_APLICA:
-            sugerencia = f"Registrar detracción {detraccion.tasa_porcentaje*100:.0f}% en cuenta 104 (Detracciones)"
+        if rete_fuente.status != RetencionStatus.NO_APLICA:
+            sugerencia = f"Registrar retención en la fuente {rete_fuente.tasa_porcentaje*100:.0f}% en cuenta 236705 (Retención en la fuente por pagar)"
 
         return ComplianceCheckOutput(
             bancarizacion=bancarizacion,
             causalidad=causalidad,
-            detraccion=detraccion,
+            rete_fuente=rete_fuente,
             requiere_descargo=False,
             alerta_legal=alerta,
             bloqueante=bloqueante,
@@ -155,16 +160,17 @@ class ComplianceAgent:
         payment_method: str | None,
     ) -> BankingValidation:
         """
-        Ley para la Lucha contra la Evasión y para la Formalización de la Economía:
-        - Limite PEN: S/ 2,000
-        - Límite USD: $ 500
-        - Si excede, DEBE usar medio de pago bancario
+        Estatuto Tributario (medios de pago):
+        - Art. 831 E.T.: pagos superiores a 10 UVT deben canalizarse por
+          medios bancarios o electrónicos.
+        - Art. 771-2 E.T.: pagos en efectivo superiores a $10.000.000 no son
+          deducibles salvo consignación en cuenta de depósito.
         """
-        threshold_pen = Decimal("2000")
-        threshold_usd = Decimal("500")
+        threshold_cop = Decimal("535060")  # 10 UVT
+        threshold_usd = Decimal("140")
 
         excede_limite = (
-            (currency == "PEN" and amount > threshold_pen)
+            (currency == "COP" and amount > threshold_cop)
             or (currency == "USD" and amount > threshold_usd)
         )
 
@@ -204,12 +210,12 @@ class ComplianceAgent:
         amount: Decimal,
     ) -> CausalityValidation:
         """
-        Principio de Causalidad (TUO LIR Art. 37):
+        Principio de Causalidad (art. 107 Estatuto Tributario):
         "Son deducibles los gastos que se hayan pagado o incurrido en la obtención o mantenimiento
         de la renta."
         """
 
-        # Gastos NO deducibles según TUO LIR
+        # Gastos NO deducibles según el Estatuto Tributario
         gastos_no_deducibles = {
             "MULTAS_INFRACCIONES",
             "GASTO_PERSONAL",
@@ -222,7 +228,7 @@ class ComplianceAgent:
             return CausalityValidation(
                 es_necesario_para_mantener_fuente=False,
                 gasto_no_deducible=True,
-                razon_deducibilidad=f"Gasto tipo '{transaction_type}' no es deducible según TUO LIR",
+                razon_deducibilidad=f"Gasto tipo '{transaction_type}' no es deducible según el Estatuto Tributario",
                 status=CausalityStatus.INVALID,
             )
 
@@ -252,46 +258,56 @@ class ComplianceAgent:
             status=CausalityStatus.REQUIRES_REVIEW,
         )
 
-    def _check_detraccion(
+    def _check_retencion(
         self,
         service_code: str | None,
         amount: Decimal,
         doc_type_code: str | None,
-    ) -> DetraccionValidation:
+    ) -> RetencionValidation:
         """
-        Sistema de Detracciones (SPOT):
-        Tabla de servicios y tasas de detracción
+        Retención en la fuente Colombia (Estatuto Tributario):
+        honorarios 10% (art.392), servicios 6% (art.393),
+        arrendamientos 3.5% (art.394), transporte carga 1% (art.395),
+        hoteles 3.5% (art.396), compras 2.5% (art.383), intereses 15%.
         """
 
-        # Tabla simplificada de detracciones por tipo de servicio
-        detraccion_table = {
-            "TRANSPORTE_CARGA": ("10", Decimal("0.10")),
-            "TRANSPORTE_PASAJEROS": ("10", Decimal("0.10")),
-            "SERVICIOS_HOTEL": ("12", Decimal("0.12")),
-            "SERVICIOS_COMIDA": ("10", Decimal("0.10")),
-            "REPARACION_INMUEBLE": ("30", Decimal("0.30")),
-            "ALQUILER_INMUEBLE": ("30", Decimal("0.30")),
-            "CONTRATO_INDEPENDIENTE": ("30", Decimal("0.30")),
+        # Tabla simplificada de retenciones por tipo de servicio
+        retencion_table = {
+            "HONORARIOS": ("392", Decimal("0.10")),
+            "SERVICIO_PROFESIONAL": ("392", Decimal("0.10")),
+            "SERVICIOS": ("393", Decimal("0.06")),
+            "ARRENDAMIENTO_INMUEBLE": ("394", Decimal("0.035")),
+            "ALQUILER_INMUEBLE": ("394", Decimal("0.035")),
+            "TRANSPORTE_CARGA": ("395", Decimal("0.01")),
+            "SERVICIOS_HOTEL": ("396", Decimal("0.035")),
+            "COMPRAS": ("383", Decimal("0.025")),
+            "INTERESES": ("401", Decimal("0.15")),
+            "REGALIAS": ("404", Decimal("0.15")),
         }
 
-        if not service_code or service_code.upper() not in detraccion_table:
-            return DetraccionValidation(
-                status=DetraccionStatus.NO_APLICA,
-                razon="Servicio no está en SPOT",
+        if not service_code or service_code.upper() not in retencion_table:
+            return RetencionValidation(
+                status=RetencionStatus.NO_APLICA,
+                codigo_servicio=service_code,
             )
 
-        codigo, tasa = detraccion_table[service_code.upper()]
-        monto_detraccion = (amount * tasa).quantize(Decimal("0.01"))
+        codigo, tasa = retencion_table[service_code.upper()]
+        monto_retencion = (amount * tasa).quantize(Decimal("0.01"))
 
         status_map = {
-            "10": DetraccionStatus.APLICA_10,
-            "12": DetraccionStatus.APLICA_12,
-            "30": DetraccionStatus.APLICA_30,
+            "392": RetencionStatus.APLICA_10,
+            "393": RetencionStatus.APLICA_6,
+            "394": RetencionStatus.APLICA_3_5,
+            "395": RetencionStatus.APLICA_1,
+            "396": RetencionStatus.APLICA_3_5,
+            "383": RetencionStatus.APLICA_2_5,
+            "401": RetencionStatus.APLICA_15,
+            "404": RetencionStatus.APLICA_15,
         }
 
-        return DetraccionValidation(
-            status=status_map.get(codigo, DetraccionStatus.NO_APLICA),
+        return RetencionValidation(
+            status=status_map.get(codigo, RetencionStatus.NO_APLICA),
             tasa_porcentaje=tasa,
             codigo_servicio=service_code,
-            monto_detraccion=monto_detraccion,
+            monto_retencion=monto_retencion,
         )

@@ -64,7 +64,7 @@ type JournalLineDetail = {
   cost_center?: string;
   debit?: string;
   credit?: string;
-  partner_ruc?: string;
+  partner_nit?: string;
   document_type?: string;
   document_series?: string;
   document_number?: string;
@@ -85,7 +85,7 @@ type JournalRow = {
   hash: string;
   previousHash?: string;
   sourceModule: string;
-  partnerRuc?: string;
+  partnerNit?: string;
   documentType?: string;
   documentSeries?: string;
   documentNumber?: string;
@@ -97,9 +97,9 @@ type PanelType = 'VENTA' | 'COMPRA' | 'CHECKLIST' | 'NEGOCIOS' | null;
 type PurchaseForm = {
   serie: string;
   number: string;
-  supplierRuc: string;
+  supplierNit: string;
   subtotal: string;
-  igv: string;
+  iva: string;
   expenseAccount: string;
   costCenter: string;
 };
@@ -166,10 +166,10 @@ const MAX_RENDER_ROWS = 1200;
 const _today = new Date();
 const DEFAULT_PERIOD = { year: _today.getFullYear(), month: _today.getMonth() + 1 };
 
-// Deriva un UUID estable a partir del RUC de la empresa activa
-const rucToTenantId = (ruc: string): string => {
-  if (!ruc) return '00000000-0000-0000-0000-000000000000';
-  const padded = ruc.replace(/\D/g, '').padEnd(20, '0').slice(0, 20);
+// Deriva un UUID estable a partir del NIT de la empresa activa
+const nitToTenantId = (nit: string): string => {
+  if (!nit) return '00000000-0000-0000-0000-000000000000';
+  const padded = nit.replace(/\D/g, '').padEnd(20, '0').slice(0, 20);
   return `${padded.slice(0,8)}-${padded.slice(8,12)}-4${padded.slice(12,15)}-8${padded.slice(15,18)}-${padded.slice(8,20)}`;
 };
 
@@ -328,7 +328,7 @@ type WorkspaceProps = {
 // ── Panel Mis Negocios extraído como componente para cumplir con las Reglas de Hooks ──
 const NegociosPanel = ({ onClose }: { onClose: () => void }) => {
   const { companies, currentCompany, setCompany, addCompany, removeCompany } = useTenantStore.getState();
-  const [nRuc,    setNRuc]    = useState('');
+  const [nNit,    setNNit]    = useState('');
   const [nNombre, setNNombre] = useState('');
   const [nRubro,  setNRubro]  = useState('CO');
   const [nErr,    setNErr]    = useState('');
@@ -347,10 +347,10 @@ const NegociosPanel = ({ onClose }: { onClose: () => void }) => {
   };
 
   const handleAdd = () => {
-    if (!nRuc.trim() || nRuc.trim().length < 11) { setNErr('RUC inválido'); return; }
+    if (!nNit.trim() || nNit.trim().length < 11) { setNErr('NIT inválido'); return; }
     if (!nNombre.trim()) { setNErr('Ingresa la razón social'); return; }
-    addCompany({ id:`tenant-${Date.now()}`, ruc:nRuc.trim(), businessName:nNombre.trim(), rubro: nRubro as any, rubros:[nRubro as any] });
-    setNRuc(''); setNNombre(''); setNRubro('CO'); setNErr('');
+    addCompany({ id:`tenant-${Date.now()}`, nit:nNit.trim(), businessName:nNombre.trim(), rubro: nRubro as any, rubros:[nRubro as any] });
+    setNNit(''); setNNombre(''); setNRubro('CO'); setNErr('');
   };
 
   return (
@@ -382,7 +382,7 @@ const NegociosPanel = ({ onClose }: { onClose: () => void }) => {
                   onClick={() => { setCompany(c.id); onClose(); }}>
                   <div>
                     <div style={{ color: isActive ? '#38bdf8' : '#e8f0fe', fontWeight:700, fontSize:13 }}>{c.businessName}</div>
-                    <div style={{ color:'#4d7a9e', fontSize:11, marginTop:2 }}>RUC {c.ruc} · {c.rubro}</div>
+                    <div style={{ color:'#4d7a9e', fontSize:11, marginTop:2 }}>NIT {c.nit} · {c.rubro}</div>
                   </div>
                   <div style={{ display:'flex', alignItems:'center', gap:8 }}>
                     {isActive && <span style={{ background:'rgba(56,189,248,0.2)', color:'#38bdf8', fontSize:10, fontWeight:800, padding:'2px 10px', borderRadius:20 }}>ACTIVA</span>}
@@ -402,8 +402,8 @@ const NegociosPanel = ({ onClose }: { onClose: () => void }) => {
           <p style={{ margin:'0 0 10px', color:'#38bdf8', fontSize:12, fontWeight:700 }}>+ Agregar empresa</p>
           <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8 }}>
             <div>
-              <label style={{ display:'block', fontSize:10, color:'#6e93b8', marginBottom:3, textTransform:'uppercase', letterSpacing:'0.06em' }}>RUC</label>
-              <input value={nRuc} onChange={e => { setNRuc(e.target.value); setNErr(''); }} placeholder="20XXXXXXXXX" maxLength={11} style={inp2} />
+              <label style={{ display:'block', fontSize:10, color:'#6e93b8', marginBottom:3, textTransform:'uppercase', letterSpacing:'0.06em' }}>NIT</label>
+              <input value={nNit} onChange={e => { setNNit(e.target.value); setNErr(''); }} placeholder="900XXXXXX-X" maxLength={12} style={inp2} />
             </div>
             <div>
               <label style={{ display:'block', fontSize:10, color:'#6e93b8', marginBottom:3, textTransform:'uppercase', letterSpacing:'0.06em' }}>Razón social</label>
@@ -432,7 +432,7 @@ export const EnterpriseWorkspace = ({ userRole = 'ADMIN', userPlan = 'PREMIUM' }
   const [rows, setRows] = useState<JournalRow[]>([]);
   const [selectedRow, setSelectedRow] = useState<JournalRow>(emptyJournalRow);
   const { currentCompany } = useTenantStore();
-  const getTenantId = () => rucToTenantId(currentCompany.ruc);
+  const getTenantId = () => nitToTenantId(currentCompany.nit);
 
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
@@ -583,9 +583,9 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
   const [saleForm, setSaleForm] = useState<SaleFormData>({
     serie: 'F001',
     number: '',
-    customerRuc: '',
+    customerNit: '',
     subtotal: '',
-    igv: '',
+    iva: '',
     revenueAccount: '704101',
     costCenter: 'LIM-COM',
   });
@@ -593,10 +593,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
   const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>({
     serie: 'F001',
     number: '',
-    supplierRuc: '',
+    supplierNit: '',
     subtotal: '',
-    igv: '',
-    expenseAccount: '601101',
+    iva: '',
+    expenseAccount: '14350501',
     costCenter: 'LIM-ADM',
     paymentType: 'CONTADO',
   });
@@ -654,13 +654,13 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
 
     const sumCredit = (arr: JournalRow[]) => arr.reduce((s, r) => s + toNumber(r.credit), 0);
     const sumDebit = (arr: JournalRow[]) => arr.reduce((s, r) => s + toNumber(r.debit), 0);
-    const f = (v: number) => `S/ ${v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const f = (v: number) => `$ ${v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const empty = rows.length === 0;
 
     return [
       ['Ventas', empty ? '—' : f(sumCredit(ventas))],
       ['Compras', empty ? '—' : f(sumDebit(compras))],
-      ['IGV neto', empty ? '—' : f(sumCredit(igvRows) - sumDebit(igvRows))],
+      ['IVA neto', empty ? '—' : f(sumCredit(igvRows) - sumDebit(igvRows))],
       ['Asientos', empty ? '—' : String(rows.length)],
       ['Periodo', `${DEFAULT_PERIOD.year}-${String(DEFAULT_PERIOD.month).padStart(2, '0')}`],
     ];
@@ -865,10 +865,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       if (res.ok) {
         const data = await res.json();
         if (Array.isArray(data) && data.length === 0) {
-          // New tenant — auto-seed PCGE (pass company info to satisfy tenants FK)
-          await fetch(`${API_BASE}/master/chart-accounts/seed-pcge`, {
+          // New tenant — auto-seed PUC (pass company info to satisfy tenants FK)
+          await fetch(`${API_BASE}/master/chart-account$seed-puc`, {
             method: 'POST', headers: h,
-            body: JSON.stringify({ ruc: currentCompany.ruc, legal_name: currentCompany.businessName }),
+            body: JSON.stringify({ nit: currentCompany.nit, legal_name: currentCompany.businessName }),
           });
           const res2 = await fetch(`${API_BASE}/master/chart-accounts`, { headers: h });
           if (res2.ok) {
@@ -945,7 +945,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         costCenter: line.cost_center || '-',
         debit: formatMoney(line.debit ?? '0.00'),
         credit: formatMoney(line.credit ?? '0.00'),
-        partnerRuc: line.partner_ruc,
+        partnerNit: line.partner_nit,
         documentType: line.document_type,
         documentSeries: line.document_series,
         documentNumber: line.document_number,
@@ -1023,7 +1023,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
 
   // Recargar datos limpios cuando cambia la empresa activa
   useEffect(() => {
-    if (!currentCompany?.ruc) return;
+    if (!currentCompany?.nit) return;
     setRows([]);
     setSelectedRow(emptyJournalRow);
     setStatusMessage(`Cargando datos de ${currentCompany.businessName}...`);
@@ -1090,8 +1090,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     try {
       const formSource = salePayload.form;
       const subtotal = toNumber(salePayload.subtotal ?? formSource.subtotal);
-      const igv = toNumber(salePayload.igv ?? formSource.igv);
-      const total = toNumber(salePayload.total ?? subtotal + igv);
+      const iva = toNumber(salePayload.iva ?? formSource.iva);
+      const total = toNumber(salePayload.total ?? subtotal + iva);
       const entryDate = salePayload.issueDate || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
       const postingPeriod = periodFromIsoDate(entryDate);
 
@@ -1100,16 +1100,16 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         year: postingPeriod.year,
         month: postingPeriod.month,
         invoice_id: `${formSource.serie}-${formSource.number}`,
-        customer_ruc: formSource.customerRuc,
+        customer_nit: formSource.customerNit,
         customer_name: salePayload.customerName,
         entry_date: entryDate,
         doc_type: '01',
         serie: formSource.serie,
         number: formSource.number,
         subtotal,
-        igv,
+        iva,
         total,
-        currency: 'PEN',
+        currency: 'COP',
         revenue_account: formSource.revenueAccount || salePayload.accountLines[0]?.accountCode || '704101',
         cost_center: formSource.costCenter || salePayload.accountLines[0]?.costCenter || 'LIM-COM',
         line_items: salePayload.items.map((item) => ({
@@ -1181,9 +1181,9 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     try {
       const formSource = purchasePayload?.form ?? purchaseForm;
       const subtotal = toNumber(purchasePayload?.subtotal ?? formSource.subtotal);
-      const igv = toNumber(purchasePayload?.igv ?? formSource.igv);
-      const total = toNumber(purchasePayload?.total ?? subtotal + igv);
-      // Fecha de registro = HOY en hora Perú (UTC-5), no UTC
+      const iva = toNumber(purchasePayload?.iva ?? formSource.iva);
+      const total = toNumber(purchasePayload?.total ?? subtotal + iva);
+      // Fecha de registro = HOY en hora Colombia (UTC-5), no UTC
       const entryDate = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
       // Fecha de emisión del comprobante = la que leyó la IA o ingresó el usuario
       const issueDate = purchasePayload?.issueDate || entryDate;
@@ -1208,7 +1208,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         year: postingPeriod.year,
         month: postingPeriod.month,
         purchase_id: `${formSource.serie}-${formSource.number}`,
-        supplier_ruc: formSource.supplierRuc,
+        supplier_nit: formSource.supplierNit,
         supplier_name: purchasePayload?.supplierName ?? '',
         issue_date: issueDate,
         entry_date: entryDate,
@@ -1216,10 +1216,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         serie: formSource.serie,
         number: formSource.number,
         subtotal,
-        igv,
+        iva,
         total,
-        currency: 'PEN',
-        expense_account: formSource.expenseAccount || accountLines[0]?.accountCode || '659101',
+        currency: 'COP',
+        expense_account: formSource.expenseAccount || accountLines[0]?.accountCode || '519595',
         cost_center: formSource.costCenter || accountLines[0]?.costCenter || 'LIM-ADM',
         payment_type: paymentType,
 
@@ -1485,8 +1485,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         <Suspense fallback={ModuleFallback}>
           <LibrosContables
             rows={rows}
-            companyName={currentCompany?.businessName || currentCompany?.ruc || 'Empresa'}
-            companyRuc={currentCompany?.ruc}
+            companyName={currentCompany?.businessName || currentCompany?.nit || 'Empresa'}
+            companyNit={currentCompany?.nit}
             period={`${selectedYear}-${String(new Date().getMonth() + 1).padStart(2, '0')}`}
           />
         </Suspense>
@@ -1545,18 +1545,18 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         const debit  = lines.reduce((s, l) => s + toNumber(l.debit), 0);
         const credit = lines.reduce((s, l) => s + toNumber(l.credit), 0);
         const igvLine = lines.find(l => String(l.account ?? '').startsWith('40'));
-        const igv    = igvLine ? toNumber(igvLine.debit) || toNumber(igvLine.credit) : 0;
-        const base   = Math.max(debit, credit) - igv;
+        const iva    = igvLine ? toNumber(igvLine.debit) || toNumber(igvLine.credit) : 0;
+        const base   = Math.max(debit, credit) - iva;
         const doc = first.documentSeries && first.documentNumber
           ? `${first.documentSeries}-${first.documentNumber}` : eid.slice(-8);
         return {
           id:        eid,
           fecha:     first.date,
           proveedor: first.description || 'Proveedor',
-          ruc:       first.partnerRuc  || '—',
+          nit:       first.partnerNit  || '—',
           documento: doc,
           base:      Math.max(0, base),
-          igv:       Math.max(0, igv),
+          iva:       Math.max(0, iva),
           total:     Math.max(debit, credit),
           cuenta:    first.account?.slice(0, 2) || '60',
           estado:    (first.status === 'REVISION' || first.status === 'REVIEW' ? 'ATIPICO' : first.status === 'POSTED' || first.status === 'POSTEADO' ? 'OK' : 'PENDIENTE') as 'OK' | 'ATIPICO' | 'DUPLICADO' | 'PENDIENTE',
@@ -1707,7 +1707,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
                           type="button"
                           className={`grid-row grid-row-group row-status-${badge.cls}`}
                           onClick={() => toggleEntryExpansion(s.entryId)}
-                          title={s.validatorStatus === 'DESCUADRADO' ? `Varianza S/ ${s.variance.toFixed(2)}` : ''}
+                          title={s.validatorStatus === 'DESCUADRADO' ? `Varianza $ ${s.variance.toFixed(2)}` : ''}
                         >
                           <span>{entry.expanded ? '▼' : '▶'} {s.date}</span>
                           <span>{s.period}</span>
@@ -1785,7 +1785,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
                     {selectedRow.documentSeries && selectedRow.documentNumber && (
                       <p><strong>Documento:</strong> {selectedRow.documentSeries}-{selectedRow.documentNumber}</p>
                     )}
-                    {selectedRow.partnerRuc && <p><strong>RUC:</strong> {selectedRow.partnerRuc}</p>}
+                    {selectedRow.partnerNit && <p><strong>NIT:</strong> {selectedRow.partnerNit}</p>}
 
                     <div className="forensic-section">
                       <strong>Integridad criptografica</strong>
@@ -1938,7 +1938,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
           <Badge appearance="filled" color="brand">SPA Enterprise</Badge>
           <TenantSelector />
         </div>
-        <Input contentBefore={<Search24Regular />} placeholder="Buscar RUC, asiento, hash, XML" className="top-search" />
+        <Input contentBefore={<Search24Regular />} placeholder="Buscar NIT, asiento, hash, XML" className="top-search" />
         <div className="top-right-badges">
           <Badge appearance="outline" icon={<LockClosed24Regular />}>Tenant aislado</Badge>
           <Badge appearance="outline" icon={<ShieldCheckmark24Regular />}>Auditoria activa</Badge>
@@ -2123,9 +2123,9 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         {activePanel === 'CHECKLIST' && (
           <div className="sheet-form">
             <Checkbox label="Conciliacion bancaria completada" checked={checklist.conciliacionBancos} onChange={(_, data) => setChecklist((prev) => ({ ...prev, conciliacionBancos: !!data.checked }))} />
-            <Checkbox label="Validacion IGV y detracciones" checked={checklist.validarIgv} onChange={(_, data) => setChecklist((prev) => ({ ...prev, validarIgv: !!data.checked }))} />
+            <Checkbox label="Validacion IVA y rete_fuentees" checked={checklist.validarIgv} onChange={(_, data) => setChecklist((prev) => ({ ...prev, validarIgv: !!data.checked }))} />
             <Checkbox label="Provision CxC 90+ dias" checked={checklist.provisionCxC} onChange={(_, data) => setChecklist((prev) => ({ ...prev, provisionCxC: !!data.checked }))} />
-            <Checkbox label="CDR pendientes revisados" checked={checklist.cdrPendientes} onChange={(_, data) => setChecklist((prev) => ({ ...prev, cdrPendientes: !!data.checked }))} />
+            <Checkbox label="CUD pendientes revisados" checked={checklist.cdrPendientes} onChange={(_, data) => setChecklist((prev) => ({ ...prev, cdrPendientes: !!data.checked }))} />
             <Checkbox label="Pre-cierre anual documentado" checked={checklist.cierreAnual} onChange={(_, data) => setChecklist((prev) => ({ ...prev, cierreAnual: !!data.checked }))} />
             <Field label="Notas del controlador">
               <Textarea resize="vertical" defaultValue="Checklist de cierre listo para auditoria." />
@@ -2156,6 +2156,11 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     </div>
  );
  };
+
+
+
+
+
 
 
 

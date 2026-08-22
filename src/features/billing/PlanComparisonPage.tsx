@@ -1,12 +1,12 @@
-// =============================================================================
-//  src/features/billing/PlanComparisonPage.tsx
+﻿// =============================================================================
+//  src/feature$billing/PlanComparisonPage.tsx
 //  Archivo NUEVO
 //
 //  Pantalla de selección de planes con checkout Culqi
 //  Paleta: Midnight Pro (dark cian — igual que el dashboard)
 //
 //  Instalar Culqi script en index.html:
-//    <script src="https://checkout.culqi.com/js/v4"></script>
+//    <script src="https://checkout.culqi.com/j$v4"></script>
 // =============================================================================
 
 import React, { useState } from 'react';
@@ -61,7 +61,7 @@ const PLANS: PlanConfig[] = [
       { label: 'BI avanzado',             included: true  },
       { label: 'IA limitada',             included: true  },
       { label: 'Herramientas token',      included: false },
-      { label: 'SUNAT avanzado',          included: false },
+      { label: 'DIAN avanzado',          included: false },
     ],
   },
   {
@@ -69,14 +69,14 @@ const PLANS: PlanConfig[] = [
     name: 'Premium',
     monthlyPrice: 349,
     annualPrice: 279,
-    desc: 'IA, SUNAT, herramientas y auditoría',
+    desc: 'IA, DIAN, herramientas y auditoría',
     popular: false,
     btnClass: 'btn-premium',
     features: [
       { label: 'Todo plan Plus',          included: true },
       { label: 'IA avanzada / Copilot',   included: true },
       { label: 'Herramientas por token',  included: true },
-      { label: 'SUNAT avanzado',          included: true },
+      { label: 'DIAN avanzado',          included: true },
       { label: 'Auditoría forense',       included: true },
       { label: 'Integraciones API',       included: true },
       { label: 'Multiempresa avanzada',   included: true },
@@ -86,7 +86,7 @@ const PLANS: PlanConfig[] = [
 ];
 
 interface CheckoutForm {
-  ruc: string;
+  nit: string;
   razonSocial: string;
   email: string;
   cardNumber: string;
@@ -102,7 +102,7 @@ export default function PlanComparisonPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [form, setForm] = useState<CheckoutForm>({
-    ruc: '', razonSocial: '', email: '',
+    nit: '', razonSocial: '', email: '',
     cardNumber: '', expiry: '', cvv: '',
   });
 
@@ -125,8 +125,8 @@ export default function PlanComparisonPage() {
     setError('');
 
     // Validaciones básicas
-    if (!form.ruc || form.ruc.length !== 11) {
-      setError('Ingresa un RUC válido de 11 dígitos'); return;
+    if (!form.nit || form.nit.length !== 11) {
+      setError('Ingresa un NIT válido de 11 dígitos'); return;
     }
     if (!form.razonSocial.trim()) {
       setError('Ingresa la razón social'); return;
@@ -138,14 +138,14 @@ export default function PlanComparisonPage() {
     setLoading(true);
     try {
       // Culqi tokeniza la tarjeta en el frontend
-      // Documentación: https://docs.culqi.com/#/pagos/tokens
+      // Documentación: https://docs.culqi.com/#/pago$tokens
       const culqi = (window as any).Culqi;
       if (!culqi) throw new Error('Culqi no está cargado');
 
       culqi.publicKey = import.meta.env.VITE_CULQI_PUBLIC_KEY || 'pk_test_tu_llave_publica';
       culqi.settings({
         title:   'ApexLogix Core',
-        currency: 'PEN',
+        currency: 'COP',
         description: `Plan ${selectedPlan.name}`,
         amount:  price(selectedPlan) * 100, // en centavos
       });
@@ -243,7 +243,7 @@ export default function PlanComparisonPage() {
                   <div style={styles.planName}>{plan.name}</div>
                   <div style={styles.planDesc}>{plan.desc}</div>
                   <div style={styles.planPrice}>
-                    S/ {price(plan)}
+                    $ {price(plan)}
                     <span style={styles.planPriceSub}>
                       {' '}/ {billing === 'annual' ? 'mes · anual' : 'mes'}
                     </span>
@@ -290,7 +290,7 @@ export default function PlanComparisonPage() {
         <div style={styles.checkoutWrap}>
           <div style={styles.checkoutCard}>
             <h2 style={styles.checkoutTitle}>
-              Plan {selectedPlan.name} — S/ {price(selectedPlan)}/mes
+              Plan {selectedPlan.name} — $ {price(selectedPlan)}/mes
             </h2>
             <p style={styles.checkoutSub}>
               Datos de empresa y tarjeta para activar
@@ -300,13 +300,13 @@ export default function PlanComparisonPage() {
               <div style={styles.errorBox}>{error}</div>
             )}
 
-            <label style={styles.label}>RUC de la empresa</label>
+            <label style={styles.label}>NIT de la empresa</label>
             <input
               style={styles.input}
               placeholder="20123456789"
               maxLength={11}
-              value={form.ruc}
-              onChange={e => handleField('ruc', e.target.value.replace(/\D/g, ''))}
+              value={form.nit}
+              onChange={e => handleField('nit', e.target.value.replace(/\D/g, ''))}
             />
 
             <label style={styles.label}>Razón social</label>
@@ -421,3 +421,4 @@ const styles: Record<string, React.CSSProperties> = {
   backLink:     { fontSize: 11, color: '#475569', cursor: 'pointer', textAlign: 'center', marginTop: 10 },
   secureRow:    { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, fontSize: 10, color: '#334155', marginTop: 8 },
 };
+

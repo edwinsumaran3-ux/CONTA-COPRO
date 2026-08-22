@@ -1,4 +1,4 @@
-/**
+﻿/**
  * AsientosPorRubro — Motor de asientos contables PUC Colombia por sector/rubro
  * Basado en: PUC Decreto 2650/1993 · NIIF para Pymes · ET Colombia · Resoluciones DIAN
  * Rubros: COMERCIAL | SERVICIOS | CONSTRUCCION | FABRICACION | MINERIA | AGROPECUARIO | FINANCIERO
@@ -295,7 +295,7 @@ const ASIENTOS_POR_RUBRO: PlantillaAsiento[] = [
   // ── SALUD ──
   {
     id: 'salud_servicios_eps',
-    titulo: 'Facturación servicios de salud a EPS/Aseguradora',
+    titulo: 'Facturación servicios de salud a EP$Aseguradora',
     descripcion: 'Prestación de servicios médicos — régimen especial IVA excluido',
     rubros: ['SALUD'],
     normativa: 'Art. 476 ET num. 1 (excluido IVA) · Res. 3047/2013 MINSALUD',
@@ -347,3 +347,4 @@ export const PUC_POR_RUBRO: Record<Rubro, { ingreso: string; costo: string; inve
   SALUD:        { ingreso: '4145', costo: '5105', inventario: '1455', label: 'Servicios de salud' },
   EDUCACION:    { ingreso: '4145', costo: '5105', inventario: '—', label: 'Servicios educativos' },
 };
+

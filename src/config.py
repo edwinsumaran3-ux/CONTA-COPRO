@@ -32,25 +32,47 @@ class Settings(BaseSettings):
     expert_accounting_enabled: bool = True
     document_ai_provider: str = "layoutlmv3"
     rag_vector_provider: str = "pgvector"
-    rag_corpus_sources: str = "TUO_LIR,CODIGO_TRIBUTARIO,MANUAL_SUNAT,GUIA_INFRACCIONES,DL_728,DL_1057"
+    rag_corpus_sources: str = "ET_NACIONAL,ESTATUTO_TRIBUTARIO,DECRETO_2650,DECRETO_UNICO_REGLAMENTARIO,CST"
     rag_embedding_dimensions: int = 768
     chroma_persist_directory: str = "./.chroma"
     chroma_collection_name: str = "contapro_legal_docs"
-    sunat_endpoint: str | None = None
-    sunat_ose_endpoint: str | None = None
-    sunat_pse_endpoint: str | None = None
-    sunat_ruc_lookup_url: str | None = None
-    sunat_cpe_lookup_url: str | None = None
-    sunat_lookup_token: str | None = None
-    sunat_realtime_guard_enabled: bool = True
-    sunat_guard_block_on_unavailable: bool = False
-    sunat_realtime_timeout_seconds: float = 3.0
-    sunat_ruc: str | None = None
-    sunat_sol_user: str | None = None
-    sunat_sol_password: str | None = None
-    sunat_xsd_dir: str | None = None
+
+    # --- DIAN (Colombia) ---
+    dian_endpoint: str | None = None
+    dian_habilitacion_endpoint: str | None = None
+    dian_produccion_endpoint: str | None = None
+    dian_nit_lookup_url: str | None = None
+    dian_cufe_validation_url: str | None = None
+    dian_lookup_token: str | None = None
+    dian_realtime_guard_enabled: bool = True
+    dian_guard_block_on_unavailable: bool = False
+    dian_realtime_timeout_seconds: float = 3.0
+    dian_nit: str | None = None
+    # DIAN factura electronica usa Software ID / PIN de habilitacion, no
+    # usuario/clave como DIAN SOL.
+    dian_software_id: str | None = None
+    dian_software_pin: str | None = None
+    dian_technical_key: str | None = None
+    dian_xsd_dir: str | None = None
     p12_cert_path: str | None = None
     p12_cert_password: str | None = None
+
+    # --- Legado Colombia (se mantiene mientras se completa la migracion de
+    # archivos que aun no fueron actualizados: tax.py, tax_compliance_service.py) ---
+    dian_endpoint: str | None = None
+    dian_habilitacion_endpoint: str | None = None
+    dian_produccion_endpoint: str | None = None
+    dian_nit_lookup_url: str | None = None
+    dian_cufe_validation_url: str | None = None
+    dian_lookup_token: str | None = None
+    dian_realtime_guard_enabled: bool = True
+    dian_guard_block_on_unavailable: bool = False
+    dian_realtime_timeout_seconds: float = 3.0
+    dian_nit: str | None = None
+    dian_software_id: str | None = None
+    dian_software_pin: str | None = None
+    dian_xsd_dir: str | None = None
+
     bank_api_base_url: str | None = None
     odoo_api_base_url: str | None = None
     sap_api_base_url: str | None = None
@@ -66,7 +88,7 @@ class Settings(BaseSettings):
     s3_bucket: str | None = None
     secrets_manager_uri: str | None = None
     otel_exporter_otlp_endpoint: str | None = None
-    # SDK deshabilitado cuando no hay colector — evita el flood de StatusCode.UNAVAILABLE
+    # SDK deshabilitado cuando no hay colector - evita el flood de StatusCode.UNAVAILABLE
     otel_sdk_disabled:        str = "true"
     otel_traces_exporter:     str = "none"
     otel_metrics_exporter:    str = "none"

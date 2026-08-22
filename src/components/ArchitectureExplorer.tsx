@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -69,10 +69,10 @@ const ARCH_LAYERS: ArchLayer[] = [
     color: '#8b5cf6',
     bg: 'rgba(139,92,246,0.08)',
     components: [
-      { id: 'workspace',    label: 'EnterpriseWorkspace', file: 'src/features/accounting/EnterpriseWorkspace.tsx', detail: 'Hub principal: 13 módulos lazy, métricas en tiempo real, copiloto IA, nav rail con feature flags por plan.' },
-      { id: 'journal_grid', label: 'JournalGrid',         file: 'src/features/accounting/JournalGrid.tsx',         detail: 'Grid virtualizado para 3000+ filas. Agrupación por entryId, badges OK/DESC/CC, expansión de líneas.' },
-      { id: 'dashboard',    label: 'DashboardEnterprise', file: 'src/components/DashboardEnterprise.tsx',          detail: 'Métricas ejecutivas: ventas, IGV neto, asientos del periodo, alertas SUNAT, gráficos Recharts.' },
-      { id: 'side_panel',   label: 'SaleForm / PurchaseForm', file: 'src/features/accounting/SaleFormEnterprise.tsx', detail: 'Formularios UBL 2.1 con IGV, detracción, mapeo automático de cuentas, validación antes de POST.' },
+      { id: 'workspace',    label: 'EnterpriseWorkspace', file: 'src/feature$accounting/EnterpriseWorkspace.tsx', detail: 'Hub principal: 13 módulos lazy, métricas en tiempo real, copiloto IA, nav rail con feature flags por plan.' },
+      { id: 'journal_grid', label: 'JournalGrid',         file: 'src/feature$accounting/JournalGrid.tsx',         detail: 'Grid virtualizado para 3000+ filas. Agrupación por entryId, badges OK/DESC/CC, expansión de líneas.' },
+      { id: 'dashboard',    label: 'DashboardEnterprise', file: 'src/component$DashboardEnterprise.tsx',          detail: 'Métricas ejecutivas: ventas, IVA neto, asientos del periodo, alertas DIAN, gráficos Recharts.' },
+      { id: 'side_panel',   label: 'SaleForm / PurchaseForm', file: 'src/feature$accounting/SaleFormEnterprise.tsx', detail: 'Formularios UBL 2.1 con IVA, detracción, mapeo automático de cuentas, validación antes de POST.' },
       { id: 'zustand',      label: 'Zustand: useTenantStore', file: 'src/hooks/useTenantStore.ts',                detail: 'Estado global: empresa activa, companies[], cambio de tenant, persistencia en localStorage.' },
     ],
   },
@@ -82,11 +82,11 @@ const ARCH_LAYERS: ArchLayer[] = [
     color: '#3b82f6',
     bg: 'rgba(59,130,246,0.08)',
     components: [
-      { id: 'orchestrator', label: 'LedgerEngineOrchestrator', file: 'src/application/services/ledger_engine_orchestrator.py', detail: 'Coordina Unit A → Unit B → PostingService. Retorna LedgerEngineOutput con ComplianceChecks y ActionFlags.' },
-      { id: 'unit_a',       label: 'Unit A: Classification',   file: 'src/application/services/ledger_unit_a_classification.py', detail: 'Genera líneas contables desde plantilla: tipo FACTURA/RECIBO/etc. → debe/haber usando ChartAccount.' },
-      { id: 'unit_b',       label: 'Unit B: Compliance',       file: 'src/application/services/ledger_unit_b_compliance.py',    detail: 'Valida 12 reglas SUNAT: naturaleza debe/haber, centros de costo 6xxx/9xxx, IGV proporcional, tipo cambio.' },
-      { id: 'posting',      label: 'LedgerPostingService',     file: 'src/application/services/ledger_posting_service.py',      detail: 'Escribe JournalEntry + JournalLines. Calcula hash HMAC-SHA256. Crea OutboxEvent para publicación async.' },
-      { id: 'guard',        label: 'ExpertAccountingGuard',    file: 'src/application/services/expert_accounting_guard.py',     detail: 'Validación pre-posting: balance ∑debe=∑haber, centros de costo requeridos, IGV, tipificación de riesgo.' },
+      { id: 'orchestrator', label: 'LedgerEngineOrchestrator', file: 'src/application/service$ledger_engine_orchestrator.py', detail: 'Coordina Unit A → Unit B → PostingService. Retorna LedgerEngineOutput con ComplianceChecks y ActionFlags.' },
+      { id: 'unit_a',       label: 'Unit A: Classification',   file: 'src/application/service$ledger_unit_a_classification.py', detail: 'Genera líneas contables desde plantilla: tipo FACTURA/RECIBO/etc. → debe/haber usando ChartAccount.' },
+      { id: 'unit_b',       label: 'Unit B: Compliance',       file: 'src/application/service$ledger_unit_b_compliance.py',    detail: 'Valida 12 reglas DIAN: naturaleza debe/haber, centros de costo 6xxx/9xxx, IVA proporcional, tipo cambio.' },
+      { id: 'posting',      label: 'LedgerPostingService',     file: 'src/application/service$ledger_posting_service.py',      detail: 'Escribe JournalEntry + JournalLines. Calcula hash HMAC-SHA256. Crea OutboxEvent para publicación async.' },
+      { id: 'guard',        label: 'ExpertAccountingGuard',    file: 'src/application/service$expert_accounting_guard.py',     detail: 'Validación pre-posting: balance ∑debe=∑haber, centros de costo requeridos, IVA, tipificación de riesgo.' },
     ],
   },
   {
@@ -95,9 +95,9 @@ const ARCH_LAYERS: ArchLayer[] = [
     color: '#06b6d4',
     bg: 'rgba(6,182,212,0.08)',
     components: [
-      { id: 'journal_entry', label: 'JournalEntry (Aggregate Root)', file: 'src/domain/models/accounting.py', detail: 'Invariante: total_debit = total_credit (CheckConstraint DB). Campos hash + previous_hash para cadena. No UPDATE en VALIDADO.' },
-      { id: 'chart_account', label: 'ChartAccount',               file: 'src/domain/models/accounting.py', detail: 'Maestro de cuentas PCGE 2024: code, nature (DEUDORA/ACREEDORA), account_class, accepts_cost_center.' },
-      { id: 'period',        label: 'AccountingPeriod',           file: 'src/domain/models/accounting.py', detail: 'Periodo contable con estado abierto/cerrado. Trigger DB bloquea postings en periodos cerrados.' },
+      { id: 'journal_entry', label: 'JournalEntry (Aggregate Root)', file: 'src/domain/model$accounting.py', detail: 'Invariante: total_debit = total_credit (CheckConstraint DB). Campos hash + previous_hash para cadena. No UPDATE en VALIDADO.' },
+      { id: 'chart_account', label: 'ChartAccount',               file: 'src/domain/model$accounting.py', detail: 'Maestro de cuentas PUC 2024: code, nature (DEUDORA/ACREEDORA), account_class, accepts_cost_center.' },
+      { id: 'period',        label: 'AccountingPeriod',           file: 'src/domain/model$accounting.py', detail: 'Periodo contable con estado abierto/cerrado. Trigger DB bloquea postings en periodos cerrados.' },
       { id: 'exceptions',    label: 'Domain Exceptions',          file: 'src/domain/exceptions.py',        detail: 'ContaProException, ExpertValidationException. Nunca exponen stack trace; mensajes en español para el cliente.' },
     ],
   },
@@ -109,9 +109,9 @@ const ARCH_LAYERS: ArchLayer[] = [
     components: [
       { id: 'hash_chain',    label: 'HashChain',         file: 'src/infrastructure/hash_chain.py',       detail: 'HMAC-SHA256: hash = HMAC(prev_hash ‖ entry_data). Verificación on-demand por IntegrityScanner.' },
       { id: 'uow',           label: 'UnitOfWork',        file: 'src/infrastructure/unit_of_work.py',     detail: 'build_uow_factory() produce UoW con AsyncSession. Rollback automático en excepciones de dominio.' },
-      { id: 'outbox',        label: 'Outbox + Celery',   file: 'src/infrastructure/events/',             detail: 'OutboxEvent → Celery workers → SUNAT, integraciones, analytics. Consistencia eventual entre servicios.' },
-      { id: 'sunat_adapter', label: 'SUNAT Adapter',     file: 'src/infrastructure/adapters/sunat/',     detail: 'OSE/PSE SOAP, firma PFX, XSD UBL 2.1, CDR parsing, SIRE/PLE exportación. Timeout 3s con fallback.' },
-      { id: 'pgvector',      label: 'pgvector RAG',      file: 'src/infrastructure/adapters/ai/',        detail: 'Embeddings de TUO_LIR, CÓDIGO_TRIBUTARIO, MANUAL_SUNAT. Similarity search en preguntas del copiloto.' },
+      { id: 'outbox',        label: 'Outbox + Celery',   file: 'src/infrastructure/event$',             detail: 'OutboxEvent → Celery workers → DIAN, integraciones, analytics. Consistencia eventual entre servicios.' },
+      { id: 'dian_adapter', label: 'DIAN Adapter',     file: 'src/infrastructure/adapter$dian/',     detail: 'OSE/PSE SOAP, firma PFX, XSD UBL 2.1, CUD parsing, RADIAN/DIAN exportación. Timeout 3s con fallback.' },
+      { id: 'pgvector',      label: 'pgvector RAG',      file: 'src/infrastructure/adapter$ai/',        detail: 'Embeddings de TUO_LIR, CÓDIGO_TRIBUTARIO, MANUAL_DIAN. Similarity search en preguntas del copiloto.' },
     ],
   },
   {
@@ -120,10 +120,10 @@ const ARCH_LAYERS: ArchLayer[] = [
     color: '#f59e0b',
     bg: 'rgba(245,158,11,0.08)',
     components: [
-      { id: 'gemini',    label: 'Gemini 2.0 Flash',    file: 'src/application/services/invoice_gemini_extractor.py', detail: 'Parsing de imágenes de facturas → JSON estructurado. Latencia <2 s. Fallback a extracción manual por el contador.' },
-      { id: 'rag',       label: 'Legal RAG Service',   file: 'src/application/services/legal_rag_service.py',       detail: 'pgvector + embeddings de normas tributarias. Responde preguntas con citas de artículos reales.' },
-      { id: 'reasoning', label: 'Reasoning Engine',    file: 'src/ai/reasoning_engine.py',                          detail: 'Pipeline multi-paso: Input → Dimensión (Patrimonial/Resultados/Control) → Reglas → Ajuste redondeo.' },
-      { id: 'anomaly',   label: 'Anomaly Detection',   file: 'src/api/routes/ai.py',                                detail: 'Detecta asientos inusuales: montos atípicos, CC faltante, patrones de riesgo SUNAT.' },
+      { id: 'gemini',    label: 'Gemini 2.0 Flash',    file: 'src/application/service$invoice_gemini_extractor.py', detail: 'Parsing de imágenes de facturas → JSON estructurado. Latencia <2 s. Fallback a extracción manual por el contador.' },
+      { id: 'rag',       label: 'Legal RAG Service',   file: 'src/application/service$legal_rag_service.py',       detail: 'pgvector + embeddings de normas tributarias. Responde preguntas con citas de artículos reales.' },
+      { id: 'reasoning', label: 'Reasoning Engine',    file: 'src/ai/reasoning_engine.py',                          detail: 'Pipeline multi-paso: Input → Dimensión (Patrimonial/Resultado$Control) → Reglas → Ajuste redondeo.' },
+      { id: 'anomaly',   label: 'Anomaly Detection',   file: 'src/api/route$ai.py',                                detail: 'Detecta asientos inusuales: montos atípicos, CC faltante, patrones de riesgo DIAN.' },
     ],
   },
 ];
@@ -140,7 +140,7 @@ const BOUNDED_CONTEXTS: BoundedContext[] = [
       'Cadena inmutable: hash = HMAC(prev_hash ‖ data)',
       'Periodo cerrado: rechaza nuevos postings',
       'Cuentas 6xxx/9xxx: centro de costo obligatorio',
-      'Moneda extranjera: tipo cambio SUNAT del día',
+      'Moneda extranjera: tipo cambio DIAN del día',
       'No UPDATE/DELETE en estado VALIDADO (trigger DB)',
     ],
     events: ['JournalPosted', 'PeriodClosed', 'EntryReverted'],
@@ -165,13 +165,13 @@ const BOUNDED_CONTEXTS: BoundedContext[] = [
     name: 'Planillas BC',
     color: '#8b5cf6',
     emoji: '👥',
-    entities: ['Worker', 'PayrollRun', 'PlanillaLine', 'Benefit', 'AFP/ONP', 'EsSalud'],
+    entities: ['Worker', 'PayrollRun', 'PlanillaLine', 'Benefit', 'FONDO_PENSION/COLPENSIONES', 'EPS'],
     rules: [
-      'Remuneración mínima: S/ 1,025 (2024)',
-      'AFP: 10% + comisión + seguro (variable por fondo)',
-      'EsSalud: 9% sobre remuneración bruta',
-      '5ta categoría: retención mensual por proyección anual',
-      'CTS semestral: mayo y noviembre (15 días hábiles)',
+      'Remuneración mínima: $ 1,025 (2024)',
+      'FONDO_PENSION: 10% + comisión + seguro (variable por fondo)',
+      'EPS: 9% sobre remuneración bruta',
+      'pagos laboralesegoría: retención mensual por proyección anual',
+      'CESANTIAS semestral: mayo y noviembre (15 días hábiles)',
     ],
     events: ['PayrollProcessed', 'BenefitCalculated', 'TaxWithheld'],
   },
@@ -180,23 +180,23 @@ const BOUNDED_CONTEXTS: BoundedContext[] = [
     name: 'Facturación BC',
     color: '#f59e0b',
     emoji: '🧾',
-    entities: ['Invoice', 'CreditNote', 'DebitNote', 'CDR', 'SunatResponse', 'XmlDocument'],
+    entities: ['Invoice', 'CreditNote', 'DebitNote', 'CUD', 'DianResponse', 'XmlDocument'],
     rules: [
-      'UBL 2.1: estructura XML obligatoria para SUNAT',
+      'UBL 2.1: estructura XML obligatoria para DIAN',
       'Firma digital PFX: obligatoria en facturas electrónicas',
-      'CDR verde: único estado aceptado para IGV deducible',
-      'Detracción: >S/ 700 en servicios afectos (variable por sector)',
-      'Percepción: agentes designados por resolución SUNAT',
+      'CUD verde: único estado aceptado para IVA deducible',
+      'Detracción: >$ 700 en servicios afectos (variable por sector)',
+      'Percepción: agentes designados por resolución DIAN',
     ],
     events: ['InvoiceIssued', 'CDRReceived', 'DocumentVoided'],
   },
 ];
 
 const AI_PIPELINE: AIPipelineStep[] = [
-  { id: 'input',  label: 'Input',         color: '#64748b', detail: 'JournalPostRequest / InvoicePostRequest validado con Pydantic. Incluye tipo, montos, cuentas, RUC, periodo, tipo cambio.' },
+  { id: 'input',  label: 'Input',         color: '#64748b', detail: 'JournalPostRequest / InvoicePostRequest validado con Pydantic. Incluye tipo, montos, cuentas, NIT, periodo, tipo cambio.' },
   { id: 'unit_a', label: 'Unit A\nClasificar', color: '#3b82f6', detail: 'Genera líneas contables desde plantilla de tipo de transacción → mapeo debe/haber usando ChartAccount como lookup.' },
-  { id: 'unit_b', label: 'Unit B\nCumplir',    color: '#8b5cf6', detail: 'Aplica reglas SUNAT: centros de costo, IGV proporcional, naturaleza deudora/acreedora, tipo cambio del día.' },
-  { id: 'post',   label: 'Posting\n+ Hash',    color: '#10b981', detail: 'Escribe en PostgreSQL con HMAC-SHA256. Crea OutboxEvent para publicación asíncrona a SUNAT / integraciones.' },
+  { id: 'unit_b', label: 'Unit B\nCumplir',    color: '#8b5cf6', detail: 'Aplica reglas DIAN: centros de costo, IVA proporcional, naturaleza deudora/acreedora, tipo cambio del día.' },
+  { id: 'post',   label: 'Posting\n+ Hash',    color: '#10b981', detail: 'Escribe en PostgreSQL con HMAC-SHA256. Crea OutboxEvent para publicación asíncrona a DIAN / integraciones.' },
   { id: 'audit',  label: 'Audit\nLog',         color: '#f59e0b', detail: 'AuditLog inmutable: qué, quién, cuándo, valores old/new. Alimenta dashboard de salud de auditoría y compliance.' },
 ];
 
@@ -217,7 +217,7 @@ const DECISION_DIMS = [
     id: 'control',
     label: 'Control',
     color: '#f59e0b',
-    items: ['Cadena hash HMAC-SHA256', 'AuditLog inmutable', 'Integridad IntegrityScanner', 'Alertas SUNAT en tiempo real', 'Pre-cierre IA por probabilidad'],
+    items: ['Cadena hash HMAC-SHA256', 'AuditLog inmutable', 'Integridad IntegrityScanner', 'Alertas DIAN en tiempo real', 'Pre-cierre IA por probabilidad'],
   },
 ];
 
@@ -428,12 +428,12 @@ const ROADMAP_PHASES: RoadmapPhase[] = [
     title: 'AI Reasoning Engine v2',
     color: '#8b5cf6',
     milestones: [
-      'Motor de razonamiento multi-paso con árbol 3D (Patrimonial/Resultados/Control)',
+      'Motor de razonamiento multi-paso con árbol 3D (Patrimonial/Resultado$Control)',
       'RAG v2: ventanas de contexto por empresa y ejercicio fiscal',
       'Detección de anomalías con ML (isolation forest, scikit-learn)',
       'Pre-cierre predictivo: probabilidad de error antes de cerrar',
       'Copiloto con memoria de conversación por sesión',
-      'Agente SUNAT autónomo: CDR + SIRE + PLE sin intervención manual',
+      'Agente DIAN autónomo: CUD + RADIAN + DIAN sin intervención manual',
     ],
     tech: ['Gemini 2.0 Flash', 'pgvector v0.7', 'scikit-learn', 'Claude claude-haiku-4-5-20251001'],
   },
@@ -922,3 +922,5 @@ export const ArchitectureExplorer: React.FC = () => {
 };
 
 export default ArchitectureExplorer;
+
+

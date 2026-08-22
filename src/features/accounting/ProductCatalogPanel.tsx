@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Button, Input } from '@fluentui/react-components';
 
 type Product = {
@@ -75,7 +75,7 @@ export const ProductCatalogPanel: React.FC<ProductCatalogPanelProps> = ({ token,
                 <td>{p.sku}</td>
                 <td>{p.name}</td>
                 <td>{p.unit_of_measure}</td>
-                <td className="money">S/ {Number(p.default_cost).toFixed(2)}</td>
+                <td className="money">$ {Number(p.default_cost).toFixed(2)}</td>
                 <td><Button appearance="primary" onClick={() => onSelect(p)}>Agregar</Button></td>
               </tr>
             ))}
@@ -85,3 +85,4 @@ export const ProductCatalogPanel: React.FC<ProductCatalogPanelProps> = ({ token,
     </div>
   );
 };
+

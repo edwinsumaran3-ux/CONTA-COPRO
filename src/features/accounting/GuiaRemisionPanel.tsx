@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
 
 type GuiaLineItem = {
@@ -15,7 +15,7 @@ type GuiaRemisionPanelProps = {
     serie: string;
     number: string;
     issueDate?: string;
-    partnerRuc: string;
+    partnerNit: string;
     lineItems: GuiaLineItem[];
   };
   onClose: () => void;
@@ -35,12 +35,12 @@ type GuiaData = {
   partidaUbigeo: string;
   llegadaDireccion: string;
   llegadaUbigeo: string;
-  transportistaRuc: string;
+  transportistaNit: string;
   transportistaRazonSocial: string;
-  conductorDni: string;
+  conductorCedula: string;
   conductorLicencia: string;
   placaVehiculo: string;
-  destinatarioRuc: string;
+  destinatarioNit: string;
 };
 
 const today = () => new Date().toISOString().slice(0, 10);
@@ -72,12 +72,12 @@ export const GuiaRemisionPanel: React.FC<GuiaRemisionPanelProps> = ({ token, ten
     partidaUbigeo: '150101',
     llegadaDireccion: 'DIRECCION CLIENTE',
     llegadaUbigeo: '150101',
-    transportistaRuc: '',
+    transportistaNit: '',
     transportistaRazonSocial: '',
-    conductorDni: '',
+    conductorCedula: '',
     conductorLicencia: '',
     placaVehiculo: '',
-    destinatarioRuc: source.partnerRuc,
+    destinatarioNit: source.partnerNit,
   });
 
   const guiaId = useMemo(() => `${data.serie}-${data.number}`, [data.serie, data.number]);
@@ -85,8 +85,8 @@ export const GuiaRemisionPanel: React.FC<GuiaRemisionPanelProps> = ({ token, ten
   const update = (key: keyof GuiaData, value: string) => setData((prev) => ({ ...prev, [key]: value }));
 
   const saveGuide = async () => {
-    if (!data.transportistaRuc || !data.transportistaRazonSocial || !data.placaVehiculo) {
-      setMessage('Completa RUC, razon social y placa del transportista para guardar la guia.');
+    if (!data.transportistaNit || !data.transportistaRazonSocial || !data.placaVehiculo) {
+      setMessage('Completa NIT, razon social y placa del transportista para guardar la guia.');
       return;
     }
     setSaving(true);
@@ -100,7 +100,7 @@ export const GuiaRemisionPanel: React.FC<GuiaRemisionPanelProps> = ({ token, ten
       };
 
       if (token && tenantId) {
-        const response = await fetch(`${API_BASE}/ledger/documents/guide/save`, {
+        const response = await fetch(`${API_BASE}/ledger/document$guide/save`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,
@@ -126,7 +126,7 @@ export const GuiaRemisionPanel: React.FC<GuiaRemisionPanelProps> = ({ token, ten
   };
 
   const printGuide = () => {
-    if (!data.transportistaRuc || !data.transportistaRazonSocial || !data.placaVehiculo) {
+    if (!data.transportistaNit || !data.transportistaRazonSocial || !data.placaVehiculo) {
       setMessage('Completa datos del transportista antes de imprimir.');
       return;
     }
@@ -159,11 +159,11 @@ BT
 0 -20 Td
 (Motivo: ${pdfEscape(data.motivoTraslado)}  Modalidad: ${pdfEscape(data.modalidadTransporte)}) Tj
 0 -20 Td
-(Destinatario RUC: ${pdfEscape(data.destinatarioRuc)}) Tj
+(Destinatario NIT: ${pdfEscape(data.destinatarioNit)}) Tj
 0 -20 Td
-(Transportista: ${pdfEscape(data.transportistaRazonSocial)} RUC: ${pdfEscape(data.transportistaRuc)}) Tj
+(Transportista: ${pdfEscape(data.transportistaRazonSocial)} NIT: ${pdfEscape(data.transportistaNit)}) Tj
 0 -20 Td
-(Placa: ${pdfEscape(data.placaVehiculo)}  Licencia: ${pdfEscape(data.conductorLicencia)}  DNI: ${pdfEscape(data.conductorDni)}) Tj
+(Placa: ${pdfEscape(data.placaVehiculo)}  Licencia: ${pdfEscape(data.conductorLicencia)}  CEDULA: ${pdfEscape(data.conductorCedula)}) Tj
 0 -20 Td
 (Punto Partida: ${pdfEscape(data.partidaDireccion)} UBIGEO ${pdfEscape(data.partidaUbigeo)}) Tj
 0 -20 Td
@@ -242,16 +242,16 @@ startxref
 
           <Field label="Peso bruto total (kg)"><Input value={data.pesoBrutoTotal} onChange={(_, d) => update('pesoBrutoTotal', d.value)} disabled={!editable} /></Field>
           <Field label="Numero bultos"><Input value={data.numeroBultos} onChange={(_, d) => update('numeroBultos', d.value)} disabled={!editable} /></Field>
-          <Field label="RUC destinatario"><Input value={data.destinatarioRuc} onChange={(_, d) => update('destinatarioRuc', d.value)} disabled={!editable} /></Field>
+          <Field label="NIT destinatario"><Input value={data.destinatarioNit} onChange={(_, d) => update('destinatarioNit', d.value)} disabled={!editable} /></Field>
 
           <Field label="Partida (direccion)"><Input value={data.partidaDireccion} onChange={(_, d) => update('partidaDireccion', d.value)} disabled={!editable} /></Field>
           <Field label="Partida ubigeo"><Input value={data.partidaUbigeo} onChange={(_, d) => update('partidaUbigeo', d.value)} disabled={!editable} /></Field>
           <Field label="Llegada (direccion)"><Input value={data.llegadaDireccion} onChange={(_, d) => update('llegadaDireccion', d.value)} disabled={!editable} /></Field>
           <Field label="Llegada ubigeo"><Input value={data.llegadaUbigeo} onChange={(_, d) => update('llegadaUbigeo', d.value)} disabled={!editable} /></Field>
 
-          <Field label="RUC transportista"><Input value={data.transportistaRuc} onChange={(_, d) => update('transportistaRuc', d.value)} disabled={!editable} /></Field>
+          <Field label="NIT transportista"><Input value={data.transportistaNit} onChange={(_, d) => update('transportistaNit', d.value)} disabled={!editable} /></Field>
           <Field label="Razon social transportista"><Input value={data.transportistaRazonSocial} onChange={(_, d) => update('transportistaRazonSocial', d.value)} disabled={!editable} /></Field>
-          <Field label="DNI conductor"><Input value={data.conductorDni} onChange={(_, d) => update('conductorDni', d.value)} disabled={!editable} /></Field>
+          <Field label="CEDULA conductor"><Input value={data.conductorCedula} onChange={(_, d) => update('conductorCedula', d.value)} disabled={!editable} /></Field>
           <Field label="Licencia conductor"><Input value={data.conductorLicencia} onChange={(_, d) => update('conductorLicencia', d.value)} disabled={!editable} /></Field>
           <Field label="Placa vehiculo"><Input value={data.placaVehiculo} onChange={(_, d) => update('placaVehiculo', d.value)} disabled={!editable} /></Field>
         </div>
@@ -289,3 +289,4 @@ startxref
     </div>
   );
 };
+

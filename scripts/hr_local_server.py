@@ -120,9 +120,9 @@ def _guess_name(text: str, filename: str) -> tuple[str, str]:
     return _title_name(" ".join(parts[:2])), _title_name(" ".join(parts[2:]))
 
 
-def _extract_worker(text: str, filename: str, reniec_address: str | None = None) -> dict[str, Any]:
+def _extract_worker(text: str, filename: str, registraduria_address: str | None = None) -> dict[str, Any]:
     nombres, apellidos = _guess_name(text, filename)
-    dni = _first_match(r"\b(\d{8})\b", text)
+    cedula = _first_match(r"\b(\d{8})\b", text)
     email = _first_match(r"([A-Z0-9._%+\-]+@[A-Z0-9.\-]+\.[A-Z]{2,})", text)
     phone = _first_match(r"(?:telefono|tel|celular|movil|telf)\s*[:\-]?\s*\(?([0-9\-\s]{7,15})\)?", text)
     if not phone:
@@ -130,7 +130,7 @@ def _extract_worker(text: str, filename: str, reniec_address: str | None = None)
 
     birth_date = _first_match(r"Lugar y Fecha de Nacimiento\s*[^\n\r,]*,\s*([^\n\r]+)", text)
     birth_date = _to_iso_date_es(birth_date)
-    address = _first_match(r"(?:^|\n)\s*([A-Za-z0-9#\-.,\s]{8,80}(?:huila|trujillo|lima|chiclayo|peru))", text)
+    address = _first_match(r"(?:^|\n)\s*([A-Za-z0-9#\-.,\s]{8,80}(?:huila|trujillo|lima|chiclayo|colombia))", text)
     address = _clean_spaces(address)
 
     puesto = _first_match(r"\bPUESTO\b\s*[:\-]?\s*([^\n\r]{3,120})", text)
@@ -164,9 +164,9 @@ def _extract_worker(text: str, filename: str, reniec_address: str | None = None)
     return {
         "nombres": nombres,
         "apellidos": apellidos,
-        "dni": dni,
+        "cedula": cedula,
         "fecha_nacimiento": birth_date,
-        "direccion_domicilio": reniec_address or address,
+        "direccion_domicilio": registraduria_address or address,
         "telefono": re.sub(r"\s+", "", phone),
         "email": email,
         "profesion": cleaned_profesion,
@@ -218,10 +218,10 @@ async def save_worker(request: Request) -> dict[str, Any]:
     body = await request.json()
     worker_id = f"TRB-LOCAL-{len(_workers_db) + 1:03d}"
     body["worker_id"] = worker_id
-    # Actualizar si ya existe por DNI
-    dni = body.get("dni")
+    # Actualizar si ya existe por CEDULA
+    cedula = body.get("cedula")
     for i, w in enumerate(_workers_db):
-        if dni and w.get("dni") == dni:
+        if cedula and w.get("cedula") == cedula:
             _workers_db[i] = body
             return {"worker_id": worker_id, "status": "updated", "worker": body}
     _workers_db.append(body)
@@ -236,17 +236,17 @@ async def upload_legal(file: UploadFile = File(...)) -> dict[str, Any]:
 @app.post("/api/v1/hr/identity/validate")
 async def validate_identity(request: Request) -> dict[str, Any]:
     body = await request.json()
-    return {"status": "ok", "validated": True, "dni": body.get("dni"), "message": "Identidad validada (modo local)."}
+    return {"status": "ok", "validated": True, "cedula": body.get("cedula"), "message": "Identidad validada (modo local)."}
 
 
 @app.post("/api/v1/hr/cv/extract")
 async def extract_cv(
     file: UploadFile = File(...),
-    reniec_address: str | None = Form(default=None),
+    registraduria_address: str | None = Form(default=None),
 ) -> dict[str, Any]:
     raw = await file.read()
     text, warnings = _extract_text(file.filename or "cv", file.content_type, raw)
-    worker = _extract_worker(text, file.filename or "cv", reniec_address=reniec_address)
+    worker = _extract_worker(text, file.filename or "cv", registraduria_address=registraduria_address)
     return {
         "tenant_id": "local",
         "filename": file.filename,

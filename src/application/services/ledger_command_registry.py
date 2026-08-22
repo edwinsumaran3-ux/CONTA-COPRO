@@ -39,28 +39,28 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
         instruccion_ai=(
             "Analiza documento (PDF/XML/Foto). "
             "1. Valida estructura XML si aplica. "
-            "2. Detecta IGV al 18% si es factura. "
-            "3. Extrae RUC proveedor y verifica en SUNAT. "
+            "2. Detecta IVA al 19% si es factura. "
+            "3. Extrae NIT proveedor y verifica en DIAN. "
             "4. Clasifica tipo de gasto (clase 6) y asigna centro de costo. "
-            "5. Genera asiento doble entrada (Gasto | IGV | CxP). "
+            "5. Genera asiento doble entrada (Gasto | IVA | CxP). "
             "6. Aplica Regla de Oro: gasto clase 6 → destino clase 9 automático. "
-            "7. Valida Principio de Causalidad (TUO LIR Art. 37). "
+            "7. Valida Principio de Causalidad (art. 107 Estatuto Tributario). "
             "Output: JSON LedgerEngine con asientos, destinos y compliance check."
         ),
         documentos_base=[
-            "Ley del Impuesto a la Renta (TUO LIR)",
-            "Plan Contable General Empresarial (PCGE)",
+            "Estatuto Tributario (E.T.)",
+            "Plan Unico de Cuentas (PUC)",
             "NIC 2 (Inventarios)",
             "Reglamento Comprobantes de Pago",
         ],
         validaciones_requeridas=[
-            "igv_18_percent_detectado",
-            "proveedor_ruc_verificado_sunat",
+            "iva_19_percent_detectado",
+            "proveedor_nit_verificado_dian",
             "centro_costo_asignado",
             "causalidad_principio_cumple",
             "double_entry_balanceado",
         ],
-        cuenta_por_defecto="60111",
+        cuenta_por_defecto="143505",
     ),
     ModuleCommand.TRAMITE_BANCARIO: CommandDescriptor(
         comando=ModuleCommand.TRAMITE_BANCARIO,
@@ -69,16 +69,16 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
             "Procesa comprobante de pago bancario. "
             "1. Extrae datos del voucher/comprobante (referencia, monto, fecha). "
             "2. Busca factura pendiente (CxP) que coincida con referencia y monto. "
-            "3. Valida bancarización: si monto >2000 PEN o >500 USD, requiere medio de pago. "
+            "3. Valida bancarización: si supera 10 UVT (~$535.060 COP), requiere medio de pago bancario. "
             "4. Verifica código de operación y trazabilidad bancaria. "
-            "5. Genera asiento de pago: Caja bancaria (104) contra CxP (421/422). "
-            "6. Si hay retención o detracción, registra en cuenta correspondiente (1041, 40114). "
+            "5. Genera asiento de pago: Bancos (1110) contra Proveedores nacionales (220505). "
+            "6. Si hay retención, registra en cuenta correspondiente (236705 retefuente, 24084 IVA retenido). "
             "Output: JSON LedgerEngine con líneas de pago conciliadas y alertas de inconsistencia."
         ),
         documentos_base=[
-            "Ley para la Lucha contra la Evasión y Formalización (Bancarización)",
-            "Ley de Títulos Valores y Cheques",
-            "Normas de Bancarización del BCRP",
+            "Estatuto Tributario arts. 831 y 771-2 (medios de pago)",
+            "Ley 454 de 1998 (títulos valores y cheques)",
+            "Circular Reglamentaria Banco de la República",
         ],
         validaciones_requeridas=[
             "bancarizacion_validada",
@@ -87,25 +87,25 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
             "codigo_operacion_verificado",
             "no_reconciliacion_mismatch",
         ],
-        cuenta_por_defecto="104",
+        cuenta_por_defecto="1110",
     ),
     ModuleCommand.DOCUMENTO_LEGAL: CommandDescriptor(
         comando=ModuleCommand.DOCUMENTO_LEGAL,
         label_ui="Documento Legal",
         instruccion_ai=(
-            "Analiza requerimiento de autoridad (SUNAT, MTPE, municipal). "
+            "Analiza requerimiento de autoridad (DIAN, Ministerio del Trabajo, municipal). "
             "1. Identifica tipo de requerimiento (audit, multa, liquidación, etc). "
             "2. Extrae plazo de respuesta y requisitos legales. "
-            "3. Consulta base de conocimiento legal (Código Tributario, D. Leg. 728, LPAG). "
+            "3. Consulta base de conocimiento legal (Estatuto Tributario, CST, CPACA). "
             "4. Redacta carta de respuesta formal con citas de artículos y plazos. "
             "5. Sugiere documentación a adjuntar. "
             "Output: JSON con draft de carta descargo, plazos y recomendaciones."
         ),
         documentos_base=[
-            "Código Tributario (Procedimiento Tributario)",
-            "Ley de Procedimiento Administrativo General (LPAG)",
-            "Decreto Legislativo 728 (Régimen de relaciones de trabajo)",
-            "Guía de Infracciones y Sanciones SUNAT",
+            "Estatuto Tributario (parte procedimental)",
+            "CPACA - Ley 1437 de 2011",
+            "Código Sustantivo del Trabajo (CST)",
+            "Guía de Infracciones y Sanciones DIAN",
         ],
         validaciones_requeridas=[
             "requerimiento_tipo_identificado",
@@ -121,24 +121,24 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
         instruccion_ai=(
             "Registra adelanto de pago sin factura aún. "
             "1. IMPORTANTE: NO registrar en gasto (clase 6). "
-            "2. Registrar en cuenta de Anticipo (122 o 422 según sea recepción o entrega). "
+            "2. Registrar en cuenta de Anticipo (1330 si entregas; 2705 si recibes). "
             "3. Crear control de seguimiento para facturas futuras. "
             "4. Cuando llegue la factura, descontar del anticipo y completar el ciclo. "
             "5. Validar que el monto total de anticipos no supere umbral de provisión. "
-            "Output: JSON con asiento en cuenta 122/422 y nota de trazabilidad."
+            "Output: JSON con asiento en cuenta 1330/2705 y nota de trazabilidad."
         ),
         documentos_base=[
             "NIC 1 (Presentación de Estados Financieros)",
-            "PCGE (Cuentas Corrientes)",
+            "PUC (Cuentas Corrientes)",
             "NIIF 15 (Ingresos de Actividades Ordinarias)",
         ],
         validaciones_requeridas=[
             "no_registrado_como_gasto",
-            "anticipo_en_cuenta_122_o_422",
+            "anticipo_en_cuenta_1330_o_2705",
             "control_factura_futura_creado",
             "double_entry_balanceado",
         ],
-        cuenta_por_defecto="122",
+        cuenta_por_defecto="1330",
     ),
     ModuleCommand.DEVOLUCION: CommandDescriptor(
         comando=ModuleCommand.DEVOLUCION,
@@ -148,13 +148,13 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
             "1. Identifica factura o documento original. "
             "2. Genera Nota de Crédito (NC) o Nota de Débito (ND) según corresponda. "
             "3. Revierte asiento original manteniendo trazabilidad. "
-            "4. Si hay impuestos (IGV), aplica reversión correcta. "
-            "5. Actualiza stock si aplica (cuenta 20). "
+            "4. Si hay impuestos (IVA), aplica reversión correcta. "
+            "5. Actualiza stock si aplica (cuenta 1435). "
             "Output: JSON con asiento de reversión y NC/ND generada."
         ),
         documentos_base=[
             "NIC 18 / NIIF 15 (Ingresos)",
-            "PCGE (Notas de Crédito/Débito)",
+            "PUC (Notas de Crédito/Débito)",
             "Reglamento de Comprobantes de Pago",
         ],
         validaciones_requeridas=[
@@ -169,36 +169,36 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
         comando=ModuleCommand.RETENCION,
         label_ui="Retención",
         instruccion_ai=(
-            "Registra retención de IGV, renta o 4ta categoría. "
-            "1. Identifica tipo de retención (IGV, LIR, 4ta cat). "
-            "2. Si es IGV: calcula sobre venta, aplica cuenta 40114 (IGV retenciones). "
+            "Registra retención de IVA, renta o autorretención. "
+            "1. Identifica tipo de retención (IVA, LIR, honorarios). "
+            "2. Si es IVA: calcula sobre venta, aplica cuenta 24084 (IVA retenciones). "
             "3. Si es LIR: aplica según tabla de tasas, registra en pasivo. "
-            "4. Si es 4ta categoría (honorarios): aplica 8% si supera UIT 2026 (S/5,350). "
-            "5. Genera orden de pago/declaración a SUNAT. "
-            "Output: JSON con asiento de retención y calendario de pago a SUNAT."
+            "4. Si es honorariosegoría (honorarios): aplica 10% cuando el pago sea >= 4 UVT (art. 392 E.T.). "
+            "5. Genera orden de pago/declaración a DIAN. "
+            "Output: JSON con asiento de retención y calendario de pago a DIAN."
         ),
         documentos_base=[
-            "TUO Ley del Impuesto a la Renta",
-            "Ley del IGV e ISC",
-            "PCGE (Retenciones)",
+            "Estatuto Tributario (arts. 392-408)",
+            "Estatuto Tributario (IVA) e Impoconsumo",
+            "PUC (Retenciones)",
         ],
         validaciones_requeridas=[
             "tipo_retencion_identificado",
             "tasa_correcta_aplicada",
             "cuenta_retencion_correcta",
-            "orden_pago_sunat_programada",
+            "orden_pago_dian_programada",
         ],
-        cuenta_por_defecto="40114",
+        cuenta_por_defecto="24084",
     ),
     ModuleCommand.AJUSTE_CIERRE: CommandDescriptor(
         comando=ModuleCommand.AJUSTE_CIERRE,
         label_ui="Ajuste de Cierre",
         instruccion_ai=(
             "Genera asientos de ajuste para cierre de período (mes/año). "
-            "1. Diferencia de cambio (USD): calcula y registra en cuenta 676/776. "
-            "2. Cobranza dudosa (CxC): provisiona en cuenta 684. "
-            "3. Depreciación de activos fijos (cuenta 2). "
-            "4. Provisión de vacaciones, CTS, gratificaciones (clase 4). "
+            "1. Diferencia de cambio (USD): gasto 5210 / ingreso 4210 (Diferencia en cambio). "
+            "2. Cobranza dudosa (CxC): provisiona en cuenta 1399 (Estimación deudas incobrables). "
+            "3. Depreciación de activos fijos (gasto 5160 / acumulada 1592). "
+            "4. Provisión de vacaciones, CESANTIAS, primas de servicios (pasivos clase 26: 2605-2630). "
             "5. Cierre de cuentas de orden (clase 9). "
             "6. Valida que Activo = Pasivo + Patrimonio en balance de comprobación. "
             "Output: JSON con todos los asientos de ajuste y balance verificado."
@@ -207,7 +207,7 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
             "NIC 1 (Presentación)",
             "NIC 16 (Propiedad, Planta y Equipo)",
             "NIC 37 (Provisiones)",
-            "PCGE (Cuentas de Ajuste)",
+            "PUC (Cuentas de Ajuste)",
         ],
         validaciones_requeridas=[
             "diferencia_cambio_calculada",

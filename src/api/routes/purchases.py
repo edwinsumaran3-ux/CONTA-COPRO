@@ -15,11 +15,11 @@ from src.infrastructure.adapters.ai.vision_provider import get_vision_client, is
 router = APIRouter(prefix="/purchases", tags=["Purchases IA"])
 
 CENTRO_COSTO_DEFAULT = "LIM-ADM"
-ROUNDING_EXPENSE_ACCOUNT = "659101"
-ROUNDING_INCOME_ACCOUNT = "759901"
-PRIOR_BALANCE_ACCOUNT = "421201"
-PAYABLE_ACCOUNT = "4212"
-IGV_CREDIT_ACCOUNT = "40111"
+ROUNDING_EXPENSE_ACCOUNT = "519595"
+ROUNDING_INCOME_ACCOUNT = "429595"
+PRIOR_BALANCE_ACCOUNT = "238005"
+PAYABLE_ACCOUNT = "220505"
+IGV_CREDIT_ACCOUNT = "240805"
 AUTO_ROUNDING_TOLERANCE = Decimal("0.10")
 
 COST_CENTER_LIBRARY = {
@@ -61,7 +61,7 @@ COST_CENTER_LIBRARY = {
     },
 }
 
-PCGE_RULE_LIBRARY = [
+PUC_RULE_LIBRARY = [
     # ── SERVICIOS / GASTOS CORRIENTES (no ingresan al almacén) ──────────────
     {
         "account_code": "636101",
@@ -73,9 +73,9 @@ PCGE_RULE_LIBRARY = [
             "cargo fijo", "alumbrado publico", "reconexion", "mantenimiento electrico"
         ],
         "default_cost_center": "LIM-ADM",
-        "tax_treatment": "IGV credito fiscal si cumple causalidad, comprobante valido, RUC valido y anotacion oportuna.",
+        "tax_treatment": "IVA credito fiscal si cumple causalidad, comprobante valido, NIT valido y anotacion oportuna.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -86,7 +86,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "LIM-ADM",
         "tax_treatment": "Gasto deducible sujeto a causalidad, fehaciencia, sustento documental y bancarizacion cuando corresponda.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -95,9 +95,9 @@ PCGE_RULE_LIBRARY = [
         "is_inventory": False,
         "keywords": ["flete", "transporte", "courier", "delivery", "traslado", "carga", "envio"],
         "default_cost_center": "LOG-ALM",
-        "tax_treatment": "Evaluar detraccion si corresponde por servicio de transporte de bienes y validar sustento.",
+        "tax_treatment": "Evaluar rete_fuente si corresponde por servicio de transporte de bienes y validar sustento.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -108,7 +108,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "LIM-ADM",
         "tax_treatment": "Gasto deducible si esta vinculado con bienes o actividades del negocio.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -117,9 +117,9 @@ PCGE_RULE_LIBRARY = [
         "is_inventory": False,
         "keywords": ["alquiler", "arrendamiento", "renta", "local"],
         "default_cost_center": "LIM-ADM",
-        "tax_treatment": "Revisar contrato, comprobante, detraccion si corresponde y fehaciencia del uso del inmueble.",
+        "tax_treatment": "Revisar contrato, comprobante, rete_fuente si corresponde y fehaciencia del uso del inmueble.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -130,7 +130,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "LIM-COM",
         "tax_treatment": "Deducible si acredita necesidad comercial, causalidad, fehaciencia y sustento documental.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     # ── INVENTARIO — BIENES FÍSICOS QUE INGRESAN AL ALMACÉN ─────────────────
@@ -144,9 +144,9 @@ PCGE_RULE_LIBRARY = [
             "stock para venta", "producto comercial", "articulo comercial"
         ],
         "default_cost_center": "LOG-ALM",
-        "tax_treatment": "Bien inventariable para reventa. Afecta kardex. IGV credito fiscal si cumple requisitos.",
+        "tax_treatment": "Bien inventariable para reventa. Afecta kardex. IVA credito fiscal si cumple requisitos.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -161,7 +161,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "LOG-ALM",
         "tax_treatment": "Bien inventariable no manufacturado para reventa. Afecta kardex.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -176,9 +176,9 @@ PCGE_RULE_LIBRARY = [
             "tela", "hilo", "cuero", "plastico resina", "caucho", "vidrio"
         ],
         "default_cost_center": "OPS-PROD",
-        "tax_treatment": "Materia prima para produccion. Afecta kardex. IGV credito fiscal si cumple requisitos.",
+        "tax_treatment": "Materia prima para produccion. Afecta kardex. IVA credito fiscal si cumple requisitos.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -193,7 +193,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "OPS-PROD",
         "tax_treatment": "Materia prima no manufacturada. Afecta kardex.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -215,9 +215,9 @@ PCGE_RULE_LIBRARY = [
             "suministro", "insumo", "consumible"
         ],
         "default_cost_center": "LOG-ALM",
-        "tax_treatment": "Suministro inventariable. Afecta kardex. IGV credito fiscal si cumple requisitos.",
+        "tax_treatment": "Suministro inventariable. Afecta kardex. IVA credito fiscal si cumple requisitos.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -233,7 +233,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "LOG-ALM",
         "tax_treatment": "Repuesto inventariable. Afecta kardex. Evaluar si supera politica de capitalizacion.",
         "deductibility": "DEDUCIBLE",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": False,
     },
     {
@@ -248,13 +248,13 @@ PCGE_RULE_LIBRARY = [
             "refrigeradora", "aire acondicionado", "grupo electrogeno"
         ],
         "default_cost_center": "LIM-ADM",
-        "tax_treatment": "Activo fijo. Capitalizar si supera politica. Depreciar segun vida util. IGV sujeto a revision.",
+        "tax_treatment": "Activo fijo. Capitalizar si supera politica. Depreciar segun vida util. IVA sujeto a revision.",
         "deductibility": "REVISION",
-        "igv_credit": "REVISION",
+        "iva_credit": "REVISION",
         "requires_support": True,
     },
     {
-        # 3337 = SOLO herramientas ELÉCTRICAS/MECÁNICAS de alto valor (taladro, amoladora, etc.)
+        # 3337 = SOLO herramientas ELÉCTRICA$ MECÁNICAS de alto valor (taladro, amoladora, etc.)
         # Herramientas MANUALES de bajo valor (pala, pico, comba) → 2522 (suministros)
         "account_code": "3337",
         "account_name": "Herramientas y utensilios electromecánicos",
@@ -270,7 +270,7 @@ PCGE_RULE_LIBRARY = [
         "default_cost_center": "OPS-PROD",
         "tax_treatment": "Herramienta electromecánica. Evaluar capitalización según política de empresa.",
         "deductibility": "REVISION",
-        "igv_credit": "SI",
+        "iva_credit": "SI",
         "requires_support": True,
     },
 ]
@@ -287,35 +287,35 @@ INVENTARIO_ACCOUNT_CLASS: dict[str, str] = {
     "34": "ACTIVO_FIJO",
 }
 
-# ─── OSINERGMIN: Electricidad ────────────────────────────────────────────────
+# ─── CREG: Electricidad ────────────────────────────────────────────────
 ELECTRIC_REGULATED_RULES = [
     {
-        "keywords": ("APORTE LEY", "LEY 28749", "LEY NRO. 28749", "LEY NRO 28749"),
-        "account_code": "636105",
-        "account_name": "Energia electrica - Aporte Ley 28749",
+        "keywords": ("ALUMBRADO PUBLICO", "CARGO ALUMBRADO", "APORTE ALUMBRADO"),
+        "account_code": "513530",
+        "account_name": "Energia electrica - Aporte Ordenanza municipal de alumbrado",
         "taxable": False,
-        "tax_treatment": "Cargo regulado Ley 28749 no afecto al IGV; subcuenta de electricidad.",
+        "tax_treatment": "Cargo regulado Ordenanza municipal de alumbrado no afecto al IVA; subcuenta de electricidad.",
     },
     {
-        "keywords": ("FOSE", "FISE", "LEY 27510", "FONDO SOCIAL"),
+        "keywords": ("FAZNI", "FONDO DE SOLIDARIDAD ENERGETICA"),
         "account_code": "636106",
-        "account_name": "Energia electrica - FOSE/FISE",
+        "account_name": "Energia electrica - FAZNI",
         "taxable": False,
-        "tax_treatment": "Cargo regulado FOSE/FISE no afecto al IGV.",
+        "tax_treatment": "Cargo regulado FAZNI no afecto al IVA.",
     },
     {
-        "keywords": ("ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO", "MRSE ALUMBRADO"),
+        "keywords": ("ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO", "CARGO CONFIABILIDAD ALUMBRADO"),
         "account_code": "636103",
         "account_name": "Energia electrica - Alumbrado publico",
         "taxable": True,
-        "tax_treatment": "Cargo regulado de alumbrado publico afecto al IGV.",
+        "tax_treatment": "Cargo regulado de alumbrado publico afecto al IVA.",
     },
     {
         "keywords": ("CARGO FIJO", "CARGO FIJO ELECTRICIDAD"),
         "account_code": "636102",
         "account_name": "Energia electrica - Cargo fijo",
         "taxable": True,
-        "tax_treatment": "Cargo fijo regulado del servicio electrico afecto al IGV.",
+        "tax_treatment": "Cargo fijo regulado del servicio electrico afecto al IVA.",
     },
     {
         "keywords": (
@@ -326,7 +326,7 @@ ELECTRIC_REGULATED_RULES = [
         "account_code": "636104",
         "account_name": "Energia electrica - Reposicion y mantenimiento",
         "taxable": True,
-        "tax_treatment": "Cargo regulado de reposicion y mantenimiento afecto al IGV.",
+        "tax_treatment": "Cargo regulado de reposicion y mantenimiento afecto al IVA.",
     },
     {
         "keywords": (
@@ -336,11 +336,11 @@ ELECTRIC_REGULATED_RULES = [
         "account_code": "636101",
         "account_name": "Energia electrica - Consumo activo",
         "taxable": True,
-        "tax_treatment": "Consumo de energia electrica activa afecto al IGV.",
+        "tax_treatment": "Consumo de energia electrica activa afecto al IVA.",
     },
 ]
 
-# ─── SUNASS: Agua potable y saneamiento ──────────────────────────────────────
+# ─── SSPD: Agua potable y saneamiento ──────────────────────────────────────
 WATER_REGULATED_RULES = [
     {
         # "Cargo fijo" en contexto agua = 636201. El service_type=WATER garantiza que
@@ -352,7 +352,7 @@ WATER_REGULATED_RULES = [
         "account_code": "636201",
         "account_name": "Agua potable - Cargo fijo",
         "taxable": True,
-        "tax_treatment": "Cargo fijo regulado del servicio de agua potable afecto al IGV.",
+        "tax_treatment": "Cargo fijo regulado del servicio de agua potable afecto al IVA.",
     },
     {
         "keywords": (
@@ -363,7 +363,7 @@ WATER_REGULATED_RULES = [
         "account_code": "636202",
         "account_name": "Agua potable - Consumo",
         "taxable": True,
-        "tax_treatment": "Consumo de agua potable afecto al IGV.",
+        "tax_treatment": "Consumo de agua potable afecto al IVA.",
     },
     {
         "keywords": (
@@ -373,25 +373,25 @@ WATER_REGULATED_RULES = [
         "account_code": "636203",
         "account_name": "Agua potable - Alcantarillado y saneamiento",
         "taxable": True,
-        "tax_treatment": "Cargo de alcantarillado y saneamiento afecto al IGV.",
+        "tax_treatment": "Cargo de alcantarillado y saneamiento afecto al IVA.",
     },
     {
-        "keywords": ("SUNASS", "APORTE SUNASS", "REGULACION SUNASS"),
+        "keywords": ("SSPD", "APORTE SSPD", "REGULACION SSPD"),
         "account_code": "636204",
-        "account_name": "Agua potable - Aporte SUNASS",
+        "account_name": "Agua potable - Aporte SSPD",
         "taxable": False,
-        "tax_treatment": "Cargo regulado SUNASS no afecto al IGV.",
+        "tax_treatment": "Cargo regulado SSPD no afecto al IVA.",
     },
 ]
 
-# ─── OSINERGMIN: Gas natural ──────────────────────────────────────────────────
+# ─── CREG: Gas natural ──────────────────────────────────────────────────
 GAS_REGULATED_RULES = [
     {
         "keywords": ("CARGO FIJO GAS", "CARGO FIJO DE GAS", "CARGO BASICO GAS"),
         "account_code": "636301",
         "account_name": "Gas natural - Cargo fijo",
         "taxable": True,
-        "tax_treatment": "Cargo fijo regulado del servicio de gas natural afecto al IGV.",
+        "tax_treatment": "Cargo fijo regulado del servicio de gas natural afecto al IVA.",
     },
     {
         "keywords": (
@@ -401,18 +401,18 @@ GAS_REGULATED_RULES = [
         "account_code": "636302",
         "account_name": "Gas natural - Consumo",
         "taxable": True,
-        "tax_treatment": "Consumo de gas natural afecto al IGV.",
+        "tax_treatment": "Consumo de gas natural afecto al IVA.",
     },
     {
         "keywords": ("TRANSPORTE GAS", "CARGO TRANSPORTE", "DISTRIBUCION GAS"),
         "account_code": "636303",
         "account_name": "Gas natural - Transporte y distribucion",
         "taxable": True,
-        "tax_treatment": "Cargo de transporte y distribucion de gas afecto al IGV.",
+        "tax_treatment": "Cargo de transporte y distribucion de gas afecto al IVA.",
     },
 ]
 
-# ─── OSIPTEL: Telecomunicaciones ─────────────────────────────────────────────
+# ─── CRC: Telecomunicaciones ─────────────────────────────────────────────
 TELECOM_REGULATED_RULES = [
     {
         "keywords": (
@@ -422,7 +422,7 @@ TELECOM_REGULATED_RULES = [
         "account_code": "636401",
         "account_name": "Telecomunicaciones - Cargo fijo / renta basica",
         "taxable": True,
-        "tax_treatment": "Cargo fijo de telecomunicaciones afecto al IGV.",
+        "tax_treatment": "Cargo fijo de telecomunicaciones afecto al IVA.",
     },
     {
         "keywords": (
@@ -432,7 +432,7 @@ TELECOM_REGULATED_RULES = [
         "account_code": "636402",
         "account_name": "Telecomunicaciones - Internet",
         "taxable": True,
-        "tax_treatment": "Servicio de internet afecto al IGV.",
+        "tax_treatment": "Servicio de internet afecto al IVA.",
     },
     {
         "keywords": (
@@ -442,7 +442,7 @@ TELECOM_REGULATED_RULES = [
         "account_code": "636403",
         "account_name": "Telecomunicaciones - Telefonia",
         "taxable": True,
-        "tax_treatment": "Servicio de telefonia afecto al IGV.",
+        "tax_treatment": "Servicio de telefonia afecto al IVA.",
     },
     {
         "keywords": (
@@ -452,14 +452,14 @@ TELECOM_REGULATED_RULES = [
         "account_code": "636404",
         "account_name": "Telecomunicaciones - Television por cable",
         "taxable": True,
-        "tax_treatment": "Servicio de television por cable afecto al IGV.",
+        "tax_treatment": "Servicio de television por cable afecto al IVA.",
     },
     {
-        "keywords": ("OSIPTEL", "APORTE OSIPTEL", "FITEL"),
+        "keywords": ("CRC", "APORTE CRC", "FONTEL"),
         "account_code": "636405",
-        "account_name": "Telecomunicaciones - Aporte OSIPTEL/FITEL",
+        "account_name": "Telecomunicaciones - Aporte CRC/FONTEL",
         "taxable": False,
-        "tax_treatment": "Aporte regulado OSIPTEL/FITEL no afecto al IGV.",
+        "tax_treatment": "Aporte regulado CRC/FONTEL no afecto al IVA.",
     },
 ]
 
@@ -468,22 +468,22 @@ LEGAL_TAX_REVIEW_LIBRARY = [
     "Causalidad del gasto: relacion directa o razonable con generacion de renta o mantenimiento de fuente.",
     "Fehaciencia: conservar comprobante, contrato, orden, guia, evidencia de prestacion, conformidad y medio de pago.",
     "Bancarizacion: revisar umbrales y medios de pago exigidos para deduccion tributaria cuando aplique.",
-    "IGV credito fiscal: validar comprobante valido, operacion gravada, adquisicion vinculada, RUC habido/activo y anotacion oportuna.",
-    "Detraccion: revisar servicios sujetos al SPOT segun naturaleza del servicio y porcentaje vigente.",
-    "Retencion/percepcion: evaluar condicion del proveedor, regimen aplicable y comprobante.",
+    "IVA credito fiscal: validar comprobante valido, operacion gravada, adquisicion vinculada, NIT activo y anotacion oportuna.",
+    "Retencion: revisar servicios sujetos a retencion segun naturaleza del servicio y porcentaje vigente.",
+    "Retencion/rete_iva: evaluar condicion del proveedor, regimen aplicable y comprobante.",
     "No deducibles u observados: multas, sanciones, gastos personales, liberalidades o conceptos sin causalidad.",
-    "Servicios publicos: separar consumo actual, cargo fijo, alumbrado publico, mantenimiento, deuda anterior, pagos a cuenta, mora/intereses, redondeos e IGV.",
-    "Redondeo monetario: linea tecnica de conciliacion. No integra base imponible del IGV ni genera credito fiscal; no debe bloquear si esta dentro de tolerancia razonable.",
+    "Servicios publicos: separar consumo actual, cargo fijo, alumbrado publico, mantenimiento, deuda anterior, pagos a cuenta, mora/intereses, redondeos e IVA.",
+    "Redondeo monetario: linea tecnica de conciliacion. No integra base gravable del IVA ni genera credito fiscal; no debe bloquear si esta dentro de tolerancia razonable.",
 ]
 
 
 def _money(value: Any, default: str = "0.00") -> Decimal:
     try:
         raw = str(default if value is None or value == "" else value)
-        raw = raw.replace("S/", "").replace("s/", "").strip()
+        raw = raw.replace("$ ", "").replace("s/", "").strip()
         raw = re.sub(r"\s", "", raw)
         # Detectar formato: si hay tanto punto como coma, el último es el separador decimal.
-        # Formato peruano/europeo "1.590,20" → 1590.20
+        # Formato colombiano/europeo "1.590,20" → 1590.20
         # Formato anglosajón "1,590.20" → 1590.20
         if "," in raw and "." in raw:
             if raw.rfind(",") > raw.rfind("."):
@@ -520,7 +520,7 @@ def _only_digits(value: Any) -> str:
     return re.sub(r"\D", "", str(value or ""))
 
 
-def _is_valid_ruc(value: Any) -> bool:
+def _is_valid_nit(value: Any) -> bool:
     digits = _only_digits(value)
     return len(digits) == 11 and digits[:2] in {"10", "15", "17", "20"}
 
@@ -545,9 +545,9 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
             "account_code": ROUNDING_EXPENSE_ACCOUNT,
             "account_name": "Ajuste por redondeo",
             "cost_center": fallback_cost_center,
-            "tax_treatment": "Redondeo monetario del comprobante. No integra base imponible del IGV, no genera credito fiscal y se usa para reconciliar el total impreso.",
+            "tax_treatment": "Redondeo monetario del comprobante. No integra base gravable del IVA, no genera credito fiscal y se usa para reconciliar el total impreso.",
             "deductibility": "DEDUCIBLE",
-            "igv_credit": "NO",
+            "iva_credit": "NO",
             "requires_support": False,
             "line_type": "ROUNDING",
             "is_inventory": False,
@@ -560,9 +560,9 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
             "account_code": PRIOR_BALANCE_ACCOUNT,
             "account_name": "Cuentas por pagar - deuda anterior",
             "cost_center": "-",
-            "tax_treatment": "Saldo/deuda de periodo anterior. No representa gasto nuevo ni genera nuevo IGV credito fiscal; validar que la obligacion original fue registrada.",
+            "tax_treatment": "Saldo/deuda de periodo anterior. No representa gasto nuevo ni genera nuevo IVA credito fiscal; validar que la obligacion original fue registrada.",
             "deductibility": "REVISION",
-            "igv_credit": "NO",
+            "iva_credit": "NO",
             "requires_support": False,
             "line_type": "PRIOR_BALANCE",
             "is_inventory": False,
@@ -575,9 +575,9 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
             "account_code": PAYABLE_ACCOUNT,
             "account_name": "Compensacion / pago a cuenta",
             "cost_center": "-",
-            "tax_treatment": "Pago a cuenta, abono o saldo a favor. No es gasto nuevo y no genera IGV; se aplica como compensacion de cuenta por pagar.",
+            "tax_treatment": "Pago a cuenta, abono o saldo a favor. No es gasto nuevo y no genera IVA; se aplica como compensacion de cuenta por pagar.",
             "deductibility": "NO_DEDUCIBLE",
-            "igv_credit": "NO",
+            "iva_credit": "NO",
             "requires_support": False,
             "line_type": "ADVANCE_PAYMENT",
             "is_inventory": False,
@@ -587,12 +587,12 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
         }
     if kind == "LATE_FEE":
         return {
-            "account_code": "659101",
+            "account_code": "519595",
             "account_name": "Moras, recargos e intereses por servicios",
             "cost_center": fallback_cost_center,
-            "tax_treatment": "Mora, penalidad o recargo. No mezclar con el servicio principal. Deducibilidad e IGV sujetos a revision y sustento.",
+            "tax_treatment": "Mora, penalidad o recargo. No mezclar con el servicio principal. Deducibilidad e IVA sujetos a revision y sustento.",
             "deductibility": "REVISION",
-            "igv_credit": "NO",
+            "iva_credit": "NO",
             "requires_support": True,
             "line_type": "LATE_FEE",
             "is_inventory": False,
@@ -602,7 +602,7 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
         }
 
     text = f"{description} {supplier_name}".lower()
-    for rule in PCGE_RULE_LIBRARY:
+    for rule in PUC_RULE_LIBRARY:
         if any(keyword.lower() in text for keyword in rule["keywords"]):
             cc = rule.get("default_cost_center") or fallback_cost_center
             is_inv = bool(rule.get("is_inventory", False))
@@ -612,21 +612,21 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
                 "cost_center": cc,
                 "tax_treatment": rule["tax_treatment"],
                 "deductibility": rule["deductibility"],
-                "igv_credit": rule["igv_credit"],
+                "iva_credit": rule["iva_credit"],
                 "requires_support": bool(rule.get("requires_support", False)),
                 "line_type": "INVENTORY_PURCHASE" if is_inv else "EXPENSE_OR_ASSET",
                 "is_inventory": is_inv,
                 "item_class": rule.get("item_class"),
-                "ai_reason": f"Clasificado por regla PCGE/local: {rule['account_name']}.",
+                "ai_reason": f"Clasificado por regla PUC/local: {rule['account_name']}.",
                 "ai_confidence": 0.93,
             }
     return {
-        "account_code": "659101",
+        "account_code": "519595",
         "account_name": "Otros gastos de gestion",
         "cost_center": fallback_cost_center,
         "tax_treatment": "Requiere revision contable y tributaria por falta de regla confiable.",
         "deductibility": "REVISION",
-        "igv_credit": "REVISION",
+        "iva_credit": "REVISION",
         "requires_support": True,
         "line_type": "EXPENSE_OR_ASSET",
         "is_inventory": False,
@@ -637,7 +637,7 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
 
 
 def _account_meta(account_code: str, account_name: str, accepts_partner: bool = True) -> dict[str, Any]:
-    code = "".join(ch for ch in str(account_code or "") if ch.isdigit()) or "659101"
+    code = "".join(ch for ch in str(account_code or "") if ch.isdigit()) or "519595"
     first = code[:1]
     return {
         "account_code": code,
@@ -660,14 +660,14 @@ def _cost_center_meta(code: str) -> dict[str, str]:
 
 
 def _json_schema_instruction() -> str:
-    pcge_rules = json.dumps(PCGE_RULE_LIBRARY, ensure_ascii=False)
+    puc_rules = json.dumps(PUC_RULE_LIBRARY, ensure_ascii=False)
     cc_rules = json.dumps(COST_CENTER_LIBRARY, ensure_ascii=False)
     legal_rules = json.dumps(LEGAL_TAX_REVIEW_LIBRARY, ensure_ascii=False)
 
     return f"""
 Devuelve SOLO JSON valido, sin markdown, sin explicaciones fuera del JSON.
 
-Eres CONTA_PRO Vision Accounting Engine, motor contable, tributario, legal-documentario y de auditoria para un ERP peruano empresarial.
+Eres CONTA_PRO Vision Accounting Engine, motor contable, tributario, legal-documentario y de auditoria para un ERP colombiano empresarial.
 
 ══════════════════════════════════════════════════════════════════
 DETECCIÓN OBLIGATORIA: INVENTARIO vs GASTO/SERVICIO
@@ -693,13 +693,13 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   │ 3337     │ Herramientas ELECTROMECÁNICAS       │ SOLO herramientas eléctricas/mecánicas de alto valor │
   │          │                                     │ taladros, amoladoras, soldadoras, compresoras, sierras│
   │          │                                     │ NO usar 3337 para palas, picos, combas ni herramientas│
-  │          │                                     │ manuales simples → esas van a 2522                   │
+  │          │                                     │ manuales simples → esas van a 1435                   │
   └──────────┴─────────────────────────────────────┴──────────────────────────────────────────────────────┘
   → is_inventory = true
   → line_type = "INVENTORY_PURCHASE"
   → El account_code del item DEBE ser la cuenta de inventario (2xx o 3xx), NO la cuenta de gasto (6xx)
   → REGLA CLAVE: Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
-    serrucho, cincel, carretilla, martillo, paleta) → SIEMPRE cuenta 2522, NUNCA 3337
+    serrucho, cincel, carretilla, martillo, paleta) → SIEMPRE cuenta 1435, NUNCA 1524
   → REGLA CLAVE: 3337 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
 
 SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto 6xx):
@@ -714,31 +714,31 @@ SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gas
   → line_type = "EXPENSE_OR_ASSET"
 
 EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
-  "Papel Bond A4 x 500 hojas"              → cuenta 2522 (INVENTARIO, suministro de oficina)
-  "Gasolina 84 octanos 20 gal"             → cuenta 2522 (INVENTARIO, combustible)
-  "Casco de seguridad x 5 unds"            → cuenta 2522 (INVENTARIO, EPP)
-  "Guantes de cuero x 10 pares"            → cuenta 2522 (INVENTARIO, EPP)
-  "Pala punta de acero con mango x 5"      → cuenta 2522 (INVENTARIO, herramienta manual, NO activo fijo)
-  "Pico punta y pala con mango x 5"        → cuenta 2522 (INVENTARIO, herramienta manual, NO activo fijo)
-  "Comba de 5 libras"                       → cuenta 2522 (INVENTARIO, herramienta manual)
-  "Barreta metalica 1.5m"                  → cuenta 2522 (INVENTARIO, herramienta manual)
-  "Carretilla de obra 5 pie3"              → cuenta 2522 (INVENTARIO, herramienta manual)
+  "Papel Bond A4 x 500 hojas"              → cuenta 1435 (INVENTARIO, suministro de oficina)
+  "Gasolina 84 octanos 20 gal"             → cuenta 1435 (INVENTARIO, combustible)
+  "Casco de seguridad x 5 unds"            → cuenta 1435 (INVENTARIO, EPP)
+  "Guantes de cuero x 10 pares"            → cuenta 1435 (INVENTARIO, EPP)
+  "Pala punta de acero con mango x 5"      → cuenta 1435 (INVENTARIO, herramienta manual, NO activo fijo)
+  "Pico punta y pala con mango x 5"        → cuenta 1435 (INVENTARIO, herramienta manual, NO activo fijo)
+  "Comba de 5 libras"                       → cuenta 1435 (INVENTARIO, herramienta manual)
+  "Barreta metalica 1.5m"                  → cuenta 1435 (INVENTARIO, herramienta manual)
+  "Carretilla de obra 5 pie3"              → cuenta 1435 (INVENTARIO, herramienta manual)
   "Cemento Portland 42.5kg x 50 bolsas"   → cuenta 2411 (INVENTARIO, materia prima)
   "Acero corrugado 3/8 x 100 barras"       → cuenta 2411 (INVENTARIO, materia prima)
   "Laptop HP 15 i5"                        → cuenta 3336 (INVENTARIO, equipo electronico)
-  "Taladro percutor 13mm Bosch"            → cuenta 3337 (INVENTARIO, herramienta electrica)
-  "Amoladora angular 7 pulgadas"           → cuenta 3337 (INVENTARIO, herramienta electrica)
+  "Taladro percutor 13mm Bosch"            → cuenta 1560 (INVENTARIO, herramienta electrica)
+  "Amoladora angular 7 pulgadas"           → cuenta 1560 (INVENTARIO, herramienta electrica)
   "Camioneta 4x4"                          → cuenta 3334 (INVENTARIO, vehiculo)
   "Servicio de internet mensual"           → cuenta 636101 (SERVICIO, no ingresa almacen)
-  "Honorarios contables"                   → cuenta 632101 (SERVICIO)
-  "Alquiler local comercial"               → cuenta 635101 (SERVICIO)
+  "Honorarios contables"                   → cuenta 511005 (SERVICIO)
+  "Alquiler local comercial"               → cuenta 5120 (SERVICIO)
   "Mantenimiento correctivo maquina"       → cuenta 634101 (SERVICIO)
   "Flete de transporte"                    → cuenta 624101 (SERVICIO)
 
 Si el comprobante tiene items MIXTOS (algunos bienes fisicos, algunos servicios), clasifica cada uno independientemente.
 
-CUENTA POR PAGAR PARA COMPRAS DE INVENTARIO: siempre 4212 (igual que servicios).
-IGV de compras de inventario: siempre 40111 si cumple credito fiscal.
+CUENTA POR PAGAR PARA COMPRAS DE INVENTARIO: siempre 220505 (igual que servicios).
+IVA de compras de inventario: siempre 240805 si cumple credito fiscal.
 ══════════════════════════════════════════════════════════════════
 
 REGLA PRINCIPAL INNEGOCIABLE:
@@ -746,13 +746,13 @@ El TOTAL A PAGAR impreso en el comprobante manda. No modifiques el total para ha
 
 LECTURA PIXEL POR PIXEL Y ROLES DE DATOS:
 1. Lee el comprobante completo, incluyendo encabezado, logo, datos del emisor, datos del cliente, periodo, detalle, totales, notas pequeñas, QR y talon.
-2. El proveedor/emisor es la empresa que emite/cobra el comprobante. NO confundas el RUC del cliente, DNI, codigo de suministro, numero de medidor, codigo de pago, recibo o numero de contrato con el RUC proveedor.
-3. El supplier_ruc debe ser un RUC de 11 digitos del emisor/proveedor. Si no estas seguro, deja supplier_ruc vacio y agrega warning. No inventes RUC.
+2. El proveedor/emisor es la empresa que emite/cobra el comprobante. NO confundas el NIT del cliente, CEDULA, codigo de suministro, numero de medidor, codigo de pago, recibo o numero de contrato con el NIT proveedor.
+3. El supplier_nit debe ser un NIT de 11 digitos del emisor/proveedor. Si no estas seguro, deja supplier_nit vacio y agrega warning. No inventes NIT.
 4. supplier_name debe ser la razon social/nombre comercial del emisor/proveedor. Si no esta legible, deja vacio y agrega warning.
 5. En recibos de servicios publicos, distingue: empresa emisora, titular/cliente, suministro, codigo de pago, medidor y recibo.
 
-BIBLIOTECA PCGE/CRITERIOS BASE:
-{pcge_rules}
+BIBLIOTECA PUC/CRITERIOS BASE:
+{puc_rules}
 
 BIBLIOTECA CENTROS DE COSTO:
 {cc_rules}
@@ -761,11 +761,11 @@ BIBLIOTECA DE REVISION TRIBUTARIA/LEGAL:
 {legal_rules}
 
 REGLAS ESPECIALES OBLIGATORIAS:
-- REDONDEO / ROUNDING / REDONDEO MES ACTUAL: linea tecnica de conciliacion monetaria. No es base imponible, no genera IGV, no requiere sustento humano si el importe es pequeno/razonable. Si aumenta el total, usar 659101 al debe. Si disminuye el total, usar 759901 al haber.
-- DEUDA ANTERIOR / SALDO ANTERIOR / RECIBO ANTERIOR / SALDO VENCIDO: no es gasto nuevo, no genera nuevo IGV credito fiscal. Usar 421201 como deuda anterior/obligacion previa al debe si esta incluida dentro del total a pagar.
-- PAGO A CUENTA / ABONO / SALDO A FAVOR / CREDITO ANTERIOR: no es gasto, no genera IGV. Tratar como compensacion o reduccion de cuenta por pagar.
-- MORA / INTERES / PENALIDAD / RECARGO: no mezclar con servicios basicos. Clasificar separado, usualmente 659101, IGV credito NO/REVISION y requiere sustento.
-- IGV: separar en 40111 solo si corresponde credito fiscal. No calcules IGV sobre deuda anterior, pago a cuenta, redondeo, mora o conceptos no gravados.
+- REDONDEO / ROUNDING / REDONDEO MES ACTUAL: linea tecnica de conciliacion monetaria. No es base imponible, no genera IVA, no requiere sustento humano si el importe es pequeno/razonable. Si aumenta el total, usar 519595 al debe. Si disminuye el total, usar 429595 al haber.
+- DEUDA ANTERIOR / SALDO ANTERIOR / RECIBO ANTERIOR / SALDO VENCIDO: no es gasto nuevo, no genera nuevo IVA credito fiscal. Usar 238005 como deuda anterior/obligacion previa al debe si esta incluida dentro del total a pagar.
+- PAGO A CUENTA / ABONO / SALDO A FAVOR / CREDITO ANTERIOR: no es gasto, no genera IVA. Tratar como compensacion o reduccion de cuenta por pagar.
+- MORA / INTERES / PENALIDAD / RECARGO: no mezclar con servicios basicos. Clasificar separado, usualmente 519595, IVA credito NO/REVISION y requiere sustento.
+- IVA: separar en 240805 solo si corresponde credito fiscal. No calcules IVA sobre deuda anterior, pago a cuenta, redondeo, mora o conceptos no gravados.
 - Centros de costo: cuentas clase 6 o 9 deben tener centro de costo por linea.
 
 FORMATO JSON OBLIGATORIO:
@@ -776,11 +776,11 @@ FORMATO JSON OBLIGATORIO:
   "issue_date": "YYYY-MM-DD",
   "due_date": "YYYY-MM-DD",
   "period": "YYYY-MM",
-  "supplier_ruc": "",
+  "supplier_nit": "",
   "supplier_name": "",
-  "currency": "PEN",
+  "currency": "COP",
   "subtotal": "0.00",
-  "igv": "0.00",
+  "iva": "0.00",
   "non_taxed_amount": "0.00",
   "exempt_amount": "0.00",
   "other_charges": "0.00",
@@ -800,7 +800,7 @@ FORMATO JSON OBLIGATORIO:
       "unit_price": "0.00",
       "line_subtotal": "0.00",
       "taxable": true,
-      "igv_amount": "0.00",
+      "iva_amount": "0.00",
       "total_line": "0.00",
       "line_type": "INVENTORY_PURCHASE|EXPENSE_OR_ASSET|PRIOR_BALANCE|ADVANCE_PAYMENT|LATE_FEE|ROUNDING",
       "account_code": "",
@@ -810,9 +810,9 @@ FORMATO JSON OBLIGATORIO:
       "item_class": "MERCADERIA|MATERIA_PRIMA|INSUMOS|HERRAMIENTAS|ACTIVO_FIJO|null",
       "tax_treatment": "",
       "deductibility": "DEDUCIBLE|NO_DEDUCIBLE|OBSERVADO|REVISION",
-      "igv_credit": "SI|NO|REVISION",
+      "iva_credit": "SI|NO|REVISION",
       "requires_bancarization": false,
-      "requires_detraccion_review": false,
+      "requires_rete_fuente_review": false,
       "requires_support": false,
       "ai_reason": "",
       "ai_confidence": 0.00
@@ -825,7 +825,7 @@ FORMATO JSON OBLIGATORIO:
       "cost_center": "",
       "debit": "0.00",
       "credit": "0.00",
-      "line_type": "EXPENSE_OR_ASSET|TAX|PAYABLE|ROUNDING|PRIOR_BALANCE|ADVANCE_PAYMENT|LATE_FEE|WITHHOLDING|DETRACTION|PERCEPTION",
+      "line_type": "EXPENSE_OR_ASSET|TAX|PAYABLE|ROUNDING|PRIOR_BALANCE|ADVANCE_PAYMENT|LATE_FEE|RETE_ICA|RETE_FUENTE|RETE_IVA",
       "tax_treatment": "",
       "audit_note": ""
     }}
@@ -849,8 +849,8 @@ VALIDACION FINAL INTERNA ANTES DE RESPONDER:
 - suma(account_lines.debit) = suma(account_lines.credit)
 - total = total_read_from_document
 - Cuentas clase 6 y 9 tienen centro de costo.
-- IGV esta separado en 40111 si corresponde credito fiscal.
-- Cuentas por pagar comerciales usa 4212.
+- IVA esta separado en 240805 si corresponde credito fiscal.
+- Cuentas por pagar comerciales usa 220505.
 - Si no cuadra, marca REQUIRES_REVIEW y explica.
 """
 
@@ -873,7 +873,7 @@ def _desc_upper(item: dict[str, Any]) -> str:
 
 def _is_igv_item(item: dict[str, Any]) -> bool:
     desc = _desc_upper(item)
-    return any(token in desc for token in ["IGV", "I.G.V", "IMP. GRAL", "IMPUESTO GENERAL A LAS VENTAS"])
+    return any(token in desc for token in ["IVA", "I.G.V", "IMP. GRAL", "IMPUESTO GENERAL A LAS VENTAS"])
 
 
 def _is_fake_ocr_adjustment(item: dict[str, Any]) -> bool:
@@ -887,14 +887,14 @@ def _is_fake_ocr_adjustment(item: dict[str, Any]) -> bool:
     ])
 
 
-def _is_fose_fise(item: dict[str, Any]) -> bool:
+def _is_fondo_solidaridad(item: dict[str, Any]) -> bool:
     desc = _desc_upper(item)
-    return "FOSE" in desc or "FISE" in desc or "LEY 27510" in desc
+    return "FAZNI" in desc or "FONDO DE SOLIDARIDAD ENERGETICA" in desc
 
 
 def _is_aporte_ley(item: dict[str, Any]) -> bool:
     desc = _desc_upper(item)
-    return "APORTE LEY" in desc or "LEY 28749" in desc or "LEY NRO" in desc
+    return "ALUMBRADO PUBLICO" in desc or "CARGO ALUMBRADO" in desc
 
 
 def _is_saldo_redondeo(item: dict[str, Any]) -> bool:
@@ -916,27 +916,27 @@ def _is_public_regulated_receipt(data: dict[str, Any], items: list[dict[str, Any
         + [_desc_upper(item) for item in items]
     )
     return any(token in text for token in [
-        # OSINERGMIN - Electricidad
+        # CREG - Electricidad
         "HIDRANDINA", "ELECTRONORTE", "ELECTRONOROESTE", "ELECTROCENTRO", "ELECTROSUR",
-        "ENEL", "LUZ DEL SUR", "SEAL", "ENOSA", "ENSA", "ENELPERU",
+        "EPM", "ENEL COLOMBIA", "ACUEDUCTO DE BOGOTA", "VANTI", "GASES DEL CARIBE", "ALCANOS",
         "ELECTRICIDAD", "ENERGIA ELECTRICA", "ENERGÍA ELÉCTRICA",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO",
-        "CARGO FIJO", "FOSE", "FISE", "APORTE LEY", "LEY 28749", "MRSE",
-        "OSINERGMIN",
-        # OSINERGMIN - Gas natural
+        "CARGO FIJO", "FAZNI", "ALUMBRADO PUBLICO", "CARGO ALUMBRADO", "CARGO CONFIABILIDAD",
+        "CREG",
+        # CREG - Gas natural
         "CALIDDA", "QUAVII", "GAS NATURAL", "GAS DE LIMA", "CONTUGAS",
         "GASES DEL PACIFICO",
-        # SUNASS - Agua y saneamiento
+        # SSPD - Agua y saneamiento
         "SEDAPAL", "SEDALIB", "EPS GRAU", "EPS ILO", "EPS TACNA", "SEDACAJ",
         "SEDACHIMBOTE", "EMAPICA", "EMAPISCO", "EMAPAT", "EMAPAVIGS",
-        "EPS SELVA CENTRAL", "SUNASS", "AGUA POTABLE", "ALCANTARILLADO",
+        "EPS SELVA CENTRAL", "SSPD", "AGUA POTABLE", "ALCANTARILLADO",
         "SANEAMIENTO", "SERVICIO DE AGUA",
-        # OSIPTEL - Telecomunicaciones
+        # CRC - Telecomunicaciones
         "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "ENTEL", "BITEL",
-        "VIRGIN MOBILE", "WOM", "OSIPTEL", "FITEL",
+        "VIRGIN MOBILE", "WOM", "CRC", "FONTEL",
         "INTERNET", "FIBRA OPTICA", "FIBRA ÓPTICA", "BANDA ANCHA",
         # Genérico gobierno/regulado
-        "MUNICIPALIDAD", "SAT", "GOBIERNO", "MINISTERIO", "ESSALUD",
+        "ALCALDIA", "GOBIERNO", "MINISTERIO", "EPS", "ARL", "COLPENSIONES",
     ])
 
 
@@ -949,13 +949,13 @@ def _get_regulated_service_type(data: dict[str, Any], items: list[dict[str, Any]
     if any(t in text for t in [
         "SEDAPAL", "SEDALIB", "EPS GRAU", "EPS ILO", "EPS TACNA", "SEDACAJ",
         "SEDACHIMBOTE", "EMAPICA", "EMAPISCO", "EMAPAT", "EMAPAVIGS",
-        "EPS SELVA CENTRAL", "SUNASS", "SERVICIO DE AGUA", "AGUA POTABLE",
+        "EPS SELVA CENTRAL", "SSPD", "SERVICIO DE AGUA", "AGUA POTABLE",
         "ALCANTARILLADO", "SANEAMIENTO",
     ]):
         return "WATER"
     if any(t in text for t in [
         "HIDRANDINA", "ELECTRONORTE", "ELECTRONOROESTE", "ELECTROCENTRO", "ELECTROSUR",
-        "ENEL", "LUZ DEL SUR", "SEAL", "ENOSA", "ENSA", "ENELPERU",
+        "EPM", "ENEL COLOMBIA", "ACUEDUCTO DE BOGOTA", "VANTI", "GASES DEL CARIBE", "ALCANOS",
         "ELECTRICIDAD", "ENERGIA ELECTRICA", "ENERGÍA ELÉCTRICA",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO",
     ]):
@@ -966,7 +966,7 @@ def _get_regulated_service_type(data: dict[str, Any], items: list[dict[str, Any]
         return "GAS"
     if any(t in text for t in [
         "MOVISTAR", "TELEFONICA", "TELEFONÍA", "CLARO", "ENTEL", "BITEL",
-        "VIRGIN MOBILE", "WOM", "OSIPTEL", "FITEL", "INTERNET", "FIBRA OPTICA",
+        "VIRGIN MOBILE", "WOM", "CRC", "FONTEL", "INTERNET", "FIBRA OPTICA",
         "FIBRA ÓPTICA", "BANDA ANCHA",
     ]):
         return "TELECOM"
@@ -977,7 +977,7 @@ def _clean_public_receipt_items_and_amounts(
     data: dict[str, Any],
     items: list[dict[str, Any]],
     subtotal: Decimal,
-    igv: Decimal,
+    iva: Decimal,
     total_read: Decimal,
     warnings: list[str],
     tax_warnings: list[str],
@@ -987,14 +987,14 @@ def _clean_public_receipt_items_and_amounts(
 ) -> tuple[list[dict[str, Any]], Decimal, Decimal]:
     # Normaliza recibos publicos/regulados sin tocar facturas comerciales normales.
     if not _is_public_regulated_receipt(data, items):
-        return items, subtotal, igv
+        return items, subtotal, iva
 
     cleaned: list[dict[str, Any]] = []
     explicit_rounding = _has_explicit_rounding_items(items)
 
     for item in items:
         if _is_igv_item(item):
-            reconciliation_notes.append(f"IGV eliminado del detalle y tratado solo como impuesto: {item.get('description')}.")
+            reconciliation_notes.append(f"IVA eliminado del detalle y tratado solo como impuesto: {item.get('description')}.")
             continue
         if explicit_rounding and _is_fake_ocr_adjustment(item):
             reconciliation_notes.append(f"Ajuste OCR eliminado porque ya existe redondeo explicito: {item.get('description')}.")
@@ -1004,16 +1004,16 @@ def _clean_public_receipt_items_and_amounts(
 
     # Tokens gravados que forman la base imponible del servicio regulado
     base_tokens = (
-        # Electricidad (OSINERGMIN)
+        # Electricidad (CREG)
         "CARGO FIJO", "REPOSICION", "REPOSICIÓN", "MANTENIMIENTO",
         "ENERGIA ACTIVA", "ENERGÍA ACTIVA", "ALUMBRADO PUBLICO", "ALUMBRADO PÚBLICO",
-        # Agua (SUNASS) — incluye variaciones de SEDALIB y otras EPS
+        # Agua (SSPD) — incluye variaciones de SEDALIB y otras EPS
         "SERVICIO DE AGUA", "SERVICIO AGUA",
         "CONSUMO DE AGUA", "AGUA POTABLE", "ALCANTARILLADO",
         "SERVICIO ALCANTARILLADO", "SERVICIO DE ALCANTARILLADO",
-        # Gas (OSINERGMIN)
+        # Gas (CREG)
         "GAS NATURAL", "CONSUMO DE GAS",
-        # Telecomunicaciones (OSIPTEL)
+        # Telecomunicaciones (CRC)
         "RENTA BASICA", "INTERNET", "TELEFONIA", "TELEFONÍA", "CABLE",
     )
     base_sum = sum(
@@ -1028,12 +1028,12 @@ def _clean_public_receipt_items_and_amounts(
         data["subtotal"] = _money_str(subtotal)
 
     if subtotal > 0:
-        expected_igv = (subtotal * Decimal("0.18")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if igv == 0 or abs(igv - expected_igv) <= Decimal("1.10"):
-            if igv != expected_igv:
-                ocr_warnings.append(f"IGV corregido de {igv} a {expected_igv} usando SUB TOTAL visible {subtotal}.")
-            igv = expected_igv
-            data["igv"] = _money_str(igv)
+        expected_iva = (subtotal * Decimal("0.19")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        if iva == 0 or abs(iva - expected_iva) <= Decimal("1.10"):
+            if iva != expected_iva:
+                ocr_warnings.append(f"IVA corregido de {iva} a {expected_iva} usando SUB TOTAL visible {subtotal}.")
+            iva = expected_iva
+            data["iva"] = _money_str(iva)
 
     # Aplicar SOLO las reglas del organismo que corresponde al proveedor.
     # Evita que "CARGO FIJO" de agua (SEDALIB) coincida con la regla eléctrica primero.
@@ -1069,12 +1069,12 @@ def _clean_public_receipt_items_and_amounts(
         item["account_name"] = matched_rule["account_name"]
         item["taxable"] = bool(matched_rule["taxable"])
         if not matched_rule["taxable"]:
-            item["igv_amount"] = "0.00"
+            item["iva_amount"] = "0.00"
         item["requires_support"] = False
         item["requires_bancarization"] = False
-        item["requires_detraccion_review"] = False
+        item["requires_rete_fuente_review"] = False
         item["deductibility"] = "DEDUCIBLE"
-        item["igv_credit"] = "SI" if matched_rule["taxable"] else "NO"
+        item["iva_credit"] = "SI" if matched_rule["taxable"] else "NO"
         item["tax_treatment"] = matched_rule.get("tax_treatment") or "Cargo regulado; subcuenta especifica segun organismo regulador."
         item["ai_reason"] = f"Reclasificado por reglas reguladas ({matched_rule['account_name']})."
         item["ai_confidence"] = 0.98
@@ -1085,30 +1085,30 @@ def _clean_public_receipt_items_and_amounts(
 
     if diff_items:
         current_diff = sum((_item_amount_value(item) for item in diff_items), Decimal("0.00")).quantize(Decimal("0.01"))
-        expected_diff = (total_read - subtotal - igv - saldo - aporte).quantize(Decimal("0.01"))
+        expected_diff = (total_read - subtotal - iva - saldo - aporte).quantize(Decimal("0.01"))
         if abs(current_diff - expected_diff) <= Decimal("2.00"):
             if current_diff != expected_diff:
                 ocr_warnings.append(f"Diferencia de redondeo corregida de {current_diff} a {expected_diff} usando TOTAL impreso.")
             _set_item_amount_value(diff_items[0], expected_diff)
 
     diff = sum((_item_amount_value(item) for item in diff_items), Decimal("0.00")).quantize(Decimal("0.01"))
-    fose_items = [item for item in items if _is_fose_fise(item)]
-    total_without_fose = (subtotal + igv + saldo + aporte + diff).quantize(Decimal("0.01"))
+    fondo_items = [item for item in items if _is_fondo_solidaridad(item)]
+    total_without_fondo = (subtotal + iva + saldo + aporte + diff).quantize(Decimal("0.01"))
 
-    if fose_items and abs(total_without_fose - total_read) <= Decimal("0.02"):
-        for item in fose_items:
+    if fondo_items and abs(total_without_fondo - total_read) <= Decimal("0.02"):
+        for item in fondo_items:
             item["line_type"] = "INFO_ONLY"
             item["taxable"] = False
-            item["igv_amount"] = "0.00"
+            item["iva_amount"] = "0.00"
             item["requires_support"] = False
-            item["tax_treatment"] = "FOSE/FISE informativo posterior al total; no se contabiliza doble si el total cuadra."
-        reconciliation_notes.append("FOSE/FISE tratado como INFO_ONLY porque el total cuadra sin sumarlo.")
+            item["tax_treatment"] = "FAZNI informativo posterior al total; no se contabiliza doble si el total cuadra."
+        reconciliation_notes.append("FAZNI tratado como INFO_ONLY porque el total cuadra sin sumarlo.")
 
     def _keep_warning(value: Any) -> bool:
         s = str(value).upper()
         return not any(token in s for token in [
-            "IGV DECLARADO",
-            "NO CORRESPONDE AL 18",
+            "IVA DECLARADO",
+            "NO CORRESPONDE AL 19",
             "NO ES EL 18",
             "BASE IMPONIBLE",
             "AUDITOR",
@@ -1122,7 +1122,7 @@ def _clean_public_receipt_items_and_amounts(
     accounting_warnings[:] = [w for w in accounting_warnings if _keep_warning(w)]
 
     reconciliation_notes.append("RECIBO_PUBLICO_FLEXIBLE: se respetan montos impresos, subcuentas y centro de costo de gastos.")
-    return items, subtotal, igv
+    return items, subtotal, iva
 
 
 def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
@@ -1135,20 +1135,20 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     reconciliation_notes = list(audit.get("reconciliation_notes") or [])
 
     supplier_name = _norm_text(data.get("supplier_name"))
-    supplier_ruc = _only_digits(data.get("supplier_ruc"))
-    if supplier_ruc and not _is_valid_ruc(supplier_ruc):
-        warnings.append(f"RUC proveedor descartado por no ser RUC valido de 11 digitos: {supplier_ruc}.")
-        supplier_ruc = ""
+    supplier_nit = _only_digits(data.get("supplier_nit"))
+    if supplier_nit and not _is_valid_nit(supplier_nit):
+        warnings.append(f"NIT proveedor descartado por no ser NIT valido de 11 digitos: {supplier_nit}.")
+        supplier_nit = ""
     if not supplier_name:
         warnings.append("No se pudo leer razon social del proveedor con seguridad.")
-    if not supplier_ruc:
+    if not supplier_nit:
         warnings.append(
-            "⚠ IGV CRÉDITO FISCAL EN RIESGO: No se pudo identificar el RUC del proveedor. "
-            "Sin RUC válido de 11 dígitos no existe crédito fiscal según el Reglamento de "
+            "⚠ IVA CRÉDITO FISCAL EN RIESGO: No se pudo identificar el NIT del proveedor. "
+            "Sin NIT valido con digito de verificacion no existe crédito fiscal según el Reglamento de "
             "Comprobantes de Pago (Art. 19 LIGV). El asiento se genera como PROVISIONAL. "
             "Completar manualmente antes del cierre mensual."
         )
-        legal_warnings.append("SIN_RUC: crédito IGV no aplicable hasta verificación manual.")
+        legal_warnings.append("SIN_NIT: crédito IVA no aplicable hasta verificación manual.")
 
     fallback_cc = _norm_upper(data.get("cost_center")) or CENTRO_COSTO_DEFAULT
 
@@ -1165,15 +1165,15 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
 
         line_subtotal = _money(raw.get("line_subtotal") or raw.get("subtotal") or raw.get("unit_price"))
         total_line = _money(raw.get("total_line") or line_subtotal)
-        igv_amount = _money(raw.get("igv_amount"))
+        iva_amount = _money(raw.get("iva_amount"))
 
         if kind in {"ROUNDING", "PRIOR_BALANCE", "ADVANCE_PAYMENT", "LATE_FEE"}:
             account_code = local["account_code"]
             account_name = local["account_name"]
             cost_center = local["cost_center"]
-            igv_amount = Decimal("0.00")
+            iva_amount = Decimal("0.00")
             raw["taxable"] = False
-            raw["igv_credit"] = local["igv_credit"]
+            raw["iva_credit"] = local["iva_credit"]
             raw["requires_support"] = local["requires_support"]
 
         if kind == "ROUNDING" and abs(line_subtotal) <= AUTO_ROUNDING_TOLERANCE:
@@ -1201,7 +1201,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "unit_price": _money_str(raw.get("unit_price") or line_subtotal),
             "line_subtotal": _money_str(line_subtotal),
             "taxable": bool(raw.get("taxable", True)),
-            "igv_amount": _money_str(igv_amount),
+            "iva_amount": _money_str(iva_amount),
             "total_line": _money_str(total_line),
             "line_type": resolved_kind,
             "account_code": account_code,
@@ -1211,9 +1211,9 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "item_class": item_class,
             "tax_treatment": _norm_text(raw.get("tax_treatment")) or local["tax_treatment"],
             "deductibility": _norm_text(raw.get("deductibility")) or local["deductibility"],
-            "igv_credit": _norm_text(raw.get("igv_credit")) or local["igv_credit"],
+            "iva_credit": _norm_text(raw.get("iva_credit")) or local["iva_credit"],
             "requires_bancarization": bool(raw.get("requires_bancarization", False)),
-            "requires_detraccion_review": bool(raw.get("requires_detraccion_review", False)),
+            "requires_rete_fuente_review": bool(raw.get("requires_rete_fuente_review", False)),
             "requires_support": bool(raw.get("requires_support", local.get("requires_support", False))),
             "ai_reason": _norm_text(raw.get("ai_reason")) or local["ai_reason"],
             "ai_confidence": float(raw.get("ai_confidence") or local["ai_confidence"]),
@@ -1221,15 +1221,15 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         items.append(item)
 
     subtotal = _money(data.get("printed_subtotal") or data.get("subtotal") or sum(_money(item["line_subtotal"]) for item in items if item.get("line_type") in {"EXPENSE_OR_ASSET", "INVENTORY_PURCHASE"}))
-    igv = _money(data.get("printed_igv") or data.get("igv") or sum(_money(item.get("igv_amount")) for item in items))
-    total_read = _money(data.get("printed_total") or data.get("total_read_from_document") or data.get("total") or subtotal + igv)
+    iva = _money(data.get("printed_iva") or data.get("iva") or sum(_money(item.get("iva_amount")) for item in items))
+    total_read = _money(data.get("printed_total") or data.get("total_read_from_document") or data.get("total") or subtotal + iva)
     total = total_read
 
-    items, subtotal, igv = _clean_public_receipt_items_and_amounts(
+    items, subtotal, iva = _clean_public_receipt_items_and_amounts(
         data,
         items,
         subtotal,
-        igv,
+        iva,
         total_read,
         warnings,
         tax_warnings,
@@ -1269,11 +1269,11 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             # Si el catálogo dice que una pala es "252" (suministro), se usa 252
             # aunque la IA de Gemini haya devuelto "333x" (activo fijo).
             # La IA es buena leyendo texto/montos, pero el catálogo tiene las
-            # reglas PCGE correctas por tipo de bien.
+            # reglas PUC correctas por tipo de bien.
             cat_cta = match["cta"]   # ej: "252" para herramientas manuales
             ai_cta  = acc[:3] if acc else ""
             # Solo respetar la cuenta de la IA si es compatible con el catálogo
-            # (misma familia PCGE: ambas 25x, ambas 33x, etc.)
+            # (misma familia PUC: ambas 25x, ambas 33x, etc.)
             if ai_cta and ai_cta == cat_cta:
                 # IA y catálogo coinciden en familia → preservar subcuenta IA si es más específica
                 item["account_code"] = acc if len(acc) >= len(cat_cta) else cat_cta
@@ -1286,7 +1286,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         else:
             # No está en catálogo → construir código provisional para almacén
             # account_code (contable) y catalog_code (almacén) son campos separados
-            cta = acc if len(acc) >= 3 else "252"   # mantener subcuenta PCGE completa
+            cta = acc if len(acc) >= 4 else "1435"   # mantener codigo PUC completo
             cta3 = cta[:3]                           # solo primeros 3 dígitos para el token
             nat = infer_nat_from_description(desc, cta3)
             tk  = infer_tk_from_description(desc, nat)
@@ -1317,7 +1317,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "unit_price": _money_str(subtotal),
             "line_subtotal": _money_str(subtotal),
             "taxable": True,
-            "igv_amount": _money_str(igv),
+            "iva_amount": _money_str(iva),
             "total_line": _money_str(subtotal),
             "line_type": "EXPENSE_OR_ASSET",
             "account_code": local["account_code"],
@@ -1325,9 +1325,9 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "cost_center": local["cost_center"],
             "tax_treatment": local["tax_treatment"],
             "deductibility": local["deductibility"],
-            "igv_credit": local["igv_credit"],
+            "iva_credit": local["iva_credit"],
             "requires_bancarization": False,
-            "requires_detraccion_review": False,
+            "requires_rete_fuente_review": False,
             "requires_support": True,
             "ai_reason": "Linea creada por fallback por falta de detalle OCR.",
             "ai_confidence": 0.50,
@@ -1341,7 +1341,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     credit_by_key: dict[tuple[str, str, str, str], Decimal] = {}
 
     for item in items:
-        code = _norm_text(item.get("account_code")) or "659101"
+        code = _norm_text(item.get("account_code")) or "519595"
         name = _norm_text(item.get("account_name")) or f"Cuenta {code}"
         cc = _norm_upper(item.get("cost_center")) or fallback_cc
         kind = _norm_text(item.get("line_type")) or "EXPENSE_OR_ASSET"
@@ -1411,19 +1411,19 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "debit": "0.00",
             "credit": _money_str(amount),
             "line_type": kind,
-            "tax_treatment": "Abono, pago a cuenta o saldo a favor. No genera IGV ni gasto nuevo.",
+            "tax_treatment": "Abono, pago a cuenta o saldo a favor. No genera IVA ni gasto nuevo.",
             "audit_note": "",
         })
 
-    if igv != 0:
+    if iva != 0:
         account_lines.append({
             "account_code": IGV_CREDIT_ACCOUNT,
-            "account_name": "IGV credito fiscal",
+            "account_name": "IVA credito fiscal",
             "cost_center": "-",
-            "debit": _money_str(igv),
+            "debit": _money_str(iva),
             "credit": "0.00",
             "line_type": "TAX",
-            "tax_treatment": "IGV credito fiscal sujeto a validacion formal, causalidad y anotacion oportuna.",
+            "tax_treatment": "IVA credito fiscal sujeto a validacion formal, causalidad y anotacion oportuna.",
             "audit_note": "",
         })
 
@@ -1455,9 +1455,9 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
                     "⚠ DIFERENCIA SUPERA TOLERANCIA — verificar importes del documento antes de registrar."
                 ),
                 "audit_note": (
-                    f"Ajuste automatico de S/{difference} (dentro de tolerancia S/{AUTO_ROUNDING_TOLERANCE})."
+                    f"Ajuste automatico de ${difference} (dentro de tolerancia ${AUTO_ROUNDING_TOLERANCE})."
                     if not exceeds_tolerance else
-                    f"ALERTA: diferencia de S/{difference} supera tolerancia S/{AUTO_ROUNDING_TOLERANCE}. Revisar OCR."
+                    f"ALERTA: diferencia de ${difference} supera tolerancia ${AUTO_ROUNDING_TOLERANCE}. Revisar OCR."
                 ),
             })
         else:
@@ -1475,9 +1475,9 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
                     "⚠ DIFERENCIA FAVORABLE SUPERA TOLERANCIA — verificar importes del documento antes de registrar."
                 ),
                 "audit_note": (
-                    f"Ajuste automatico favorable de S/{abs(difference)} (dentro de tolerancia S/{AUTO_ROUNDING_TOLERANCE})."
+                    f"Ajuste automatico favorable de ${abs(difference)} (dentro de tolerancia ${AUTO_ROUNDING_TOLERANCE})."
                     if not exceeds_tolerance else
-                    f"ALERTA: diferencia favorable de S/{abs(difference)} supera tolerancia S/{AUTO_ROUNDING_TOLERANCE}. Revisar OCR."
+                    f"ALERTA: diferencia favorable de ${abs(difference)} supera tolerancia ${AUTO_ROUNDING_TOLERANCE}. Revisar OCR."
                 ),
             })
 
@@ -1485,24 +1485,24 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             # Diferencia grande → aviso VISIBLE en warnings (nivel superior, lo ve el usuario).
             sum_lines = debit_before_reconcile - credit_before_reconcile
             warnings.append(
-                f"⚠ ALERTA RECONCILIACIÓN: La suma de las líneas del asiento (S/ {sum_lines:.2f}) "
-                f"no coincide con el total impreso en el documento (S/ {total_read:.2f}). "
-                f"Diferencia: S/ {abs(difference):.2f} — supera la tolerancia de redondeo permitida (S/ {AUTO_ROUNDING_TOLERANCE}). "
+                f"⚠ ALERTA RECONCILIACIÓN: La suma de las líneas del asiento ($ {sum_lines:.2f}) "
+                f"no coincide con el total impreso en el documento ($ {total_read:.2f}). "
+                f"Diferencia: $ {abs(difference):.2f} — supera la tolerancia de redondeo permitida ($ {AUTO_ROUNDING_TOLERANCE}). "
                 f"Se insertó una línea de ajuste en la cuenta {rounding_account} para cuadrar el asiento, "
                 f"pero DEBE verificar los importes del OCR antes de registrar. "
                 f"Corrija las líneas o el total y reenvíe el comprobante si los datos del documento son distintos."
             )
             accounting_warnings.append(
-                f"Diferencia de reconciliación S/ {difference} excede tolerancia S/ {AUTO_ROUNDING_TOLERANCE}. "
+                f"Diferencia de reconciliación $ {difference} excede tolerancia $ {AUTO_ROUNDING_TOLERANCE}. "
                 f"Ajuste insertado en {rounding_account}. Estado: REQUIERE REVISIÓN MANUAL."
             )
             reconciliation_notes.append(
-                f"Ajuste S/ {difference} insertado en {rounding_account} — SUPERA TOLERANCIA. Revisión obligatoria."
+                f"Ajuste $ {difference} insertado en {rounding_account} — SUPERA TOLERANCIA. Revisión obligatoria."
             )
         else:
             # Centavo dentro de tolerancia → sólo nota interna, sin molestar al usuario.
             reconciliation_notes.append(
-                f"Centavo ajustado automaticamente S/ {difference} (dentro de tolerancia S/ {AUTO_ROUNDING_TOLERANCE}). "
+                f"Centavo ajustado automaticamente $ {difference} (dentro de tolerancia $ {AUTO_ROUNDING_TOLERANCE}). "
                 f"Cuenta: {rounding_account}. No requiere revisión."
             )
     elif difference != 0 and has_explicit_rounding:
@@ -1529,13 +1529,13 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     is_public_receipt = _is_public_regulated_receipt(data, items)
     if is_public_receipt and reconciliation_difference == 0:
         accounting_warnings = [w for w in accounting_warnings if "Asiento no cuadrado" in str(w)]
-        requires_review = bool([w for w in warnings if "No se pudo leer RUC" in str(w) or "No se pudo leer razon social" in str(w)])
+        requires_review = bool([w for w in warnings if "No se pudo leer NIT" in str(w) or "No se pudo leer razon social" in str(w)])
     else:
         requires_review = bool(accounting_warnings or [w for w in warnings if "No se pudo leer" in w] or data.get("requires_visual_review"))
 
     reconciliation_status = "OK" if reconciliation_difference == 0 and not requires_review else "REQUIRES_REVIEW"
 
-    # Para recibos de servicios regulados (SUNASS, OSINERGMIN, OSIPTEL):
+    # Para recibos de servicios regulados (SSPD, CREG, CRC):
     # El TOTAL impreso es el monto legal fijado por el regulador.
     # Si la IA leyó mal la tabla de rangos y generó diferencia > tolerancia,
     # no bloquear el ingreso — bajar el alerta a nota informativa y permitir el registro.
@@ -1547,9 +1547,9 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             reconciliation_notes.append(
                 f"[RECIBO_SERVICIO_REGULADO] La IA puede haber leído incorrectamente los importes "
                 f"del recibo (ej. tabla de rangos de consumo). "
-                f"El asiento se cuadró contra el TOTAL IMPRESO (S/ {total_read:.2f}), "
+                f"El asiento se cuadró contra el TOTAL IMPRESO ($ {total_read:.2f}), "
                 f"que es el monto legalmente vigente según el organismo regulador. "
-                f"Diferencia absorbida por ajuste de reconciliación: S/ {abs(difference):.2f}. "
+                f"Diferencia absorbida por ajuste de reconciliación: $ {abs(difference):.2f}. "
                 f"El registro puede proceder sin corrección manual."
             )
             # Re-evaluar estado sin el falso alerta de rounding
@@ -1583,11 +1583,11 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         "issue_date": _norm_text(data.get("issue_date")),
         "due_date": _norm_text(data.get("due_date")),
         "period": _norm_text(data.get("period")),
-        "supplier_ruc": supplier_ruc,
+        "supplier_nit": supplier_nit,
         "supplier_name": supplier_name,
-        "currency": _norm_text(data.get("currency")) or "PEN",
+        "currency": _norm_text(data.get("currency")) or "COP",
         "subtotal": _money_str(subtotal),
-        "igv": _money_str(igv),
+        "iva": _money_str(iva),
         "non_taxed_amount": _money_str(data.get("non_taxed_amount")),
         "exempt_amount": _money_str(data.get("exempt_amount")),
         "other_charges": _money_str(data.get("other_charges")),
@@ -1613,12 +1613,12 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             ),
             "message": (
                 "Sin diferencia de reconciliación." if difference == 0
-                else f"Centavo de OCR corregido automaticamente (S/ {abs(difference):.2f} ≤ tolerancia S/ {AUTO_ROUNDING_TOLERANCE})." if rounding_auto_fixed
-                else f"Diferencia S/ {abs(difference):.2f} supera la tolerancia S/ {AUTO_ROUNDING_TOLERANCE}. Verifique los importes del documento."
+                else f"Centavo de OCR corregido automaticamente ($ {abs(difference):.2f} ≤ tolerancia $ {AUTO_ROUNDING_TOLERANCE})." if rounding_auto_fixed
+                else f"Diferencia $ {abs(difference):.2f} supera la tolerancia $ {AUTO_ROUNDING_TOLERANCE}. Verifique los importes del documento."
             ),
         },
         "cost_center": fallback_cc,
-        "expense_account": account_lines[0]["account_code"] if account_lines else "659101",
+        "expense_account": account_lines[0]["account_code"] if account_lines else "519595",
         "items": items,
         "account_lines": account_lines,
         "accounts_to_upsert": accounts_to_upsert,
@@ -1654,33 +1654,33 @@ async def process_purchase_with_gemini(
     mime_type = file.content_type or mimetypes.guess_type(file.filename or "")[0] or "application/octet-stream"
 
     prompt = f"""
-Eres CONTA_PRO Vision Accounting Engine para Peru. Lee el comprobante PIXEL POR PIXEL.
+Eres CONTA_PRO Vision Accounting Engine para Colombia. Lee el comprobante PIXEL POR PIXEL.
 
 REGLA SUPREMA: El TOTAL A PAGAR impreso en el comprobante manda siempre. No calcules, no redondees, no inventes importes.
 
-DECIMALES PERUANOS: Los importes pueden usar punto (.) o coma (,) como separador decimal.
-- "190,10" = 190.10 soles
-- "1.590,20" = 1590.20 soles
-- "50.19" = 50.19 soles
-Devuelve SIEMPRE los importes como string con punto decimal: "190.10", "1590.20", "50.19".
+FORMATO NUMERICO COLOMBIANO: Los importes pueden usar punto (.) o coma (,) como separador decimal.
+- "190,10" = 190.10 pesos
+- "1.590,20" = 1590.20 pesos
+- "50.19" = 50.19 pesos
+Devuelve SIEMPRE los importes como string con punto decimal en COP: "190100.00", "1590200.00", "50190.00".
 
-ORGANISMOS REGULADORES PERUANOS - DESGLOSE OBLIGATORIO por fila visible:
+EMPRESAS DE SERVICIOS PUBLICOS COLOMBIA - DESGLOSE OBLIGATORIO por fila visible:
 
-OSINERGMIN - Electricidad (HIDRANDINA, ELECTRONORTE, ENEL, LUZ DEL SUR, SEAL, ELECTROCENTRO):
-  * Energia activa / Consumo activo → cuenta 636101
-  * Cargo fijo → cuenta 636102
-  * Alumbrado publico → cuenta 636103
-  * Reposicion y mantenimiento → cuenta 636104
-  * Aporte Ley 28749 → cuenta 636105 (NO afecto IGV)
-  * FOSE/FISE → cuenta 636106 (NO afecto IGV)
+CREG - Energia electrica (EPM, ENEL COLOMBIA, CHEC, ESSA, ELECTRIFICADORA DEL CARIBE):
+  * Energia activa / Consumo activo → cuenta 513530
+  * Cargo fijo → cuenta 513530
+  * Alumbrado publico → cuenta 513530
+  * Reposicion y mantenimiento → cuenta 513595
+  * Aporte Ordenanza municipal de alumbrado → cuenta 513530 (NO afecto IVA)
+  * FAZNI → cuenta 513530 (NO afecto IVA)
 
-SUNASS - Agua y saneamiento (SEDAPAL, SEDALIB, EPS GRAU, EPS ILO, SEDACAJ):
-  * Cargo fijo / Cargo basico → cuenta 636201
-  * Servicio de agua / Consumo agua potable (m3) → cuenta 636202
-  * Servicio alcantarillado / Alcantarillado / Desague → cuenta 636203
-  * Aporte SUNASS → cuenta 636204 (NO afecto IGV)
+SSPD - Acueducto y alcantarillado (ACUEDUCTO DE BOGOTA, EPM AGUAS, AGUAS DE MANIZALES, TRIPLE A BARRANQUILLA):
+  * Cargo fijo / Cargo basico → cuenta 513506
+  * Servicio de agua / Consumo agua potable (m3) → cuenta 513506
+  * Servicio alcantarillado / Alcantarillado / Desague → cuenta 513506
+  * Aporte SSPD → cuenta 513530 (NO afecto IVA)
 
-RECIBOS DE AGUA CON TABLA DE RANGOS (SEDALIB, SEDAPAL, EPS):
+RECIBOS DE AGUA CON TABLA DE RANGOS (ACUEDUCTO, EPM, TRIPLE A):
   CRITICO: Estos recibos tienen columnas: N°, CONCEPTOS, 1° RANGO, 2° RANGO, 3° RANGO, IMPORTE.
   * USA EXCLUSIVAMENTE la columna IMPORTE como el monto de cada concepto.
   * IGNORA los valores de las columnas 1° RANGO, 2° RANGO, 3° RANGO (son tarifas informativas, NO sumas).
@@ -1688,39 +1688,39 @@ RECIBOS DE AGUA CON TABLA DE RANGOS (SEDALIB, SEDAPAL, EPS):
   * "Redondeo Mes Actual" y "Saldo Redondeo al Mes Anterior" → line_type: "ROUNDING", importe como aparece.
   * El campo "printed_total" SIEMPRE es el TOTAL A PAGAR impreso en el documento.
 
-OSINERGMIN - Gas natural (CALIDDA, QUAVII, CONTUGAS):
-  * Cargo fijo gas → cuenta 636301
-  * Consumo gas natural → cuenta 636302
-  * Transporte/distribucion gas → cuenta 636303
+CREG - Gas natural (VANTI, ALCANOS DE COLOMBIA, GASES DE OCCIDENTE, GASES DEL CARIBE):
+  * Cargo fijo gas → cuenta 519515
+  * Consumo gas natural → cuenta 519515
+  * Transporte/distribucion gas → cuenta 519515
 
-OSIPTEL - Telecomunicaciones (MOVISTAR, CLARO, ENTEL, BITEL):
-  * Renta basica / cargo fijo → cuenta 636401
-  * Internet / banda ancha → cuenta 636402
-  * Telefonia → cuenta 636403
-  * TV cable → cuenta 636404
-  * Aporte OSIPTEL/FITEL → cuenta 636405 (NO afecto IGV)
+CRC - Telecomunicaciones (CLARO, MOVISTAR, WOM, TIGO-UNE):
+  * Renta basica / cargo fijo → cuenta 513540
+  * Internet / banda ancha → cuenta 513595
+  * Telefonia → cuenta 513540
+  * TV cable → cuenta 513540
+  * Aporte CRC/FONTEL → cuenta 513595 (NO afecto IVA)
 
 SALDO ANTERIOR / DEUDA ANTERIOR (EN CUALQUIER RECIBO DE SERVICIO PUBLICO):
   * Si aparece "Saldo anterior", "Deuda anterior", "Recibo anterior" → es deuda de periodo anterior
-  * Cuenta: 421201 (Cuentas por pagar - deuda anterior)
-  * NO genera nuevo IGV, NO es gasto nuevo
+  * Cuenta: 238005 (Cuentas por pagar - deuda anterior)
+  * NO genera nuevo IVA, NO es gasto nuevo
   * line_type: "PRIOR_BALANCE"
 
 REGLAS PARA TODOS LOS RECIBOS REGULADOS:
 - Cada fila del recibo = un item separado en el JSON. PROHIBIDO agrupar.
-- El IGV no va en items; solo como campo "igv" del JSON.
+- El IVA no va en items; solo como campo "iva" del JSON.
 - Si no lees el importe exacto, pon el importe mas cercano visible y marca requires_visual_review=true.
-- FOSE/FISE y Aporte Ley aparecen DESPUES del total; si el total ya cuadra sin ellos, son informativos.
+- FAZNI y Aporte Ley aparecen DESPUES del total; si el total ya cuadra sin ellos, son informativos.
 - Diferencia de redondeo / Saldo por redondeo → absorbe el cuadre contra el total.
-- Si existe IGV impreso o se deduce del SUB TOTAL visible, usar ese IGV; no convertir diferencias de IGV en redondeo falso.
+- Si existe IVA impreso o se deduce del SUB TOTAL visible, usar ese IVA; no convertir diferencias de IVA en redondeo falso.
 - Si el recibo trae Saldo por redondeo o Diferencia de redondeo, NO crear una tercera linea de ajuste.
 - La linea visible Diferencia de redondeo absorbe el cuadre contra el total impreso.
-- Aporte Ley 28749 es cargo regulado no afecto al IGV si aparece despues del IGV; no requiere revision contable si esta identificado.
-- FOSE/FISE posterior al total es informativo si el total ya cuadra sin sumarlo; no contabilizar doble.
-- El IGV no debe aparecer como item de detalle; debe ir solo a 40111.
+- Aporte Ordenanza municipal de alumbrado es cargo regulado no afecto al IVA si aparece despues del IVA; no requiere revision contable si esta identificado.
+- FAZNI posterior al total es informativo si el total ya cuadra sin sumarlo; no contabilizar doble.
+- El IVA no debe aparecer como item de detalle; debe ir solo a 240805.
 - Facturas comerciales normales siguen con validacion estricta.
 
-Analiza el archivo como comprobante empresarial peruano.
+Analiza el archivo como comprobante empresarial colombiano.
 Usa criterio contable, tributario, legal-documentario y auditoria.
 {_json_schema_instruction()}
 """

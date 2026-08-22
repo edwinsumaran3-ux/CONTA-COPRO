@@ -79,13 +79,13 @@ async def test_invoice_extractor():
         # Test mock
         extractor = InvoiceGeminiExtractor(
             GeminiClient(settings.gemini_api_key, settings.gemini_model),
-            SunatRealtimeVerifier(
-                ruc_lookup_url="https://www.sunat.gob.pe/",
-                cpe_lookup_url="https://www.sunat.gob.pe/",
-                token=settings.sunat_lookup_token or "test",
+            ColombiaRealtimeVerifier(
+                ruc_lookup_url="https://www.dian.gob.pe/",
+                cpe_lookup_url="https://www.dian.gob.pe/",
+                token=settings.dian_lookup_token or "test",
                 timeout_seconds=10,
             ),
-            company_ruc=settings.sunat_ruc,
+            company_nit=settings.dian_nit,
         )
         print(f"✅ InvoiceGeminiExtractor inicializado correctamente")
         return True
@@ -100,13 +100,13 @@ async def test_invoice_extractor():
         
         extractor = InvoiceGeminiExtractor(
             GeminiClient(settings.gemini_api_key, settings.gemini_model),
-            SunatRealtimeVerifier(
-                ruc_lookup_url="https://www.sunat.gob.pe/",
-                cpe_lookup_url="https://www.sunat.gob.pe/",
-                token=settings.sunat_lookup_token or "test",
+            ColombiaRealtimeVerifier(
+                ruc_lookup_url="https://www.dian.gob.pe/",
+                cpe_lookup_url="https://www.dian.gob.pe/",
+                token=settings.dian_lookup_token or "test",
                 timeout_seconds=10,
             ),
-            company_ruc=settings.sunat_ruc,
+            company_nit=settings.dian_nit,
         )
         
         result = await extractor.extract(
@@ -114,17 +114,17 @@ async def test_invoice_extractor():
             mime_type="application/pdf",
             filename=test_image_path.name,
             direction="purchase",
-            target_fields=["serie", "number", "supplierRuc", "subtotal", "igv", "transportista_ruc", "transportista_razon_social"],
+            target_fields=["serie", "number", "supplierNit", "subtotal", "iva", "transportista_ruc", "transportista_razon_social"],
         )
         
         if result.get("status") == "ok":
             print(f"✅ Extracción exitosa")
             print(f"   Serie: {result.get('serie', 'N/A')}")
             print(f"   Number: {result.get('number', 'N/A')}")
-            print(f"   Supplier RUC: {result.get('supplier_ruc', 'N/A')}")
+            print(f"   Supplier NIT: {result.get('supplier_nit', 'N/A')}")
             print(f"   Subtotal: {result.get('subtotal', 'N/A')}")
-            print(f"   IGV: {result.get('igv', 'N/A')}")
-            print(f"   Transportista RUC: {result.get('transportista_ruc', 'N/A') or 'NO EXTRAÍDO'}")
+            print(f"   IVA: {result.get('iva', 'N/A')}")
+            print(f"   Transportista NIT: {result.get('transportista_ruc', 'N/A') or 'NO EXTRAÍDO'}")
             print(f"   Transportista Razon Social: {result.get('transportista_razon_social', 'N/A') or 'NO EXTRAÍDO'}")
             print(f"   Confidence: {result.get('confidence', {}).get('overall', 0):.0%}")
             return True

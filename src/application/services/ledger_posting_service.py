@@ -5,7 +5,7 @@ from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID, uuid4
 from src.application.services.expert_accounting_guard import ExpertAccountingGuard
-from src.application.services.sunat_realtime_verifier import SunatRealtimeVerifier
+from src.application.services.colombia_realtime_verifier import ColombiaRealtimeVerifier
 from src.config import settings
 from src.domain.exceptions import PeriodLockedException, TenantRequiredException, UnbalancedEntryException
 from src.domain.models.accounting import AccountingPeriod, AuditLog, FinancialDocument, JournalEntry, JournalLine, OutboxEvent
@@ -29,14 +29,14 @@ class LedgerPostingService:
         self.uow_factory = uow_factory
         self.hash_service = hash_service
         self.expert_guard = ExpertAccountingGuard(
-            SunatRealtimeVerifier(
-                ruc_lookup_url=settings.sunat_ruc_lookup_url,
-                cpe_lookup_url=settings.sunat_cpe_lookup_url,
-                token=settings.sunat_lookup_token,
-                timeout_seconds=settings.sunat_realtime_timeout_seconds,
+            ColombiaRealtimeVerifier(
+                ruc_lookup_url=settings.dian_nit_lookup_url,
+                cpe_lookup_url=settings.dian_cufe_validation_url,
+                token=settings.dian_lookup_token,
+                timeout_seconds=settings.dian_realtime_timeout_seconds,
             ),
-            sunat_enabled=settings.sunat_realtime_guard_enabled,
-            block_on_unavailable=settings.sunat_guard_block_on_unavailable,
+            dian_enabled=settings.dian_realtime_guard_enabled,
+            block_on_unavailable=settings.dian_guard_block_on_unavailable,
         )
 
     def _run_expert_guard(self, payload: dict) -> None:
@@ -81,16 +81,16 @@ class LedgerPostingService:
         document: FinancialDocument,
         purchase_data: dict,
         subtotal: Decimal,
-        igv: Decimal,
+        iva: Decimal,
         total: Decimal,
         issue_date,
     ) -> dict:
         metadata = document.metadata_json or {}
         checks = {
-            "supplier_ruc": (metadata.get("supplier_ruc"), purchase_data.get("supplier_ruc")),
+            "supplier_nit": (metadata.get("supplier_nit"), purchase_data.get("supplier_nit")),
             "supplier_name": (metadata.get("supplier_name"), purchase_data.get("supplier_name")),
             "taxable_amount": (str(document.taxable_amount), str(subtotal)),
-            "tax_amount": (str(document.tax_amount), str(igv)),
+            "tax_amount": (str(document.tax_amount), str(iva)),
             "total_amount": (str(document.total_amount), str(total)),
             "issue_date": (document.issue_date.isoformat() if document.issue_date else None, issue_date.isoformat() if isinstance(issue_date, date) else str(issue_date)),
         }
@@ -133,16 +133,16 @@ class LedgerPostingService:
             line.periodo_fiscal = entry_date.strftime("%Y-%m")
             line.modulo_origen = module
             line.linea_idx = idx
-            if line.tipo_cambio is None:
-                line.tipo_cambio = Decimal("1.0000")
-            if line.document_type and not line.comp_tipo:
-                line.comp_tipo = str(line.document_type)[:2]
-            if line.partner_ruc and not line.tercero_num:
-                line.tercero_num = line.partner_ruc
+            if line.tasa_cambio is None:
+                line.tasa_cambio = Decimal("1.0000")
+            if line.document_type and not line.documento_tipo:
+                line.documento_tipo = str(line.document_type)[:2]
+            if line.partner_nit and not line.tercero_num:
+                line.tercero_num = line.partner_nit
                 if not line.tercero_tipo_doc:
-                    line.tercero_tipo_doc = "6" if len(line.partner_ruc) == 11 else "1" if len(line.partner_ruc) == 8 else None
+                    line.tercero_tipo_doc = "6" if len(line.partner_nit) == 11 else "1" if len(line.partner_nit) == 8 else None
 
-    def _normalize_code(self, value: str | None, fallback: str = "659101") -> str:
+    def _normalize_code(self, value: str | None, fallback: str = "519595") -> str:
         cleaned = "".join(ch for ch in str(value or "") if ch.isdigit())
         return cleaned or fallback
 
@@ -164,8 +164,8 @@ class LedgerPostingService:
     def _requires_cost_center(self, code: str) -> bool:
         return self._normalize_code(code, "0")[:1] in {"6", "9"}
 
-    # Mapa PCGE: prefijo cuenta 60x/62x/63x/65x → centro de costo por defecto
-    # Basado en Plan Contable General Empresarial Peru y criterios tributarios SUNAT
+    # Mapa PUC: prefijo cuenta 60x/62x/63x/65x → centro de costo por defecto
+    # Basado en Plan Contable General Empresarial Colombia y criterios tributarios DIAN
     _ACCOUNT_TO_COST_CENTER: dict[str, str] = {
         # 60x — Compras (por naturaleza del bien adquirido)
         "60":   "COMPRAS",
@@ -180,7 +180,7 @@ class LedgerPostingService:
         "621":  "PLANILLAS",        # Remuneraciones
         "622":  "PLANILLAS",        # Otras remuneraciones
         "623":  "PLANILLAS",        # Indemnizaciones
-        "627":  "PLANILLAS",        # Seg. social / EPS / ONP / AFP
+        "627":  "PLANILLAS",        # Seg. social / EPS / COLPENSIONES / FONDO_PENSION
         "628":  "PLANILLAS",        # Compensación por tiempo de servicios
         "629":  "PLANILLAS",        # Beneficios sociales
         # 63x — Servicios prestados por terceros
@@ -219,7 +219,7 @@ class LedgerPostingService:
     def _derive_cost_center(self, account_code: str, explicit_cc: str | None = None) -> str:
         """
         Devuelve el centro de costo a usar para la cuenta dada.
-        Prioridad: 1) explícito del documento, 2) mapeo PCGE por cuenta, 3) 'ADMINISTRACION'
+        Prioridad: 1) explícito del documento, 2) mapeo PUC por cuenta, 3) 'ADMINISTRACION'
         """
         if explicit_cc:
             return explicit_cc
@@ -231,14 +231,14 @@ class LedgerPostingService:
                 return self._ACCOUNT_TO_COST_CENTER[key]
         return "ADMINISTRACION"
 
-    # ─── PCGE Peru: Pago, Inventario y Variación ─────────────────────────────
+    # ─── PUC Colombia: Pago, Inventario y Variación ─────────────────────────────
 
     # Mapa: prefijo cuenta inventario/activo → (cuenta compra 60x, nombre)
     _INV_TO_PURCHASE: dict[str, tuple[str, str]] = {
-        "20": ("6011", "Compras de mercaderias"),
-        "21": ("6011", "Compras de mercaderias"),
-        "22": ("6011", "Compras de mercaderias"),
-        "23": ("6011", "Compras de mercaderias"),
+        "20": ("143505", "Compras de mercaderias"),
+        "21": ("143505", "Compras de mercaderias"),
+        "22": ("143505", "Compras de mercaderias"),
+        "23": ("143505", "Compras de mercaderias"),
         "24": ("6021", "Compras de materias primas"),
         "25": ("6032", "Compras de materiales auxiliares y suministros"),
         "26": ("6033", "Compras de repuestos"),
@@ -288,14 +288,14 @@ class LedgerPostingService:
     def _get_payment_account(self, purchase_data: dict, payment_type: str) -> tuple[str, str]:
         """Retorna (código, nombre) de la cuenta de pago según tipo."""
         if payment_type == "CREDITO":
-            return ("4212", "Cuentas por pagar comerciales")
+            return ("220505", "Cuentas por pagar comerciales")
         method = str(purchase_data.get("payment_method") or "").lower()
         if "caja" in method or "efectivo" in method:
-            return ("1011", "Caja")
+            return ("110505", "Caja general")
         override = str(purchase_data.get("cash_account") or "").strip()
         if override:
-            return (self._normalize_code(override, "1041"), "Efectivo y equivalentes de efectivo")
-        return ("1041", "Cuentas corrientes operativas")
+            return (self._normalize_code(override, "1110"), "Bancos")
+        return ("1110", "Bancos")
 
     def _is_inventory_account(self, code: str) -> bool:
         """True si la cuenta es de inventario o activo fijo (Clase 2 o 3)."""
@@ -308,7 +308,7 @@ class LedgerPostingService:
         return prefix2 in ("33", "34", "35", "36", "37", "38", "39")
 
     def _get_purchase_account(self, inventory_code: str) -> tuple[str, str]:
-        """Mapea una cuenta 2x/3x al código 60x correspondiente (PCGE)."""
+        """Mapea una cuenta 2x/3x al código 60x correspondiente (PUC)."""
         prefix2 = self._normalize_code(inventory_code, "0")[:2]
         for key, val in self._INV_TO_PURCHASE.items():
             if prefix2 == key:
@@ -317,14 +317,14 @@ class LedgerPostingService:
         return ("609", "Costos vinculados con las compras")
 
     def _get_variation_account(self, inventory_code: str) -> tuple[str, str]:
-        """Mapea una cuenta 2x al código 61x de variación de existencias (PCGE)."""
+        """Mapea una cuenta 2x al código 61x de variación de existencias (PUC)."""
         prefix2 = self._normalize_code(inventory_code, "0")[:2]
         for key, val in self._INV_TO_VARIATION.items():
             if prefix2 == key:
                 return val
         return ("6131", "Variacion de existencias")
 
-    def _normalize_lines_to_pcge(
+    def _normalize_lines_to_puc(
         self,
         lines: list[dict],
         payment_type: str,
@@ -333,34 +333,35 @@ class LedgerPostingService:
         doc_type: str,
         serie: str,
         number: str,
-        supplier_ruc: str | None,
+        supplier_nit: str | None,
         cost_center: str | None,
     ) -> list[dict]:
         """
-        Aplica reglas PCGE Peru al asiento de COMPRA (documento = factura):
+        Aplica reglas PUC Colombia al asiento de COMPRA (documento = factura):
 
         Regla 1 — Cuenta de inventario/activo (2xx/3xx) en DEBE:
           Reemplaza por la cuenta 60x correspondiente.
           El movimiento de inventario (2xx ↔ 61x) es un asiento separado
           del módulo de inventario; NO se incluye aquí para no duplicar el
-          total del documento (la factura es por S/ X, no por S/ 2X).
+          total del documento (la factura es por $ X, no por $ 2X).
           Excepción: activos fijos (33x+) → debit directo, sin 60x.
 
-        Regla 2 — HABER en C×P (4212 y variantes):
+        Regla 2 — HABER en C×P (220505 y variantes):
           Reemplaza por la cuenta de pago real según tipo detectado:
-          CONTADO → 1041 (banco) / 1011 (caja)
-          CREDITO → 4212
+          CONTADO → 1110 (bancos) / 110505 (caja general)
+          CREDITO → 220505
 
-        No modifica líneas que ya tienen 60x/61x (ya son PCGE-correctas).
+        No modifica líneas que ya tienen 60x/61x (ya son PUC-correctas).
         """
-        # Si ya tiene cuenta 60x en DEBE → ya es PCGE-correcto, no modificar
+        # Si ya tiene cuenta 60x en DEBE → ya es PUC-correcto, no modificar
         has_purchase_line = any(
             self._normalize_code(str(l.get("account_code", "")), "0")[:2] in ("60", "61")
             and self._as_decimal(l.get("debit", "0")) > 0
             for l in lines
         )
 
-        payable_codes = {"4212", "421201", "42121", "42122", "4211", "421101"}
+        # PUC: proveedores nacionales (220505) y acreedores varios (238005)
+        payable_codes = {"220505", "238005"}
         result: list[dict] = []
 
         for line in lines:
@@ -387,7 +388,7 @@ class LedgerPostingService:
                     continue
 
                 purchase_code, purchase_name = self._get_purchase_account(code)
-                # Clase 6 requiere centro de costo — derivar automáticamente por PCGE
+                # Clase 6 requiere centro de costo — derivar automáticamente por PUC
                 cc = self._derive_cost_center(purchase_code, line.get("cost_center") or cost_center)
                 result.append({
                     **line,
@@ -441,7 +442,7 @@ class LedgerPostingService:
                     credit=Decimal(str(line.get("credit", "0.00"))),
                     cost_center=line.get("cost_center"),
                     project_code=line.get("project_code"),
-                    partner_ruc=line.get("partner_ruc"),
+                    partner_nit=line.get("partner_nit"),
                     document_type=line.get("document_type"),
                     document_series=line.get("document_series"),
                     document_number=line.get("document_number"),
@@ -465,7 +466,7 @@ class LedgerPostingService:
                 description=payload["description"],
                 source_module=payload.get("source_module", "ACCOUNTING"),
                 source_id=payload.get("source_id"),
-                currency=payload.get("currency", "PEN"),
+                currency=payload.get("currency", "COP"),
                 total_debit=total_debit,
                 total_credit=total_credit,
                 previous_hash=previous_hash,
@@ -526,16 +527,16 @@ class LedgerPostingService:
             raise TenantRequiredException("tenant_id es obligatorio")
 
         subtotal = self._as_decimal(purchase_data["subtotal"])
-        igv = self._as_decimal(purchase_data["igv"])
+        iva = self._as_decimal(purchase_data["iva"])
         total = self._as_decimal(purchase_data["total"])
-        detraccion = self._as_decimal(purchase_data.get("detraccion_amount", "0.00"))
-        percepcion = self._as_decimal(purchase_data.get("percepcion_amount", "0.00"))
-        retencion = self._as_decimal(purchase_data.get("retencion_amount", "0.00"))
-        payable_balance = (total + percepcion - retencion - detraccion).quantize(Decimal("0.01"))
+        rete_fuente = self._as_decimal(purchase_data.get("rete_fuente_amount", "0.00"))
+        rete_iva = self._as_decimal(purchase_data.get("rete_iva_amount", "0.00"))
+        retencion = self._as_decimal(purchase_data.get("rete_ica_amount", "0.00"))
+        payable_balance = (total + rete_iva - retencion - rete_fuente).quantize(Decimal("0.01"))
         company_id = purchase_data.get("company_id")
-        supplier_ruc = purchase_data.get("supplier_ruc")
+        supplier_nit = purchase_data.get("supplier_nit")
 
-        # PCGE: detectar tipo de pago y cuenta destino
+        # PUC: detectar tipo de pago y cuenta destino
         payment_type = self._detect_payment_type(purchase_data)
         pay_account, pay_account_name = self._get_payment_account(purchase_data, payment_type)
         purchase_data["_payment_type"] = payment_type
@@ -582,7 +583,7 @@ class LedgerPostingService:
                     existing_document,
                     purchase_data,
                     subtotal,
-                    igv,
+                    iva,
                     total,
                     document_date,
                 )
@@ -610,7 +611,7 @@ class LedgerPostingService:
                             "direction": "AP",
                             "document_type": doc_type,
                             "differences": differences,
-                            "incoming_supplier_ruc": supplier_ruc,
+                            "incoming_supplier_nit": supplier_nit,
                             "incoming_supplier_name": purchase_data.get("supplier_name"),
                             "incoming_total": total,
                             "required_action": "CREATE_CORRECTION_NOTE_OR_REVERSAL",
@@ -672,7 +673,7 @@ class LedgerPostingService:
                     credit = Decimal("0.00")
                 if debit == 0 and credit == 0:
                     continue
-                account_code = self._normalize_code(raw.get("account_code"), purchase_data.get("expense_account", "659101"))
+                account_code = self._normalize_code(raw.get("account_code"), purchase_data.get("expense_account", "519595"))
                 cost_center = raw.get("cost_center")
                 if cost_center == "-":
                     cost_center = None
@@ -681,7 +682,7 @@ class LedgerPostingService:
                     "account_name": raw.get("account_name") or f"Cuenta {account_code}",
                     "debit": debit,
                     "credit": credit,
-                    "partner_ruc": raw.get("partner_ruc") or supplier_ruc,
+                    "partner_nit": raw.get("partner_nit") or supplier_nit,
                     "document_type": raw.get("document_type") or doc_type,
                     "document_series": raw.get("document_series") or serie,
                     "document_number": raw.get("document_number") or number,
@@ -689,8 +690,8 @@ class LedgerPostingService:
                     "project_code": raw.get("project_code"),
                 })
         else:
-            raw_expense_code = self._normalize_code(purchase_data.get("expense_account", "659101"))
-            # Centro de costo: derivar automáticamente por PCGE si no viene explícito
+            raw_expense_code = self._normalize_code(purchase_data.get("expense_account", "519595"))
+            # Centro de costo: derivar automáticamente por PUC si no viene explícito
             cost_center_val = self._derive_cost_center(raw_expense_code, purchase_data.get("cost_center"))
 
             # Línea principal: gasto/compra
@@ -700,18 +701,18 @@ class LedgerPostingService:
                     "account_name": "Compras y gastos",
                     "debit": subtotal,
                     "credit": Decimal("0.00"),
-                    "partner_ruc": supplier_ruc,
+                    "partner_nit": supplier_nit,
                     "document_type": doc_type,
                     "document_series": serie,
                     "document_number": number,
                     "cost_center": cost_center_val,
                 },
                 {
-                    "account_code": "40111",
-                    "account_name": "IGV credito fiscal",
-                    "debit": igv,
+                    "account_code": "240805",
+                    "account_name": "IVA credito fiscal",
+                    "debit": iva,
                     "credit": Decimal("0.00"),
-                    "partner_ruc": supplier_ruc,
+                    "partner_nit": supplier_nit,
                     "document_type": doc_type,
                     "document_series": serie,
                     "document_number": number,
@@ -722,22 +723,22 @@ class LedgerPostingService:
                     "account_name": pay_account_name,
                     "debit": Decimal("0.00"),
                     "credit": payable_balance,
-                    "partner_ruc": supplier_ruc,
+                    "partner_nit": supplier_nit,
                     "document_type": doc_type,
                     "document_series": serie,
                     "document_number": number,
                     "cost_center": None,
                 },
             ]
-            if detraccion:
-                lines.append({"account_code": "1041", "account_name": "Banco detracciones", "debit": Decimal("0.00"), "credit": detraccion, "partner_ruc": supplier_ruc, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
+            if rete_fuente:
+                lines.append({"account_code": "236705", "account_name": "Retención en la fuente por pagar", "debit": Decimal("0.00"), "credit": rete_fuente, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
             if retencion:
-                lines.append({"account_code": "40114", "account_name": "IGV retenciones", "debit": Decimal("0.00"), "credit": retencion, "partner_ruc": supplier_ruc, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
-            if percepcion:
-                lines.append({"account_code": "40113", "account_name": "IGV percepciones", "debit": percepcion, "credit": Decimal("0.00"), "partner_ruc": supplier_ruc, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
+                lines.append({"account_code": "24084", "account_name": "IVA retenciones", "debit": Decimal("0.00"), "credit": retencion, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
+            if rete_iva:
+                lines.append({"account_code": "24083", "account_name": "ReteIVA por aplicar", "debit": rete_iva, "credit": Decimal("0.00"), "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
 
-        # Normalizar a PCGE: agregar 60x+61x para inventarios; ajustar cuenta de pago
-        lines = self._normalize_lines_to_pcge(
+        # Normalizar a PUC: agregar 60x+61x para inventarios; ajustar cuenta de pago
+        lines = self._normalize_lines_to_puc(
             lines,
             payment_type=payment_type,
             payment_account=pay_account,
@@ -745,7 +746,7 @@ class LedgerPostingService:
             doc_type=doc_type,
             serie=serie,
             number=number,
-            supplier_ruc=supplier_ruc,
+            supplier_nit=supplier_nit,
             cost_center=purchase_data.get("cost_center"),
         )
 
@@ -771,7 +772,7 @@ class LedgerPostingService:
                     "statement": self._statement_for_account(code),
                     "nature": self._nature_for_account(code),
                     "accepts_cost_center": self._requires_cost_center(code),
-                    "accepts_partner": bool(line.get("partner_ruc")),
+                    "accepts_partner": bool(line.get("partner_nit")),
                 })
 
         cost_center_upserts = list(purchase_data.get("cost_centers_to_upsert") or [])
@@ -816,22 +817,22 @@ class LedgerPostingService:
                     f"ANOTACION TARDIA: Comprobante emitido el {invoice_issue_date.isoformat()} "
                     f"registrado en período {document_date.strftime('%Y-%m')} "
                     f"({months_diff} mes(es) de diferencia). "
-                    f"Verificar anotación oportuna para crédito fiscal IGV (máx. 12 meses) "
+                    f"Verificar anotación oportuna para crédito fiscal IVA (máx. 12 meses) "
                     f"y deducibilidad del gasto en el período correcto."
                 )
                 logger.warning("CONTA_PRO late_registration tenant=%s serie=%s-%s issue=%s entry=%s diff_months=%d",
                     tenant_id, serie, number, invoice_issue_date, document_date, months_diff)
 
         financial_metadata = self._json_safe({
-            "supplier_ruc": supplier_ruc,
+            "supplier_nit": supplier_nit,
             "supplier_name": purchase_data.get("supplier_name"),
             "sire_ready": True,
             "payment_type": payment_type,
             "payment_account": pay_account,
             "late_registration_alert": late_registration_alert,
-            "detraccion_amount": str(detraccion),
-            "percepcion_amount": str(percepcion),
-            "retencion_amount": str(retencion),
+            "rete_fuente_amount": str(rete_fuente),
+            "rete_iva_amount": str(rete_iva),
+            "rete_ica_amount": str(retencion),
             "line_items": purchase_data.get("line_items") or purchase_data.get("items") or [],
             "account_lines": [
                 {
@@ -850,7 +851,7 @@ class LedgerPostingService:
 
         return await self.post_journal({
             **purchase_data,
-            "company_ruc": purchase_data.get("supplier_ruc"),
+            "company_nit": purchase_data.get("supplier_nit"),
             "description": f"Compra {serie}-{number}",
             "source_module": "PURCHASING",
             "source_id": str(purchase_data.get("purchase_id")),
@@ -862,16 +863,16 @@ class LedgerPostingService:
                 "number": number,
                 "issue_date": invoice_issue_date,
                 "due_date": purchase_data.get("due_date"),
-                "currency": purchase_data.get("currency", "PEN"),
+                "currency": purchase_data.get("currency", "COP"),
                 "exchange_rate": purchase_data.get("exchange_rate"),
                 "taxable_amount": subtotal,
-                "tax_amount": igv,
+                "tax_amount": iva,
                 "total_amount": total,
                 "balance_amount": payable_balance,
-                "detraccion_amount": detraccion,
-                "percepcion_amount": percepcion,
-                "retencion_amount": retencion,
-                "sunat_status": "PENDING",
+                "rete_fuente_amount": rete_fuente,
+                "rete_iva_amount": rete_iva,
+                "rete_ica_amount": retencion,
+                "dian_status": "PENDING",
                 "metadata_json": financial_metadata,
             },
             "outbox_events": [
@@ -882,7 +883,7 @@ class LedgerPostingService:
                         "purchase_id": str(purchase_data.get("purchase_id")),
                         "serie": serie,
                         "number": number,
-                        "supplier_ruc": supplier_ruc,
+                        "supplier_nit": supplier_nit,
                         "total": str(total),
                         "trace_id": purchase_data.get("trace_id"),
                     },
@@ -917,38 +918,38 @@ class LedgerPostingService:
                 await uow.session.flush()
 
             subtotal = Decimal(str(invoice_data["subtotal"]))
-            igv = Decimal(str(invoice_data["igv"]))
+            iva = Decimal(str(invoice_data["iva"]))
             total = Decimal(str(invoice_data["total"]))
-            detraccion = Decimal(str(invoice_data.get("detraccion_amount", "0.00")))
-            percepcion = Decimal(str(invoice_data.get("percepcion_amount", "0.00")))
-            retencion = Decimal(str(invoice_data.get("retencion_amount", "0.00")))
+            rete_fuente = Decimal(str(invoice_data.get("rete_fuente_amount", "0.00")))
+            rete_iva = Decimal(str(invoice_data.get("rete_iva_amount", "0.00")))
+            retencion = Decimal(str(invoice_data.get("rete_ica_amount", "0.00")))
             company_id = invoice_data.get("company_id")
-            revenue_account = self._normalize_code(invoice_data.get("revenue_account"), "7011")
+            revenue_account = self._normalize_code(invoice_data.get("revenue_account"), "4135")
             revenue_account_name = "Prestacion de servicios" if revenue_account.startswith("704") else "Ventas"
 
             lines = [
-                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="1212", account_name="Cuentas por cobrar comerciales", debit=total + percepcion - retencion - detraccion, credit=Decimal("0.00"), partner_ruc=invoice_data.get("customer_ruc"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
-                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="4011", account_name="IGV por pagar", debit=Decimal("0.00"), credit=igv, partner_ruc=invoice_data.get("customer_ruc"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
-                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code=revenue_account, account_name=revenue_account_name, debit=Decimal("0.00"), credit=subtotal, partner_ruc=invoice_data.get("customer_ruc"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
+                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="130505", account_name="Cuentas por cobrar comerciales", debit=total + rete_iva - retencion - rete_fuente, credit=Decimal("0.00"), partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
+                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="2408", account_name="IVA por pagar", debit=Decimal("0.00"), credit=iva, partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
+                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code=revenue_account, account_name=revenue_account_name, debit=Decimal("0.00"), credit=subtotal, partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
             ]
-            if detraccion:
-                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="1041", account_name="Banco detracciones", debit=detraccion, credit=Decimal("0.00"), partner_ruc=invoice_data.get("customer_ruc"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
+            if rete_fuente:
+                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="135515", account_name="Retención en la fuente recuperable", debit=rete_fuente, credit=Decimal("0.00"), partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
             if retencion:
-                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="40114", account_name="IGV retenciones", debit=retencion, credit=Decimal("0.00"), partner_ruc=invoice_data.get("customer_ruc"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
-            if percepcion:
-                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="40113", account_name="IGV percepciones", debit=Decimal("0.00"), credit=percepcion, partner_ruc=invoice_data.get("customer_ruc"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
+                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="24084", account_name="IVA retenciones", debit=retencion, credit=Decimal("0.00"), partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
+            if rete_iva:
+                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="24083", account_name="ReteIVA por aplicar", debit=Decimal("0.00"), credit=rete_iva, partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
 
             self._run_expert_guard({
                 "source_module": "BILLING",
-                "supplier_ruc": None,
-                "customer_ruc": invoice_data.get("customer_ruc"),
+                "supplier_nit": None,
+                "customer_nit": invoice_data.get("customer_nit"),
                 "doc_type": invoice_data.get("doc_type"),
                 "serie": invoice_data.get("serie"),
                 "number": invoice_data.get("number"),
                 "entry_date": invoice_data.get("entry_date"),
                 "total": total,
-                "company_ruc": invoice_data.get("company_ruc") or settings.sunat_ruc,
-                "sunat_validation": invoice_data.get("sunat_validation"),
+                "company_nit": invoice_data.get("company_nit") or settings.dian_nit,
+                "dian_validation": invoice_data.get("dian_validation"),
                 "lines": [
                     {
                         "account_code": line.account_code,
@@ -977,7 +978,7 @@ class LedgerPostingService:
                 description=f"Venta {invoice_data.get('serie')}-{invoice_data.get('number')}",
                 source_module="BILLING",
                 source_id=str(invoice_data.get("invoice_id")),
-                currency=invoice_data.get("currency", "PEN"),
+                currency=invoice_data.get("currency", "COP"),
                 total_debit=total_debit,
                 total_credit=total_credit,
                 previous_hash=previous_hash,
@@ -997,20 +998,20 @@ class LedgerPostingService:
                 number=invoice_data.get("number"),
                 issue_date=self._as_date(invoice_data.get("entry_date")),
                 due_date=invoice_data.get("due_date"),
-                currency=invoice_data.get("currency", "PEN"),
+                currency=invoice_data.get("currency", "COP"),
                 exchange_rate=invoice_data.get("exchange_rate"),
                 taxable_amount=subtotal,
-                tax_amount=igv,
+                tax_amount=iva,
                 total_amount=total,
-                balance_amount=total + percepcion - retencion - detraccion,
-                detraccion_amount=detraccion,
-                percepcion_amount=percepcion,
-                retencion_amount=retencion,
+                balance_amount=total + rete_iva - retencion - rete_fuente,
+                rete_fuente_amount=rete_fuente,
+                rete_iva_amount=rete_iva,
+                rete_ica_amount=retencion,
                 journal_entry_id=entry.id,
-                sunat_status="PENDING",
+                dian_status="PENDING",
                 xml_hash=invoice_data.get("xml_hash"),
                 metadata_json=self._json_safe({
-                    "customer_ruc": invoice_data.get("customer_ruc"),
+                    "customer_nit": invoice_data.get("customer_nit"),
                     "customer_name": invoice_data.get("customer_name"),
                     "revenue_account": revenue_account,
                     "ubl_version": "2.1",
@@ -1027,7 +1028,7 @@ class LedgerPostingService:
                 actor_user_id=self._actor_uuid(invoice_data.get("user_id")), ip_address=invoice_data.get("ip_address"), user_agent=invoice_data.get("user_agent")
             ))
             await repo.add_outbox(OutboxEvent(
-                tenant_id=tenant_id, topic="sunat.invoice.post", aggregate_type="JournalEntry", aggregate_id=str(entry.id),
+                tenant_id=tenant_id, topic="dian.invoice.post", aggregate_type="JournalEntry", aggregate_id=str(entry.id),
                 payload=self._json_safe({"invoice": invoice_data, "journal_entry_id": str(entry.id), "financial_document_id": str(document.id), "trace_id": invoice_data["trace_id"]}),
                 status="PENDING", attempts=0, max_attempts=3
             ))

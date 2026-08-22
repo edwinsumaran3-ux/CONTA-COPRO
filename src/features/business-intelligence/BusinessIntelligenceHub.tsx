@@ -1,4 +1,4 @@
-/**
+﻿/**
  * Business Intelligence Hub - "Los Ojos de la Empresa"
  * Dashboard profesional de dirección ejecutiva
  */
@@ -44,7 +44,7 @@ export const BusinessIntelligenceHub: React.FC = () => {
     const mockKpis: KPI[] = [
       {
         label: 'Flujo de Caja',
-        value: 'S/ 482,900',
+        value: '$ 482,900',
         trend: 12.5,
         status: 'excellent',
         description: 'Vs. mes anterior',
@@ -60,7 +60,7 @@ export const BusinessIntelligenceHub: React.FC = () => {
       },
       {
         label: 'CXC (Cartera)',
-        value: 'S/ 1.28M',
+        value: '$ 1.28M',
         trend: -5.2,
         status: 'warning',
         description: '32 días promedio',
@@ -75,7 +75,7 @@ export const BusinessIntelligenceHub: React.FC = () => {
         icon: '⚖️',
       },
       {
-        label: 'Cumplimiento SUNAT',
+        label: 'Cumplimiento DIAN',
         value: '100%',
         trend: 0,
         status: 'excellent',
@@ -84,7 +84,7 @@ export const BusinessIntelligenceHub: React.FC = () => {
       },
       {
         label: 'Stock Activo',
-        value: 'S/ 680K',
+        value: '$ 680K',
         trend: 2.1,
         status: 'normal',
         description: 'Rotación: 8.2x',
@@ -99,8 +99,8 @@ export const BusinessIntelligenceHub: React.FC = () => {
       {
         id: '1',
         severity: 'critical',
-        title: '🚨 Detracciones Pendientes',
-        description: '12 facturas sin CDR - Riesgo de multa SUNAT',
+        title: '🚨 Retenciones Pendientes',
+        description: '12 facturas sin CUD - Riesgo de multa DIAN',
         timestamp: 'Hace 2h',
         action: 'Resolver',
       },
@@ -116,7 +116,7 @@ export const BusinessIntelligenceHub: React.FC = () => {
         id: '3',
         severity: 'warning',
         title: '⚠️ CXP Vencidas',
-        description: '8 facturas vencidas por S/ 245,000',
+        description: '8 facturas vencidas por $ 245,000',
         timestamp: 'Hoy',
         action: 'Pagar',
       },
@@ -135,21 +135,21 @@ export const BusinessIntelligenceHub: React.FC = () => {
     const mockAnomalies: Anomaly[] = [
       {
         type: 'Fraude Potencial',
-        description: 'RUC 20789456123 sin padrón SUNAT - S/ 180,000 en 3 facturas',
+        description: 'NIT 20789456123 sin padrón DIAN - $ 180,000 en 3 facturas',
         impact: 'high',
         confidence: 100,
-        suggestedAction: 'ACCIÓN INMEDIATA: Bloquear proveedor y verificar en SUNAT',
+        suggestedAction: 'ACCIÓN INMEDIATA: Bloquear proveedor y verificar en DIAN',
       },
       {
         type: 'Duplicación',
-        description: 'Facturas F001-8420 y F001-8421 - Montos idénticos S/ 42,500',
+        description: 'Facturas F001-8420 y F001-8421 - Montos idénticos $ 42,500',
         impact: 'high',
         confidence: 94,
         suggestedAction: 'Contactar proveedor - Posible facturación doble',
       },
       {
         type: 'Gasto Anómalo',
-        description: 'Software Licencias: S/ 85,000 (3x promedio mensual)',
+        description: 'Software Licencias: $ 85,000 (3x promedio mensual)',
         impact: 'medium',
         confidence: 87,
         suggestedAction: 'Validar contrato - ¿Es facturación agrupada o compra única?',
@@ -267,14 +267,14 @@ export const BusinessIntelligenceHub: React.FC = () => {
                 <div className="space-y-3">
                   <div>
                     <div className="flex justify-between text-sm mb-2">
-                      <span className="text-white/80">Compras sin CDR</span>
+                      <span className="text-white/80">Compras sin CUD</span>
                       <span className="font-bold text-orange-300">12 facturas</span>
                     </div>
                     <div className="w-full bg-white/10 rounded-full h-2">
                       <div className="bg-gradient-to-r from-orange-500 to-orange-400 h-2 rounded-full" style={{ width: '45%' }}></div>
                     </div>
                   </div>
-                  <p className="text-xs text-white/60 mt-3">⚠️ Riesgo: Multa SUNAT si no se presenta comprobante de detracciones antes del 25/06</p>
+                  <p className="text-xs text-white/60 mt-3">⚠️ Riesgo: Multa DIAN si no se presenta comprobante de rete_fuentees antes del 25/06</p>
                 </div>
               </div>
 
@@ -388,9 +388,9 @@ export const BusinessIntelligenceHub: React.FC = () => {
               <h3 className="font-bold text-white text-lg mb-4">💰 Flujo de Caja Proyectado</h3>
               <div className="space-y-4">
                 {[
-                  { month: 'Jun 2026', amount: 'S/ 520,000', pct: 92 },
-                  { month: 'Jul 2026', amount: 'S/ 485,000', pct: 82 },
-                  { month: 'Ago 2026', amount: 'S/ 545,000', pct: 95 },
+                  { month: 'Jun 2026', amount: '$ 520,000', pct: 92 },
+                  { month: 'Jul 2026', amount: '$ 485,000', pct: 82 },
+                  { month: 'Ago 2026', amount: '$ 545,000', pct: 95 },
                 ].map((item, i) => (
                   <div key={i}>
                     <div className="flex justify-between mb-2 text-sm">
@@ -410,9 +410,9 @@ export const BusinessIntelligenceHub: React.FC = () => {
               <h3 className="font-bold text-white text-lg mb-4">📊 Ingresos Proyectados</h3>
               <div className="space-y-4">
                 {[
-                  { month: 'Jun 2026', amount: 'S/ 1.24M', pct: 88 },
-                  { month: 'Jul 2026', amount: 'S/ 1.18M', pct: 82 },
-                  { month: 'Ago 2026', amount: 'S/ 1.32M', pct: 92 },
+                  { month: 'Jun 2026', amount: '$ 1.24M', pct: 88 },
+                  { month: 'Jul 2026', amount: '$ 1.18M', pct: 82 },
+                  { month: 'Ago 2026', amount: '$ 1.32M', pct: 92 },
                 ].map((item, i) => (
                   <div key={i}>
                     <div className="flex justify-between mb-2 text-sm">
@@ -481,5 +481,6 @@ export const BusinessIntelligenceHub: React.FC = () => {
     </div>
   );
 };
+
 
 

@@ -2,7 +2,7 @@ from src.application.services.legal_rag_service import HashEmbeddingClient, chun
 
 
 def test_hash_embedding_has_configured_dimensions_and_norm():
-    embedding = HashEmbeddingClient(dimensions=16).embed("SUNAT IGV detracciones retenciones")
+    embedding = HashEmbeddingClient(dimensions=16).embed("DIAN IVA rete_fuentees retenciones")
 
     assert len(embedding) == 16
     assert any(value != 0 for value in embedding)

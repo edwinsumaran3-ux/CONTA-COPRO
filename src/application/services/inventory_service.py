@@ -42,6 +42,19 @@ class InventoryService:
         if movement_type not in {"ENTRY", "EXIT"}:
             raise ValueError("movement_type debe ser ENTRY o EXIT")
 
+        # Validacion de la mercancia ANTES de ingresar al stock:
+        # 1) costo unitario no negativo; 2) producto debe existir y estar activo.
+        if unit_cost is not None and unit_cost < 0:
+            raise ValueError("El costo unitario no puede ser negativo")
+
+        get_product = getattr(self.inventory_repo, "get_product_by_id", None)
+        if get_product is not None:
+            product = await get_product(tenant_id, product_id)
+            if product is None:
+                raise ValueError("Producto no existe en el catalogo: no se puede mover stock")
+            if not getattr(product, "is_active", True):
+                raise ValueError("Producto inactivo: no puede recibir movimientos de stock")
+
         current_balance = await self.inventory_repo.get_last_balance(tenant_id, product_id, warehouse_id)
         current_qty = Decimal(str(current_balance.balance_qty)) if current_balance else Decimal("0")
         current_avg_cost = Decimal(str(current_balance.balance_avg_cost)) if current_balance else Decimal("0")
@@ -58,21 +71,27 @@ class InventoryService:
             new_qty = current_qty - qty
             new_avg_cost = current_avg_cost
 
-        movement = await self.inventory_repo.create_movement(
-            tenant_id=tenant_id,
-            product_id=product_id,
-            warehouse_id=warehouse_id,
-            movement_type=movement_type,
-            qty=qty,
-            unit_cost=effective_cost,
-            balance_qty=new_qty,
-            balance_avg_cost=new_avg_cost,
-            movement_reference=movement_reference or f"{movement_type}:{uuid4()}",
-            source_document=source_document,
-            area=area,
-            validated_by=validated_by,
-            notes=notes,
-        )
+        movement_payload = {
+            "tenant_id": tenant_id,
+            "product_id": product_id,
+            "warehouse_id": warehouse_id,
+            "movement_type": movement_type,
+            "qty": qty,
+            "unit_cost": effective_cost,
+            "balance_qty": new_qty,
+            "balance_avg_cost": new_avg_cost,
+            "movement_reference": movement_reference or f"{movement_type}:{uuid4()}",
+            "source_document": source_document,
+            "area": area,
+            "validated_by": validated_by,
+            "notes": notes,
+        }
+        # Solo envia los parametros que la implementacion del repositorio acepta
+        import inspect
+
+        accepted_params = inspect.signature(self.inventory_repo.create_movement).parameters
+        filtered_payload = {k: v for k, v in movement_payload.items() if k in accepted_params}
+        movement = await self.inventory_repo.create_movement(**filtered_payload)
         await self.inventory_repo.upsert_balance(tenant_id, product_id, warehouse_id, new_qty, new_avg_cost)
 
         return InventoryMovementResult(

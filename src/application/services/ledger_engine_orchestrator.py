@@ -47,7 +47,7 @@ class LedgerEngineOrchestrator:
         module_command: ModuleCommand,
         transaction_type: str,
         amount: Decimal,
-        currency: Literal["PEN", "USD"] = "PEN",
+        currency: Literal["COP", "USD"] = "COP",
         **kwargs
     ) -> LedgerEngineOutput:
         """
@@ -57,8 +57,8 @@ class LedgerEngineOrchestrator:
             module_command: Qué módulo/comando invoca (INGRESO_GASTO, TRAMITE_BANCARIO, etc)
             transaction_type: Tipo de documento (FACTURA, RECIBO, etc)
             amount: Monto de la transacción
-            currency: PEN o USD
-            **kwargs: supplier_ruc, customer_ruc, payment_method, service_code, etc
+            currency: COP o USD
+            **kwargs: supplier_nit, customer_nit, payment_method, service_code, etc
         
         Returns:
             LedgerEngineOutput con asientos, compliance checks y acciones requeridas
@@ -73,7 +73,7 @@ class LedgerEngineOrchestrator:
         classification = self.unit_a.classify_transaction(
             transaction_type=TransactionType(transaction_type),
             amount=amount,
-            igv_included=kwargs.get("igv_included", True),
+            iva_included=kwargs.get("iva_included", True),
             has_cost_center=bool(kwargs.get("cost_center")),
             cost_center_code=kwargs.get("cost_center"),
         )
@@ -96,12 +96,12 @@ class LedgerEngineOrchestrator:
                 {"cuenta": dest.cuenta_origen, "debe": dest.monto, "haber": Decimal("0")}
                 for dest in classification.asientos_destino
             ],
-            retension_4ta_categoria=(
-                classification.retension_4ta_cat.monto_retencion
-                if classification.retension_4ta_cat
+            retension_honorarios=(
+                classification.retension_honorarios.monto_retencion
+                if classification.retension_honorarios
                 else None
             ),
-            validaciones_pcge=classification.validaciones_pcge,
+            validaciones_puc=classification.validaciones_puc,
         )
 
         # UNIT B: Cumplimiento legal y tributario
@@ -110,7 +110,7 @@ class LedgerEngineOrchestrator:
             amount=amount,
             currency=currency,
             payment_method=kwargs.get("payment_method"),
-            supplier_ruc=kwargs.get("supplier_ruc"),
+            supplier_nit=kwargs.get("supplier_nit"),
             service_code=kwargs.get("service_code"),
             doc_type_code=kwargs.get("doc_type_code"),
         )
@@ -131,9 +131,9 @@ class LedgerEngineOrchestrator:
                 else None
             ),
             causalidad_cumplida=compliance_result.causalidad.status.value != "INVALID",
-            detraccion_aplica=compliance_result.detraccion.status.value != "NO_APLICA",
-            detraccion_tasa=compliance_result.detraccion.tasa_porcentaje,
-            detraccion_monto=compliance_result.detraccion.monto_detraccion,
+            rete_fuente_aplica=compliance_result.rete_fuente.status.value != "NO_APLICA",
+            rete_fuente_tasa=compliance_result.rete_fuente.tasa_porcentaje,
+            rete_fuente_monto=compliance_result.rete_fuente.monto_retencion,
             alerta_legal=compliance_result.alerta_legal,
             bloqueante=compliance_result.bloqueante,
         )
@@ -150,7 +150,7 @@ class LedgerEngineOrchestrator:
         output = build_ledger_engine_output(
             operacion_id=operacion_id,
             tipo_documento=transaction_type,
-            entidad="SUNAT" if compliance_check.bancarizacion_requerida else "INTERNO",
+            entidad="DIAN" if compliance_check.bancarizacion_requerida else "INTERNO",
             accounting=accounting_logic,
             compliance=compliance_check,
             action_required=action_required,
@@ -182,38 +182,38 @@ class LedgerEngineOrchestrator:
         action = ActionRequiredModel()
 
         if module_command == ModuleCommand.INGRESO_GASTO:
-            if compliance.detraccion.status.value != "NO_APLICA":
+            if compliance.rete_fuente.status.value != "NO_APLICA":
                 action.notificar_tesoreria = (
-                    f"Registrar detracción {compliance.detraccion.tasa_porcentaje*100:.0f}% "
-                    f"por S/ {compliance.detraccion.monto_detraccion} en cuenta 104"
+                    f"Registrar retención en la fuente {compliance.rete_fuente.tasa_porcentaje*100:.0f}% "
+                    f"por $ {compliance.rete_fuente.monto_retencion} en cuenta 236705"
                 )
-            action.registro_sunat_listo = True
+            action.registro_dian_listo = True
 
         elif module_command == ModuleCommand.TRAMITE_BANCARIO:
             vencimiento = kwargs.get("due_date")
             if vencimiento:
                 action.notificar_tesoreria = f"Conciliación completada. Pago registrado."
-            action.registro_sunat_listo = True
+            action.registro_dian_listo = True
 
         elif module_command == ModuleCommand.DOCUMENTO_LEGAL:
             action.generar_carta_descargo = True
-            action.requerimiento_tipo = kwargs.get("requerimiento_type", "SUNAT")
+            action.requerimiento_tipo = kwargs.get("requerimiento_type", "DIAN")
             action.fecha_vencimiento_respuesta = kwargs.get("response_deadline")
 
         elif module_command == ModuleCommand.ANTICIPO:
             action.notificar_tesoreria = (
-                "Anticipo registrado en cuenta 122. "
+                "Anticipo registrado en cuenta 1330 (Anticipos y avances). "
                 "Pendiente factura para descontar y completar ciclo."
             )
 
         elif module_command == ModuleCommand.RETENCION:
             action.notificar_tesoreria = (
-                f"Retención registrada. Programar declaración a SUNAT."
+                f"Retención registrada. Programar declaración a DIAN."
             )
 
         elif module_command == ModuleCommand.AJUSTE_CIERRE:
             action.notificar_tesoreria = "Asientos de cierre generados. Validar balance."
-            action.registro_sunat_listo = True
+            action.registro_dian_listo = True
 
         return action
 

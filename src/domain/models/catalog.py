@@ -1,6 +1,6 @@
 """
 Modelo de catálogo maestro de artículos de almacén.
-Multi-empresa · Multi-rubro · Alineado PCGE Perú + NIC 2.
+Multi-empresa · Multi-rubro · Alineado PUC Colombia + NIC 2.
 """
 from __future__ import annotations
 
@@ -19,8 +19,8 @@ class CatalogBase(DeclarativeBase):
 class CatalogItem(CatalogBase):
     """
     Catálogo maestro de artículos de almacén.
-    Cada ítem tiene una cuenta PCGE de inventario (al comprar)
-    y una cuenta PCGE de gasto (al consumir).
+    Cada ítem tiene una cuenta PUC de inventario (al comprar)
+    y una cuenta PUC de gasto (al consumir).
     """
     __tablename__ = "catalog_items"
     __table_args__ = (UniqueConstraint("code", name="uq_catalog_item_code"),)
@@ -36,7 +36,7 @@ class CatalogItem(CatalogBase):
     ai_keywords: Mapped[str | None] = mapped_column(Text)   # JSON array como texto
     description: Mapped[str | None] = mapped_column(Text)
 
-    # ── Clasificación PCGE ────────────────────────────────────
+    # ── Clasificación PUC ────────────────────────────────────
     # Cuenta inventario (Dr al comprar, Cr al consumir)
     cta: Mapped[str] = mapped_column(String(10), nullable=False)
     cta_name: Mapped[str] = mapped_column(String(120), nullable=False)

@@ -63,7 +63,7 @@ class BooksService:
                     "taxable_amount",
                     "tax_amount",
                     "total_amount",
-                    "sunat_status",
+                    "dian_status",
                 ],
                 sales_rows,
             ),
@@ -77,7 +77,7 @@ class BooksService:
                     "taxable_amount",
                     "tax_amount",
                     "total_amount",
-                    "sunat_status",
+                    "dian_status",
                 ],
                 purchase_rows,
             ),
@@ -163,7 +163,7 @@ class BooksService:
                 FinancialDocument.taxable_amount,
                 FinancialDocument.tax_amount,
                 FinancialDocument.total_amount,
-                FinancialDocument.sunat_status,
+                FinancialDocument.dian_status,
             ).where(
                 and_(
                     FinancialDocument.tenant_id == tenant_id,
@@ -186,7 +186,7 @@ class BooksService:
                     "taxable_amount": BooksService._money(row.taxable_amount),
                     "tax_amount": BooksService._money(row.tax_amount),
                     "total_amount": BooksService._money(row.total_amount),
-                    "sunat_status": row.sunat_status,
+                    "dian_status": row.dian_status,
                 }
             )
         return rows

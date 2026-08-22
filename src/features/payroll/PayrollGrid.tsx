@@ -1,16 +1,16 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
 import { Bot24Regular, DocumentPdf24Regular, PeopleTeam24Regular, ShieldCheckmark24Regular } from '@fluentui/react-icons';
 
 type WorkerForm = {
   nombres: string;
   apellidos: string;
-  dni: string;
+  cedula: string;
   fecha_nacimiento: string;
   fecha_inicio_contrato: string;
   fecha_fin_contrato: string;
   direccion_domicilio: string;
-  direccion_reniec: string;
+  direccion_registraduria: string;
   telefono: string;
   email: string;
   profesion: string;
@@ -28,15 +28,15 @@ type WorkerForm = {
   horas_extras: string;
   bonificaciones: string;
   comisiones: string;
-  gratificaciones: string;
-  cts: string;
+  primas de servicios: string;
+  cesantias: string;
   utilidades: string;
   afp_onp_monto: string;
   renta_quinta: string;
   adelantos: string;
   prestamos: string;
   faltas_tardanzas: string;
-  essalud: string;
+  aporte_salud: string;
   sctr: string;
   vida_ley: string;
   dias_trabajados: string;
@@ -91,7 +91,7 @@ type CvMetadata = {
 type RequirementDatabaseEntry = {
   id: string;
   tenantId: string;
-  dni: string;
+  cedula: string;
   fullName: string;
   sourceFile: string;
   requirements: RequirementRecord[];
@@ -105,12 +105,12 @@ type RequirementDatabaseEntry = {
 const emptyForm: WorkerForm = {
   nombres: '',
   apellidos: '',
-  dni: '',
+  cedula: '',
   fecha_nacimiento: '',
   fecha_inicio_contrato: '',
   fecha_fin_contrato: '',
   direccion_domicilio: '',
-  direccion_reniec: '',
+  direccion_registraduria: '',
   telefono: '',
   email: '',
   profesion: '',
@@ -118,7 +118,7 @@ const emptyForm: WorkerForm = {
   estudios_realizados: '',
   cargo_postulado: '',
   sueldo_pactado: '0.00',
-  pension_system: 'AFP',
+  pension_system: 'FONDO_PENSION',
   habilidades_clave: '',
   regimen_laboral: '728',
   area_centro_costo: 'LIM-ADM',
@@ -127,15 +127,15 @@ const emptyForm: WorkerForm = {
   horas_extras: '0.00',
   bonificaciones: '0.00',
   comisiones: '0.00',
-  gratificaciones: '0.00',
-  cts: '0.00',
+  primas de servicios: '0.00',
+  cesantias: '0.00',
   utilidades: '0.00',
   afp_onp_monto: '0.00',
   renta_quinta: '0.00',
   adelantos: '0.00',
   prestamos: '0.00',
   faltas_tardanzas: '0.00',
-  essalud: '0.00',
+  aporte_salud: '0.00',
   sctr: '0.00',
   vida_ley: '0.00',
   dias_trabajados: '30',
@@ -151,7 +151,7 @@ const payrollViews: Array<{ id: PayrollView; label: string; icon: string }> = [
 ];
 
 const hiringRequirements: RequirementItem[] = [
-  { id: 'copia_dni_vigente', category: 'Identidad', name: 'Copia DNI vigente', note: 'Ambas caras, clara y legible', required: true },
+  { id: 'copia_dni_vigente', category: 'Identidad', name: 'Copia CEDULA vigente', note: 'Ambas caras, clara y legible', required: true },
   { id: 'foto_tamano_carne', category: 'Identidad', name: 'Foto tamano carne', note: 'Fondo blanco para ficha interna', required: true },
   { id: 'ficha_datos_personales', category: 'Identidad', name: 'Ficha de datos personales', note: 'Formato interno de la empresa', required: true },
   { id: 'hoja_vida_documentada', category: 'Academico', name: 'Hoja de vida documentada', note: 'CV actualizado y sustentado', required: true },
@@ -160,9 +160,9 @@ const hiringRequirements: RequirementItem[] = [
   { id: 'antecedentes_policiales', category: 'Legal', name: 'Antecedentes policiales', note: 'Emision no mayor a 90 dias', required: true },
   { id: 'antecedentes_penales', category: 'Legal', name: 'Antecedentes penales', note: 'Emision no mayor a 90 dias', required: true },
   { id: 'antecedentes_judiciales', category: 'Legal', name: 'Antecedentes judiciales', note: 'Segun politica del puesto', required: true },
-  { id: 'declaracion_jurada_domicilio', category: 'Laboral', name: 'Declaracion jurada de domicilio', note: 'Direccion actual y trazabilidad RENIEC', required: true },
-  { id: 'ficha_afp_onp', category: 'Laboral', name: 'Ficha AFP / ONP', note: 'Sistema pensionario y CUSPP si aplica', required: true },
-  { id: 'cuenta_bancaria_haberes', category: 'Laboral', name: 'Cuenta bancaria de haberes', note: 'CCI o cuenta sueldo validada', required: true },
+  { id: 'declaracion_jurada_domicilio', category: 'Laboral', name: 'Declaracion jurada de domicilio', note: 'Direccion actual y trazabilidad REGISTRADURIA', required: true },
+  { id: 'ficha_pension', category: 'Laboral', name: 'Ficha de afiliacion a fondo de pensiones', note: 'Sistema pensionario y CUSPP si aplica', required: true },
+  { id: 'cuenta_bancaria_haberes', category: 'Laboral', name: 'Cuenta bancaria de haberes', note: 'cuenta bancaria o cuenta sueldo validada', required: true },
 ];
 
 const DEFAULT_TENANT_ID = '11111111-1111-1111-1111-111111111111';
@@ -268,8 +268,8 @@ const buildRequirementRecordsFromExtraction = (
       if (item.id === 'ficha_datos_personales') {
         next = {
           ...next,
-          status: fullName && worker.dni ? 'APROBADO' : 'OBSERVADO',
-          evidence: `Datos detectados: ${fullName || 'sin nombre'}, DNI ${String(worker.dni || 'pendiente')}.`,
+          status: fullName && worker.cedula ? 'APROBADO' : 'OBSERVADO',
+          evidence: `Datos detectados: ${fullName || 'sin nombre'}, CEDULA ${String(worker.cedula || 'pendiente')}.`,
           source: 'IA_CV',
         };
       }
@@ -281,8 +281,8 @@ const buildRequirementRecordsFromExtraction = (
           source: 'IA_CV',
         };
       }
-      if (item.id === 'copia_dni_vigente' && worker.dni) {
-        next = { ...next, status: 'OBSERVADO', evidence: `DNI detectado en CV: ${String(worker.dni)}.`, source: 'IA_CV' };
+      if (item.id === 'copia_dni_vigente' && worker.cedula) {
+        next = { ...next, status: 'OBSERVADO', evidence: `CEDULA detectado en CV: ${String(worker.cedula)}.`, source: 'IA_CV' };
       }
       if (item.id === 'constancia_diploma_estudios' && worker.estudios_realizados) {
         next = { ...next, status: 'OBSERVADO', evidence: String(worker.estudios_realizados), source: 'IA_CV' };
@@ -293,11 +293,11 @@ const buildRequirementRecordsFromExtraction = (
       if (item.id === 'declaracion_jurada_domicilio' && worker.direccion_domicilio) {
         next = { ...next, status: 'OBSERVADO', evidence: String(worker.direccion_domicilio), source: 'IA_CV' };
       }
-      if (item.id === 'ficha_afp_onp' && worker.pension_system) {
+      if (item.id === 'ficha_pension' && worker.pension_system) {
         next = { ...next, status: 'OBSERVADO', evidence: `Sistema pensionario detectado: ${String(worker.pension_system)}.`, source: 'IA_CV' };
       }
       if (item.id === 'cuenta_bancaria_haberes' && (worker.cci || worker.cuenta_bancaria)) {
-        next = { ...next, status: 'OBSERVADO', evidence: `Cuenta/CCI detectada: ${String(worker.cci || worker.cuenta_bancaria)}.`, source: 'IA_CV' };
+        next = { ...next, status: 'OBSERVADO', evidence: `Cuenta/cuenta bancaria detectada: ${String(worker.cci || worker.cuenta_bancaria)}.`, source: 'IA_CV' };
       }
     }
     return next;
@@ -342,7 +342,7 @@ const toPayrollNumber = (value: string | number | undefined | null) => {
 };
 
 const formatPEN = (value: number) =>
-  `S/ ${value.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `$ ${value.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const normalizeWorkerStatus = (value: unknown): WorkerForm['estado_trabajador'] => {
   const normalized = String(value ?? 'ACTIVO').toUpperCase();
@@ -368,7 +368,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
   const [runtimeToken, setRuntimeToken] = useState('');
   const [form, setForm] = useState<WorkerForm>(emptyForm);
   const [workers, setWorkers] = useState<WorkerRow[]>([]);
-  const [companyInfo, setCompanyInfo] = useState<{ legal_name: string; ruc: string } | null>(null);
+  const [companyInfo, setCompanyInfo] = useState<{ legal_name: string; nit: string } | null>(null);
   const [selectedWorker, setSelectedWorker] = useState<WorkerRow | null>(null);
   const [alerts, setAlerts] = useState<string[]>([]);
   const [requirementRecords, setRequirementRecords] = useState<RequirementRecord[]>(() => createRequirementRecords());
@@ -425,7 +425,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
   const filteredWorkers = useMemo(() => {
     const needle = filter.toLowerCase();
     return workers.filter((worker) => {
-      const matchesText = `${worker.nombres} ${worker.apellidos} ${worker.dni} ${worker.cargo_postulado} ${worker.area_centro_costo}`
+      const matchesText = `${worker.nombres} ${worker.apellidos} ${worker.cedula} ${worker.cargo_postulado} ${worker.area_centro_costo}`
         .toLowerCase()
         .includes(needle);
       const matchesStatus = statusFilter === 'TODOS' || worker.estado_trabajador === statusFilter;
@@ -490,16 +490,16 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     textPreview: string,
   ) => {
     const now = new Date().toISOString();
-    const dni = String(worker.dni || form.dni || '').trim();
+    const cedula = String(worker.cedula || form.cedula || '').trim();
     const fullName = `${String(worker.nombres || form.nombres || '')} ${String(worker.apellidos || form.apellidos || '')}`.trim();
-    const id = dni ? `cv-${dni}` : `cv-${now}`;
+    const id = cedula ? `cv-${cedula}` : `cv-${now}`;
 
     saveRequirementDatabase((previous) => {
       const existing = previous.find((entry) => entry.id === id);
       const entry: RequirementDatabaseEntry = {
         id,
         tenantId: effectiveTenantId,
-        dni,
+        cedula,
         fullName,
         sourceFile,
         requirements: records,
@@ -527,12 +527,12 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           ...emptyForm,
           nombres: String(item.nombres ?? ''),
           apellidos: String(item.apellidos ?? ''),
-          dni: String(item.dni ?? ''),
+          cedula: String(item.cedula ?? ''),
           fecha_nacimiento: String(item.fecha_nacimiento ?? ''),
           fecha_inicio_contrato: String(item.fecha_inicio_contrato ?? ''),
           fecha_fin_contrato: String(item.fecha_fin_contrato ?? ''),
           direccion_domicilio: String(item.direccion_domicilio ?? ''),
-          direccion_reniec: String(item.direccion_reniec ?? ''),
+          direccion_registraduria: String(item.direccion_registraduria ?? ''),
           telefono: String(item.telefono ?? ''),
           email: String(item.email ?? ''),
           profesion: String(item.profesion ?? ''),
@@ -540,7 +540,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           estudios_realizados: String(item.estudios_realizados ?? ''),
           cargo_postulado: String(item.cargo_postulado ?? ''),
           sueldo_pactado: String(item.sueldo_pactado ?? '0.00'),
-          pension_system: String(item.pension_system ?? 'AFP'),
+          pension_system: String(item.pension_system ?? 'FONDO_PENSION'),
           habilidades_clave: Array.isArray(item.habilidades_clave) ? (item.habilidades_clave as string[]).join(', ') : String(item.habilidades_clave ?? ''),
           regimen_laboral: String(item.regimen_laboral ?? '728'),
           area_centro_costo: String(item.area_centro_costo ?? 'LIM-ADM'),
@@ -549,15 +549,15 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           horas_extras: String(item.horas_extras ?? '0.00'),
           bonificaciones: String(item.bonificaciones ?? '0.00'),
           comisiones: String(item.comisiones ?? '0.00'),
-          gratificaciones: String(item.gratificaciones ?? '0.00'),
-          cts: String(item.cts ?? '0.00'),
+          primas de servicios: String(item.primas de servicios ?? '0.00'),
+          cesantias: String(item.cesantias ?? '0.00'),
           utilidades: String(item.utilidades ?? '0.00'),
           afp_onp_monto: String(item.afp_onp_monto ?? '0.00'),
           renta_quinta: String(item.renta_quinta ?? '0.00'),
           adelantos: String(item.adelantos ?? '0.00'),
           prestamos: String(item.prestamos ?? '0.00'),
           faltas_tardanzas: String(item.faltas_tardanzas ?? '0.00'),
-          essalud: String(item.essalud ?? '0.00'),
+          aporte_salud: String(item.aporte_salud ?? '0.00'),
           sctr: String(item.sctr ?? '0.00'),
           vida_ley: String(item.vida_ley ?? '0.00'),
           dias_trabajados: String(item.dias_trabajados ?? '30'),
@@ -601,8 +601,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     setIsExtracting(true);
     const body = new FormData();
     body.append('file', file);
-    if (form.direccion_reniec.trim()) {
-      body.append('reniec_address', form.direccion_reniec.trim());
+    if (form.direccion_registraduria.trim()) {
+      body.append('registraduria_address', form.direccion_registraduria.trim());
     }
     try {
       const bearerToken = await ensureToken();
@@ -623,9 +623,9 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
 
       // Auto-calculate derived financial fields from extracted salary
       const extractedSalary = Number.parseFloat(String(worker.sueldo_pactado || '0')) || 0;
-      const extractedPension = String(worker.pension_system || 'AFP').toUpperCase();
-      const pensionRate = extractedPension === 'ONP' ? 0.13 : 0.1334;
-      const autoEssalud = extractedSalary > 0 ? (extractedSalary * 0.09).toFixed(2) : null;
+      const extractedPension = String(worker.pension_system || 'FONDO_PENSION').toUpperCase();
+      const pensionRate = extractedPension === 'COLPENSIONES' ? 0.13 : 0.1334;
+      const autoEPS = extractedSalary > 0 ? (extractedSalary * 0.09).toFixed(2) : null;
       const autoPension = extractedSalary > 0 ? (extractedSalary * pensionRate).toFixed(2) : null;
 
       const nextRequirements = buildRequirementRecordsFromExtraction(
@@ -644,12 +644,12 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
         ...prev,
         nombres: String(worker.nombres || ''),
         apellidos: String(worker.apellidos || ''),
-        dni: String(worker.dni || ''),
+        cedula: String(worker.cedula || ''),
         fecha_nacimiento: String(worker.fecha_nacimiento || ''),
         fecha_inicio_contrato: prev.fecha_inicio_contrato,
         fecha_fin_contrato: prev.fecha_fin_contrato,
         direccion_domicilio: String(worker.direccion_domicilio || ''),
-        direccion_reniec: prev.direccion_reniec,
+        direccion_registraduria: prev.direccion_registraduria,
         telefono: String(worker.telefono || ''),
         email: String(worker.email || ''),
         profesion: String(worker.profesion || ''),
@@ -657,10 +657,10 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
         estudios_realizados: String(worker.estudios_realizados || ''),
         cargo_postulado: String(worker.cargo_postulado || worker.profesion || ''),
         sueldo_pactado: String(worker.sueldo_pactado || '0.00'),
-        pension_system: String(worker.pension_system || prev.pension_system || 'AFP'),
+        pension_system: String(worker.pension_system || prev.pension_system || 'FONDO_PENSION'),
         habilidades_clave: Array.isArray(worker.habilidades_clave) ? worker.habilidades_clave.join(', ') : '',
         // Auto-calculated from extracted salary (pixel-to-field mapping)
-        ...(autoEssalud !== null ? { essalud: autoEssalud } : {}),
+        ...(autoEPS !== null ? { aporte_salud: autoEPS } : {}),
         ...(autoPension !== null ? { afp_onp_monto: autoPension } : {}),
       }));
       setRequirementRecords(nextRequirements);
@@ -716,8 +716,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
   };
 
   const validateIdentity = async () => {
-    if (!form.dni) {
-      onStatus?.('Ingrese DNI para validar identidad.');
+    if (!form.cedula) {
+      onStatus?.('Ingrese CEDULA para validar identidad.');
       return;
     }
     setIsValidatingIdentity(true);
@@ -727,7 +727,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
         method: 'POST',
         headers: jsonHeaders(bearerToken),
         body: JSON.stringify({
-          dni: form.dni,
+          cedula: form.cedula,
           nombres: form.nombres,
           apellidos: form.apellidos,
         }),
@@ -801,7 +801,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
         requirements: requirementRecords,
         source: 'PayrollGrid',
         extracted_at: new Date().toISOString(),
-        local_requirement_database_id: requirementDatabase.find((entry) => entry.dni && entry.dni === form.dni)?.id,
+        local_requirement_database_id: requirementDatabase.find((entry) => entry.cedula && entry.cedula === form.cedula)?.id,
       };
       const response = await fetch(`${apiBase}/hr/workers`, {
         method: 'POST',
@@ -822,7 +822,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
       }
       const saved = await response.json();
       saveRequirementDatabase((previous) => previous.map((entry) => (
-        entry.dni && entry.dni === form.dni ? { ...entry, workerId: String(saved.id || ''), updatedAt: new Date().toISOString() } : entry
+        entry.cedula && entry.cedula === form.cedula ? { ...entry, workerId: String(saved.id || ''), updatedAt: new Date().toISOString() } : entry
       )));
       onStatus?.('Trabajador guardado y validado.');
       setForm(emptyForm);
@@ -830,7 +830,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
       setRequirementRecords(createRequirementRecords());
       await loadWorkers();
     } catch {
-      onStatus?.('No se pudo guardar trabajador. Revise DNI/campos obligatorios.');
+      onStatus?.('No se pudo guardar trabajador. Revise CEDULA/campos obligatorios.');
     } finally {
       setIsSaving(false);
     }
@@ -844,7 +844,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     setIsGenerating(true);
     try {
       const bearerToken = await ensureToken();
-      const response = await fetch(`${apiBase}/hr/contracts/generate`, {
+      const response = await fetch(`${apiBase}/hr/contract$generate`, {
         method: 'POST',
         headers: jsonHeaders(bearerToken),
         body: JSON.stringify({
@@ -870,7 +870,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
       const alertText = Array.isArray(payload.compliance_alerts) && payload.compliance_alerts.length
         ? ` Alertas: ${payload.compliance_alerts.join(' | ')}`
         : '';
-      onStatus?.(`Contrato y anexos generados. Estado: ${payload.status}. Vence T-Registro: ${payload.t_registro_due}.${alertText}`);
+      onStatus?.(`Contrato y anexos generados. Estado: ${payload.status}. Vence afiliación SS: ${payload.afiliacion_seguridad_social_due}.${alertText}`);
     } catch {
       onStatus?.('No se pudo generar contrato PDF.');
     } finally {
@@ -948,7 +948,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
       toPayrollNumber(form.horas_extras) + 
       toPayrollNumber(form.bonificaciones) +
       toPayrollNumber(form.comisiones) +
-      toPayrollNumber(form.gratificaciones);
+      toPayrollNumber(form.primas de servicios);
     
     const descuentos = 
       toPayrollNumber(form.afp_onp_monto) + 
@@ -978,7 +978,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
             boxShadow: '0 4px 14px rgba(163,113,247,0.4)',
           }}>👥</div>
           <div>
-            <span className="hr-kicker">Planillas IA · Derecho Laboral Peruano</span>
+            <span className="hr-kicker">Planillas IA · Derecho Laboral Colombiano</span>
             <h2 style={{ margin: '2px 0 4px' }}>Planillas | Registro_Personal_V1</h2>
             <p style={{ margin: 0, maxWidth: 680 }}>Alta de trabajador, captura de CV, validacion de datos personales y contratos con soporte legal RAG.</p>
           </div>
@@ -995,7 +995,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           <Button
             appearance="subtle"
             onClick={syncPayrollChartAccounts}
-            title="Registra en el plan contable todas las cuentas PCGE de planilla (4111, 4031, 4032, 6211, 6271, etc.)"
+            title="Registra en el plan contable todas las cuentas PUC de planilla (4111, 4031, 4032, 6211, 6271, etc.)"
           >
             Sincronizar cuentas planilla
           </Button>
@@ -1045,7 +1045,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
             <span style={{ fontSize: 18 }}>💰</span> Planilla mensual
           </span>
-          <strong style={{ fontSize: 22, color: '#a371f7', fontVariantNumeric: 'tabular-nums' }}>{formatPEN(payrollSummary.monthlyPayroll)}</strong>
+          <strong style={{ fontSize: 22, color: '#a371f7', fontVariantNumeric: 'tabular-nums' }}>{formatCOP(payrollSummary.monthlyPayroll)}</strong>
           <span style={{ fontSize: 10, color: '#6e7681', marginTop: -4 }}>COSTO TOTAL DEL MES</span>
           <div style={{ position: 'absolute', right: 12, bottom: 10, fontSize: 32, opacity: 0.06, fontWeight: 900 }}>💰</div>
         </article>
@@ -1123,7 +1123,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
             <div className="hr-form-grid">
               <Field label="Nombres"><Input value={form.nombres} onChange={(_, data) => updateField('nombres', data.value)} /></Field>
               <Field label="Apellidos"><Input value={form.apellidos} onChange={(_, data) => updateField('apellidos', data.value)} /></Field>
-              <Field label="DNI"><Input value={form.dni} onChange={(_, data) => updateField('dni', data.value)} /></Field>
+              <Field label="CEDULA"><Input value={form.cedula} onChange={(_, data) => updateField('cedula', data.value)} /></Field>
               <Field label="Fecha nacimiento"><Input type="date" value={form.fecha_nacimiento} onChange={(_, data) => updateField('fecha_nacimiento', data.value)} /></Field>
               <Field label="Telefono"><Input value={form.telefono} onChange={(_, data) => updateField('telefono', data.value)} /></Field>
               <Field label="Correo"><Input value={form.email} onChange={(_, data) => updateField('email', data.value)} /></Field>
@@ -1158,8 +1158,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               <Field label="Horas extras"><Input value={form.horas_extras} onChange={(_, data) => updateField('horas_extras', data.value)} /></Field>
               <Field label="Bonificaciones"><Input value={form.bonificaciones} onChange={(_, data) => updateField('bonificaciones', data.value)} /></Field>
               <Field label="Comisiones"><Input value={form.comisiones} onChange={(_, data) => updateField('comisiones', data.value)} /></Field>
-              <Field label="Gratificaciones"><Input value={form.gratificaciones} onChange={(_, data) => updateField('gratificaciones', data.value)} /></Field>
-              <Field label="CTS"><Input value={form.cts} onChange={(_, data) => updateField('cts', data.value)} /></Field>
+              <Field label="Primas de servicios"><Input value={form.primas de servicios} onChange={(_, data) => updateField('primas de servicios', data.value)} /></Field>
+              <Field label="CESANTIAS"><Input value={form.cesantias} onChange={(_, data) => updateField('cesantias', data.value)} /></Field>
               <Field label="Utilidades"><Input value={form.utilidades} onChange={(_, data) => updateField('utilidades', data.value)} /></Field>
             </div>
           </div>
@@ -1168,12 +1168,12 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
             <div className="hr-section-divider">Descuentos y aportes</div>
             <div className="hr-form-grid">
               <Field label="Sistema pensionario"><Input value={form.pension_system} onChange={(_, data) => updateField('pension_system', data.value)} /></Field>
-              <Field label="Monto AFP/ONP"><Input value={form.afp_onp_monto} onChange={(_, data) => updateField('afp_onp_monto', data.value)} /></Field>
+              <Field label="Monto FONDO_PENSION/COLPENSIONES"><Input value={form.afp_onp_monto} onChange={(_, data) => updateField('afp_onp_monto', data.value)} /></Field>
               <Field label="Renta quinta"><Input value={form.renta_quinta} onChange={(_, data) => updateField('renta_quinta', data.value)} /></Field>
               <Field label="Adelantos"><Input value={form.adelantos} onChange={(_, data) => updateField('adelantos', data.value)} /></Field>
               <Field label="Prestamos"><Input value={form.prestamos} onChange={(_, data) => updateField('prestamos', data.value)} /></Field>
               <Field label="Faltas / tardanzas"><Input value={form.faltas_tardanzas} onChange={(_, data) => updateField('faltas_tardanzas', data.value)} /></Field>
-              <Field label="EsSalud"><Input value={form.essalud} onChange={(_, data) => updateField('essalud', data.value)} /></Field>
+              <Field label="EPS"><Input value={form.aporte_salud} onChange={(_, data) => updateField('aporte_salud', data.value)} /></Field>
               <Field label="SCTR"><Input value={form.sctr} onChange={(_, data) => updateField('sctr', data.value)} /></Field>
               <Field label="Vida Ley"><Input value={form.vida_ley} onChange={(_, data) => updateField('vida_ley', data.value)} /></Field>
             </div>
@@ -1182,15 +1182,15 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           <div className="hr-results-panel">
             <div className="hr-result-item">
               <span>Total Ingresos</span>
-              <strong>{formatPEN(totals.ingresos)}</strong>
+              <strong>{formatCOP(totals.ingresos)}</strong>
             </div>
             <div className="hr-result-item">
               <span>Total Descuentos</span>
-              <strong>{formatPEN(totals.descuentos)}</strong>
+              <strong>{formatCOP(totals.descuentos)}</strong>
             </div>
             <div className="hr-result-item highlighted">
               <span>Neto a Pagar</span>
-              <strong>{formatPEN(totals.neto)}</strong>
+              <strong>{formatCOP(totals.neto)}</strong>
             </div>
           </div>
 
@@ -1200,8 +1200,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               <Field label="Direccion domicilio">
                 <Textarea value={form.direccion_domicilio} onChange={(_, data) => updateField('direccion_domicilio', data.value)} resize="vertical" />
               </Field>
-              <Field label="Direccion RENIEC">
-                <Textarea value={form.direccion_reniec} onChange={(_, data) => updateField('direccion_reniec', data.value)} resize="vertical" />
+              <Field label="Direccion REGISTRADURIA">
+                <Textarea value={form.direccion_registraduria} onChange={(_, data) => updateField('direccion_registraduria', data.value)} resize="vertical" />
               </Field>
               <Field label="Experiencia">
                 <Textarea value={form.experiencia} onChange={(_, data) => updateField('experiencia', data.value)} resize="vertical" />
@@ -1216,8 +1216,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           </div>
 
           <div className="hr-actions">
-            <Button appearance="secondary" onClick={validateIdentity} disabled={isValidatingIdentity || !form.dni}>
-              {isValidatingIdentity ? 'Validando DNI...' : 'Validar Identidad'}
+            <Button appearance="secondary" onClick={validateIdentity} disabled={isValidatingIdentity || !form.cedula}>
+              {isValidatingIdentity ? 'Validando CEDULA...' : 'Validar Identidad'}
             </Button>
             <Button appearance="secondary" onClick={() => setForm(emptyForm)}>Limpiar</Button>
             <button type="button" className="btn-fluent-primary" onClick={saveWorker} disabled={isSaving}>
@@ -1236,7 +1236,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           </div>
 
           <div className="hr-filter-bar">
-            <Input placeholder="Buscar por DNI, cargo, area o nombre" value={filter} onChange={(_, data) => setFilter(data.value)} />
+            <Input placeholder="Buscar por CEDULA, cargo, area o nombre" value={filter} onChange={(_, data) => setFilter(data.value)} />
             <select className="erp-input" value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}>
               <option value="TODOS">Todos los estados</option>
               <option value="ACTIVO">Activos</option>
@@ -1256,7 +1256,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               <thead>
                 <tr>
                   <th>Trabajador</th>
-                  <th>DNI</th>
+                  <th>CEDULA</th>
                   <th>Cargo</th>
                   <th>Area</th>
                   <th>Sueldo</th>
@@ -1287,10 +1287,10 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                           </span>
                         </span>
                       </td>
-                      <td>{worker.dni || '-'}</td>
+                      <td>{worker.cedula || '-'}</td>
                       <td>{worker.cargo_postulado || '-'}</td>
                       <td>{worker.area_centro_costo || '-'}</td>
-                      <td className="money">{formatPEN(toPayrollNumber(worker.sueldo_pactado))}</td>
+                      <td className="money">{formatCOP(toPayrollNumber(worker.sueldo_pactado))}</td>
                       <td>
                         <span className={`hr-status ${workerReqSummary.required_pending.length ? 'alert' : 'ready'}`}>
                           {workerReqSummary.approved}/{workerReqSummary.total}
@@ -1341,10 +1341,10 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
 
             {selectedWorker && (
               <dl className="hr-profile-meta">
-                <div><dt>DNI</dt><dd>{selectedWorker.dni || '-'}</dd></div>
+                <div><dt>CEDULA</dt><dd>{selectedWorker.cedula || '-'}</dd></div>
                 <div><dt>Area</dt><dd>{selectedWorker.area_centro_costo || '-'}</dd></div>
                 <div><dt>Pension</dt><dd>{selectedWorker.pension_system || '-'}</dd></div>
-                <div><dt>Sueldo</dt><dd style={{ color: '#3fb950' }}>{formatPEN(toPayrollNumber(selectedWorker.sueldo_pactado))}</dd></div>
+                <div><dt>Sueldo</dt><dd style={{ color: '#3fb950' }}>{formatCOP(toPayrollNumber(selectedWorker.sueldo_pactado))}</dd></div>
               </dl>
             )}
 
@@ -1419,8 +1419,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                 <strong>{form.nombres || form.apellidos ? `${form.nombres} ${form.apellidos}` : 'Pendiente de lectura'}</strong>
               </article>
               <article style={{ borderLeft: '3px solid #3fb950' }}>
-                <span>🪪 DNI</span>
-                <strong style={{ color: '#3fb950', fontFamily: 'Consolas, monospace' }}>{form.dni || '-'}</strong>
+                <span>🪪 CEDULA</span>
+                <strong style={{ color: '#3fb950', fontFamily: 'Consolas, monospace' }}>{form.cedula || '-'}</strong>
               </article>
               <article style={{ borderLeft: '3px solid #a371f7' }}>
                 <span>💼 Cargo sugerido</span>
@@ -1461,7 +1461,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               <ShieldCheckmark24Regular />
               <div>
                 <strong>Expediente de contratacion</strong>
-                <span>Checklist documentario peruano con semaforo de aprobacion.</span>
+                <span>Checklist documentario colombiano con semaforo de aprobacion.</span>
               </div>
             </div>
             <div className="hr-requirement-summary">
@@ -1552,12 +1552,12 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               <div className="hr-contract-preview">
                 <span>Trabajador</span>
                 <strong>{selectedWorker ? `${selectedWorker.nombres} ${selectedWorker.apellidos}` : `${form.nombres} ${form.apellidos}` || 'Sin seleccion'}</strong>
-                <p>{form.cargo_postulado || selectedWorker?.cargo_postulado || 'Cargo pendiente'} | {formatPEN(toPayrollNumber(form.sueldo_pactado || selectedWorker?.sueldo_pactado))}</p>
+                <p>{form.cargo_postulado || selectedWorker?.cargo_postulado || 'Cargo pendiente'} | {formatCOP(toPayrollNumber(form.sueldo_pactado || selectedWorker?.sueldo_pactado))}</p>
                 <ul>
                   <li>Regimen laboral: {form.regimen_laboral}</li>
                   <li>Sistema pensionario: {form.pension_system}</li>
                   <li>Centro de costo: {form.area_centro_costo}</li>
-                  <li>Incluye anexos, ficha T-Registro y validaciones legales.</li>
+                  <li>Incluye anexos, ficha de afiliación y validaciones legales.</li>
                 </ul>
               </div>
             </div>
@@ -1586,7 +1586,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                 <div>
                   <strong style={{ fontSize: 16, letterSpacing: '0.06em' }}>BOLETA DE PAGO</strong>
                   <span style={{ display: 'block', color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
-                    Periodo mayo 2026 · Ley 29783 · PCGE Perú
+                    Periodo mayo 2026 · Decreto 1072/2015 · PUC Colombia
                   </span>
                 </div>
               </div>
@@ -1595,7 +1595,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                   {companyInfo?.legal_name || '— Configure la empresa —'}
                 </strong>
                 <span style={{ display: 'block', color: 'rgba(255,255,255,0.7)', fontSize: 12, marginTop: 2 }}>
-                  {companyInfo?.ruc ? `RUC: ${companyInfo.ruc}` : 'RUC no configurado'}
+                  {companyInfo?.nit ? `NIT: ${companyInfo.nit}` : 'NIT no configurado'}
                 </span>
               </div>
             </header>
@@ -1615,7 +1615,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                   {selectedWorker ? `${selectedWorker.nombres} ${selectedWorker.apellidos}` : `${form.nombres} ${form.apellidos}` || 'Sin selección'}
                 </strong>
               </div>
-              <div><span>DNI</span><strong>{form.dni || selectedWorker?.dni || '-'}</strong></div>
+              <div><span>CEDULA</span><strong>{form.cedula || selectedWorker?.cedula || '-'}</strong></div>
               <div><span>Cargo</span><strong>{form.cargo_postulado || selectedWorker?.cargo_postulado || '-'}</strong></div>
               <div><span>Pensión</span><strong style={{ color: '#58a6ff' }}>{form.pension_system || selectedWorker?.pension_system || '-'}</strong></div>
             </section>
@@ -1626,30 +1626,30 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                 <h3 style={{ background: 'linear-gradient(90deg, #238636, #2ea043)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span>📈</span> Ingresos
                 </h3>
-                <p><span>Sueldo básico</span><strong style={{ color: '#3fb950' }}>{formatPEN(toPayrollNumber(form.sueldo_pactado || selectedWorker?.sueldo_pactado))}</strong></p>
-                <p><span>Asignación familiar</span><strong>{formatPEN(toPayrollNumber(form.asignacion_familiar))}</strong></p>
-                <p><span>Horas extras</span><strong>{formatPEN(toPayrollNumber(form.horas_extras))}</strong></p>
-                <p><span>Bonificaciones</span><strong>{formatPEN(toPayrollNumber(form.bonificaciones))}</strong></p>
-                <p><span>Comisiones</span><strong>{formatPEN(toPayrollNumber(form.comisiones))}</strong></p>
-                <p><span>Gratificaciones</span><strong>{formatPEN(toPayrollNumber(form.gratificaciones))}</strong></p>
+                <p><span>Sueldo básico</span><strong style={{ color: '#3fb950' }}>{formatCOP(toPayrollNumber(form.sueldo_pactado || selectedWorker?.sueldo_pactado))}</strong></p>
+                <p><span>Asignación familiar</span><strong>{formatCOP(toPayrollNumber(form.asignacion_familiar))}</strong></p>
+                <p><span>Horas extras</span><strong>{formatCOP(toPayrollNumber(form.horas_extras))}</strong></p>
+                <p><span>Bonificaciones</span><strong>{formatCOP(toPayrollNumber(form.bonificaciones))}</strong></p>
+                <p><span>Comisiones</span><strong>{formatCOP(toPayrollNumber(form.comisiones))}</strong></p>
+                <p><span>Primas de servicios</span><strong>{formatCOP(toPayrollNumber(form.primas de servicios))}</strong></p>
                 <footer style={{ background: 'rgba(63,185,80,0.1)', borderTop: '2px solid #3fb950' }}>
                   <span>Total ingresos</span>
-                  <strong style={{ color: '#3fb950', fontSize: 15 }}>{formatPEN(totals.ingresos)}</strong>
+                  <strong style={{ color: '#3fb950', fontSize: 15 }}>{formatCOP(totals.ingresos)}</strong>
                 </footer>
               </article>
               <article>
                 <h3 style={{ background: 'linear-gradient(90deg, #b91c1c, #dc2626)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span>📉</span> Descuentos
                 </h3>
-                <p><span>AFP / ONP</span><strong style={{ color: '#f85149' }}>{formatPEN(toPayrollNumber(form.afp_onp_monto))}</strong></p>
-                <p><span>Renta quinta</span><strong>{formatPEN(toPayrollNumber(form.renta_quinta))}</strong></p>
-                <p><span>Adelantos</span><strong>{formatPEN(toPayrollNumber(form.adelantos))}</strong></p>
-                <p><span>Préstamos</span><strong>{formatPEN(toPayrollNumber(form.prestamos))}</strong></p>
-                <p><span>Faltas / tardanzas</span><strong>{formatPEN(toPayrollNumber(form.faltas_tardanzas))}</strong></p>
-                <p><span>EsSalud (empleador)</span><strong>{formatPEN(toPayrollNumber(form.essalud))}</strong></p>
+                <p><span>FONDO_PENSION / COLPENSIONES</span><strong style={{ color: '#f85149' }}>{formatCOP(toPayrollNumber(form.afp_onp_monto))}</strong></p>
+                <p><span>Renta quinta</span><strong>{formatCOP(toPayrollNumber(form.renta_quinta))}</strong></p>
+                <p><span>Adelantos</span><strong>{formatCOP(toPayrollNumber(form.adelantos))}</strong></p>
+                <p><span>Préstamos</span><strong>{formatCOP(toPayrollNumber(form.prestamos))}</strong></p>
+                <p><span>Faltas / tardanzas</span><strong>{formatCOP(toPayrollNumber(form.faltas_tardanzas))}</strong></p>
+                <p><span>EPS (empleador)</span><strong>{formatCOP(toPayrollNumber(form.aporte_salud))}</strong></p>
                 <footer style={{ background: 'rgba(248,81,73,0.08)', borderTop: '2px solid #f85149' }}>
                   <span>Total descuentos</span>
-                  <strong style={{ color: '#f85149', fontSize: 15 }}>{formatPEN(totals.descuentos)}</strong>
+                  <strong style={{ color: '#f85149', fontSize: 15 }}>{formatCOP(totals.descuentos)}</strong>
                 </footer>
               </article>
             </section>
@@ -1668,14 +1668,14 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                 </span>
               </div>
               <strong style={{ fontSize: 28, fontVariantNumeric: 'tabular-nums', textShadow: '0 2px 8px rgba(0,0,0,0.3)' }}>
-                {formatPEN(totals.neto)}
+                {formatCOP(totals.neto)}
               </strong>
             </div>
           </div>
 
           <aside className="hr-window-side">
             <strong style={{ fontSize: 14, color: '#58a6ff', display: 'flex', alignItems: 'center', gap: 6 }}>
-              <span>📊</span> Asiento PCGE sugerido
+              <span>📊</span> Asiento PUC sugerido
             </strong>
             <div style={{
               background: '#0d1117', border: '1px solid #30363d', borderRadius: 8,
@@ -1683,7 +1683,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               lineHeight: 1.8,
             }}>
               <div style={{ color: '#f85149' }}>62xx <span style={{ color: '#e6edf3' }}>Gastos de personal</span></div>
-              <div style={{ color: '#d29922' }}>40xx <span style={{ color: '#e6edf3' }}>Tributos (EsSalud)</span></div>
+              <div style={{ color: '#d29922' }}>40xx <span style={{ color: '#e6edf3' }}>Tributos (EPS)</span></div>
               <div style={{ color: '#3fb950' }}>41xx <span style={{ color: '#e6edf3' }}>Remuneraciones por pagar</span></div>
               <div style={{ color: '#58a6ff' }}>79xx <span style={{ color: '#e6edf3' }}>Cargas imputables</span></div>
             </div>
@@ -1693,7 +1693,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
               display: 'flex', alignItems: 'center', gap: 8,
             }}>
               <span style={{ fontSize: 18 }}>✅</span>
-              <span>Liquidación verificada · Ley 29783 activa · T-Registro al día</span>
+              <span>Liquidación verificada · Decreto 1072/2015 activo · Afiliación al día</span>
             </div>
             <button type="button" className="btn-fluent-primary" style={{ width: '100%', justifyContent: 'center', gap: 8 }}>
               <span>🖨️</span> Imprimir / Descargar PDF
@@ -1704,3 +1704,4 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     </div>
   );
 };
+

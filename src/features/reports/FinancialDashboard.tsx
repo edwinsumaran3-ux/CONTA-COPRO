@@ -1,8 +1,8 @@
-/**
+﻿/**
  * CXC / CXP — Cuentas por Cobrar y por Pagar
  * Datos reales: GET /api/v1/reports/accounts-receivable/aging
  *               GET /api/v1/reports/accounts-payable/aging
- * PCGE: 1211 / 1212 (CXC) · 4211 / 4212 (CXP)
+ * PUC: 1211 / 130505 (CXC) · 4211 / 220505 (CXP)
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 
@@ -30,7 +30,7 @@ const TENANT_ID = '11111111-1111-1111-1111-111111111111';
 
 /* ─── Tipos ─── */
 interface AgingDocument {
-  partner_ruc?: string;
+  partner_nit?: string;
   partner_name?: string;
   document_type?: string;
   document_series?: string;
@@ -65,21 +65,21 @@ const toN = (v: string | number | undefined | null) => {
   return isFinite(n) ? n : 0;
 };
 const fmt = (n: number) =>
-  `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `$ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtDate = (s?: string) => {
   if (!s) return '—';
   try { return new Date(s).toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
   catch { return s; }
 };
 
-/* ─── PCGE relevante para CXC/CXP ─── */
-const PCGE_CXCXP = [
+/* ─── PUC relevante para CXC/CXP ─── */
+const PUC_CXCXP = [
   { code: '1211', name: 'Facturas por cobrar — terceros',   tipo: 'CXC', color: C.green  },
-  { code: '1212', name: 'Letras por cobrar — terceros',     tipo: 'CXC', color: C.green  },
+  { code: '130505', name: 'Letras por cobrar — terceros',     tipo: 'CXC', color: C.green  },
   { code: '1213', name: 'Honorarios por cobrar',            tipo: 'CXC', color: C.green  },
   { code: '1611', name: 'Préstamos a terceros',             tipo: 'CXC', color: C.accent },
   { code: '4211', name: 'Facturas por pagar — terceros',    tipo: 'CXP', color: C.red    },
-  { code: '4212', name: 'Letras por pagar — terceros',      tipo: 'CXP', color: C.red    },
+  { code: '220505', name: 'Letras por pagar — terceros',      tipo: 'CXP', color: C.red    },
   { code: '4213', name: 'Honorarios por pagar',             tipo: 'CXP', color: C.orange },
   { code: '4511', name: 'Instituciones financieras — CP',   tipo: 'CXP', color: C.red    },
 ];
@@ -129,7 +129,7 @@ export const FinancialDashboard = () => {
   const [apData,    setApData]    = useState<AgingReport | null>(null);
   const [loading,   setLoading]   = useState(false);
   const [message,   setMessage]   = useState('');
-  const [activeTab, setActiveTab] = useState<'cxc' | 'cxp' | 'pcge'>('cxc');
+  const [activeTab, setActiveTab] = useState<'cxc' | 'cxp' | 'puc'>('cxc');
   const [search,    setSearch]    = useState('');
 
   /* ── Auth ── */
@@ -195,7 +195,7 @@ export const FinancialDashboard = () => {
     return activeData.documents.filter(d =>
       !q ||
       (d.partner_name || '').toLowerCase().includes(q) ||
-      (d.partner_ruc  || '').includes(q) ||
+      (d.partner_nit  || '').includes(q) ||
       (d.document_series && `${d.document_series}-${d.document_number}`).toLowerCase().includes(q)
     );
   }, [activeData, search]);
@@ -226,7 +226,7 @@ export const FinancialDashboard = () => {
               Cuentas por Cobrar / Pagar — CXC / CXP
             </h2>
             <p style={{ margin: 0, fontSize: 10, color: C.textDim }}>
-              PCGE: 1211–1213 (CXC) · 4211–4213 (CXP) · Aging real desde la base de datos
+              PUC: 1211–1213 (CXC) · 4211–4213 (CXP) · Aging real desde la base de datos
               {message && <> · <span style={{ color: C.accent }}>{message}</span></>}
             </p>
           </div>
@@ -291,7 +291,7 @@ export const FinancialDashboard = () => {
               <span style={{ fontSize: 14 }}>💚</span>
               <div>
                 <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: C.text }}>Aging — Cuentas por COBRAR (CXC)</p>
-                <p style={{ margin: 0, fontSize: 10, color: C.textDim }}>Cta. 1211 · 1212 · al {fmtDate(arData?.as_of)}</p>
+                <p style={{ margin: 0, fontSize: 10, color: C.textDim }}>Cta. 1211 · 130505 · al {fmtDate(arData?.as_of)}</p>
               </div>
               <span style={{ marginLeft: 'auto', fontSize: 14, fontWeight: 900, color: C.green, fontFamily: 'Consolas, monospace' }}>
                 {fmt(arTotal)}
@@ -322,7 +322,7 @@ export const FinancialDashboard = () => {
               <span style={{ fontSize: 14 }}>❤️</span>
               <div>
                 <p style={{ margin: 0, fontSize: 12, fontWeight: 700, color: C.text }}>Aging — Cuentas por PAGAR (CXP)</p>
-                <p style={{ margin: 0, fontSize: 10, color: C.textDim }}>Cta. 4211 · 4212 · al {fmtDate(apData?.as_of)}</p>
+                <p style={{ margin: 0, fontSize: 10, color: C.textDim }}>Cta. 4211 · 220505 · al {fmtDate(apData?.as_of)}</p>
               </div>
               <span style={{ marginLeft: 'auto', fontSize: 14, fontWeight: 900, color: C.red, fontFamily: 'Consolas, monospace' }}>
                 {fmt(apTotal)}
@@ -348,7 +348,7 @@ export const FinancialDashboard = () => {
           {([
             { id: 'cxc', label: '💚 Por Cobrar (CXC)', count: arData?.documents.length ?? 0 },
             { id: 'cxp', label: '❤️ Por Pagar (CXP)',  count: apData?.documents.length ?? 0 },
-            { id: 'pcge', label: '📋 Cuentas PCGE',    count: PCGE_CXCXP.length },
+            { id: 'puc', label: '📋 Cuentas PUC',    count: PUC_CXCXP.length },
           ] as const).map(t => (
             <button key={t.id} type="button" onClick={() => setActiveTab(t.id)} style={{
               flex: 1, padding: '8px 12px', fontSize: 11, fontWeight: 700,
@@ -381,7 +381,7 @@ export const FinancialDashboard = () => {
             }}>
               <div>
                 <span style={{ fontSize: 12, fontWeight: 700, color: C.text }}>
-                  {activeTab === 'cxc' ? 'Documentos por Cobrar — Cta. 1211/1212' : 'Documentos por Pagar — Cta. 4211/4212'}
+                  {activeTab === 'cxc' ? 'Documentos por Cobrar — Cta. 1211/130505' : 'Documentos por Pagar — Cta. 4211/220505'}
                 </span>
                 <p style={{ margin: '2px 0 0', fontSize: 10, color: C.textDim }}>
                   {filteredDocs.length} documentos · Total: {fmt(activeOverdue > 0 ? activeTotal : 0)}
@@ -391,7 +391,7 @@ export const FinancialDashboard = () => {
               <input
                 value={search}
                 onChange={e => setSearch(e.target.value)}
-                placeholder="Buscar por RUC, nombre o documento..."
+                placeholder="Buscar por NIT, nombre o documento..."
                 style={{
                   background: C.bgRow, border: `1px solid ${C.border}`, borderRadius: 6,
                   color: C.text, padding: '5px 10px', fontSize: 11, width: 260,
@@ -403,7 +403,7 @@ export const FinancialDashboard = () => {
               <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                 <thead>
                   <tr style={{ background: C.header }}>
-                    {['RUC / PARTNER', 'NOMBRE', 'DOCUMENTO', 'EMISIÓN', 'VENCIMIENTO', 'DÍAS MORA', 'ANTIGÜEDAD', 'SALDO', 'CUENTA'].map((h, i) => (
+                    {['NIT / PARTNER', 'NOMBRE', 'DOCUMENTO', 'EMISIÓN', 'VENCIMIENTO', 'DÍAS MORA', 'ANTIGÜEDAD', 'SALDO', 'CUENTA'].map((h, i) => (
                       <th key={i} style={{
                         padding: '8px 10px', textAlign: i >= 5 && i <= 7 ? 'right' : 'left',
                         fontSize: 10, fontWeight: 700, color: C.textMut,
@@ -436,7 +436,7 @@ export const FinancialDashboard = () => {
                         onMouseLeave={e => { (e.currentTarget as HTMLElement).style.background = i % 2 === 1 ? C.bgRow : C.bgCard; }}
                       >
                         <td style={{ padding: '8px 10px', color: C.textMut, fontFamily: 'Consolas, monospace', fontSize: 11 }}>
-                          {d.partner_ruc || '—'}
+                          {d.partner_nit || '—'}
                         </td>
                         <td style={{ padding: '8px 10px', fontWeight: 600, color: C.text, maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {d.partner_name || '—'}
@@ -489,8 +489,8 @@ export const FinancialDashboard = () => {
           </div>
         )}
 
-        {/* ── TAB PCGE ── */}
-        {activeTab === 'pcge' && (
+        {/* ── TAB PUC ── */}
+        {activeTab === 'puc' && (
           <div style={{
             background: C.bgCard, border: `1px solid ${C.border}`,
             borderRadius: 10, overflow: 'hidden',
@@ -503,7 +503,7 @@ export const FinancialDashboard = () => {
                 Plan General Contable — Cuentas CXC / CXP
               </span>
               <p style={{ margin: '2px 0 0', fontSize: 10, color: C.textDim }}>
-                Cuentas PCGE directamente vinculadas al módulo de Cuentas por Cobrar y Pagar
+                Cuentas PUC directamente vinculadas al módulo de Cuentas por Cobrar y Pagar
               </p>
             </div>
             <div style={{ overflowX: 'auto' }}>
@@ -521,7 +521,7 @@ export const FinancialDashboard = () => {
                   </tr>
                 </thead>
                 <tbody>
-                  {PCGE_CXCXP.map((c, i) => {
+                  {PUC_CXCXP.map((c, i) => {
                     const isCXC = c.tipo === 'CXC';
                     return (
                       <tr
@@ -560,3 +560,5 @@ export const FinancialDashboard = () => {
     </div>
   );
 };
+
+

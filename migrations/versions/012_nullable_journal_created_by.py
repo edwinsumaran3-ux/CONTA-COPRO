@@ -1,7 +1,7 @@
 from alembic import op
 
 revision = "012_nullable_journal_created_by"
-down_revision = "011_advanced_sql_engine"
+down_revision = "011_colombia_nomina"
 branch_labels = None
 depends_on = None
 

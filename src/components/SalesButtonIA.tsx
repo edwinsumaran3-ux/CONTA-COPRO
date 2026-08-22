@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+﻿import React, { useRef, useState } from 'react';
 import { Bot24Regular, Checkmark24Regular } from '@fluentui/react-icons';
 import { useTenantStore } from '@/hooks/useTenantStore';
 import { handleAIVisionProcess } from '@/services/MagicSalesButton';
@@ -85,3 +85,6 @@ export const SalesButtonIA = ({ onComplete }: SalesButtonIAProps) => {
     </div>
   );
 };
+
+
+

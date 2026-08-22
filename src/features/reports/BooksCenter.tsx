@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { Badge, Button, Field, Input } from '@fluentui/react-components';
 
 type Props = {
@@ -88,7 +88,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
     setLoading(true);
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/books/status?year=${year}&month=${month}`, { headers });
+      const response = await fetch(`${apiBase}/reports/book$status?year=${year}&month=${month}`, { headers });
       if (!response.ok) {
         throw new Error('No se pudo consultar estado');
       }
@@ -105,7 +105,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
   const loadHistory = async () => {
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/books/packages?period=${year}-${month.padStart(2, '0')}`, { headers });
+      const response = await fetch(`${apiBase}/reports/book$packages?period=${year}-${month.padStart(2, '0')}`, { headers });
       if (!response.ok) {
         throw new Error('No se pudo cargar historial');
       }
@@ -119,7 +119,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
     setLoading(true);
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/books/generate`, {
+      const response = await fetch(`${apiBase}/reports/book$generate`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ year: Number.parseInt(year, 10), month: Number.parseInt(month, 10) }),
@@ -145,10 +145,10 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
     downloadBase64(pack.download.filename, pack.download.content_base64);
   };
 
-  const submitSunat = async (packageId: string) => {
+  const submitDian = async (packageId: string) => {
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/books/packages/${packageId}/submit-sunat`, {
+      const response = await fetch(`${apiBase}/reports/book$package$${packageId}/submit-dian`, {
         method: 'POST',
         headers,
       });
@@ -156,10 +156,10 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
         throw new Error('No se pudo enviar paquete');
       }
       const payload = await response.json();
-      setMessage(`Paquete enviado a SUNAT. Submission: ${payload.submission_id}`);
+      setMessage(`Paquete enviado a DIAN. Submission: ${payload.submission_id}`);
       await loadHistory();
     } catch {
-      setMessage('Error enviando paquete de libros a SUNAT.');
+      setMessage('Error enviando paquete de libros a DIAN.');
     }
   };
 
@@ -242,8 +242,8 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
                 <td>{item.status}</td>
                 <td>{item.filename}</td>
                 <td>
-                  <button type="button" onClick={() => submitSunat(item.package_id)}>
-                    Enviar SUNAT
+                  <button type="button" onClick={() => submitDian(item.package_id)}>
+                    Enviar DIAN
                   </button>
                 </td>
               </tr>
@@ -257,3 +257,5 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
     </div>
   );
 };
+
+

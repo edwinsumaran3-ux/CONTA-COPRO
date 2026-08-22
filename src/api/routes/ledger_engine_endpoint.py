@@ -29,13 +29,13 @@ class LedgerEngineRequest(BaseModel):
     )
     transaction_type: str = Field(..., description="Tipo: FACTURA, RECIBO, TRANSFERENCIA, etc")
     amount: Decimal = Field(..., gt=0, description="Monto de la transacción")
-    currency: str = Field(default="PEN", description="PEN o USD")
-    igv_included: bool = Field(default=True, description="Si el monto incluye IGV")
+    currency: str = Field(default="COP", description="COP o USD")
+    iva_included: bool = Field(default=True, description="Si el monto incluye IVA")
     cost_center: str | None = Field(None, description="Centro de costo")
-    supplier_ruc: str | None = Field(None, description="RUC del proveedor (para compras)")
-    customer_ruc: str | None = Field(None, description="RUC del cliente (para ventas)")
+    supplier_nit: str | None = Field(None, description="NIT del proveedor (para compras)")
+    customer_nit: str | None = Field(None, description="NIT del cliente (para ventas)")
     payment_method: str | None = Field(None, description="TRANSFERENCIA, CHEQUE, EFECTIVO, etc")
-    service_code: str | None = Field(None, description="Código de servicio para detracciones")
+    service_code: str | None = Field(None, description="Código de servicio para rete_fuentees")
     doc_type_code: str | None = Field(None, description="01=Factura, 03=Boleta, 07=NC, 08=ND")
     due_date: str | None = Field(None, description="Fecha de vencimiento (YYYY-MM-DD)")
     reference_id: str | None = Field(None, description="ID de referencia (factura anterior, etc)")
@@ -51,8 +51,8 @@ async def process_ledger_engine(
     The Ledger Engine: Procesamiento integrado de validación legal y contable.
     
     Flujo:
-    1. Unit A (Clasificación): Genera asientos contables según PCGE
-    2. Unit B (Cumplimiento): Valida contra SUNAT, Código Tributario, D. Leg. 728
+    1. Unit A (Clasificación): Genera asientos contables según PUC
+    2. Unit B (Cumplimiento): Valida contra DIAN, Estatuto Tributario y Código Sustantivo del Trabajo
     3. JSON Output: Retorna asientos, compliance checks y acciones requeridas
     4. Bloqueo: Si hay incumplimiento, lanza excepción (safe-by-default)
     
@@ -86,10 +86,10 @@ async def process_ledger_engine(
             transaction_type=request_body.transaction_type,
             amount=request_body.amount,
             currency=request_body.currency,
-            igv_included=request_body.igv_included,
+            iva_included=request_body.iva_included,
             cost_center=request_body.cost_center,
-            supplier_ruc=request_body.supplier_ruc,
-            customer_ruc=request_body.customer_ruc,
+            supplier_nit=request_body.supplier_nit,
+            customer_nit=request_body.customer_nit,
             payment_method=request_body.payment_method,
             service_code=request_body.service_code,
             doc_type_code=request_body.doc_type_code,

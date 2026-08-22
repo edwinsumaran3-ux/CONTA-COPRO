@@ -163,11 +163,11 @@ def main() -> int:
             add_result(results, "Books", "history", hist.status_code == 200, hist.status_code, "Historial consultado")
 
             if package_id:
-                submit = post_json(client, f"{base_url}/reports/books/packages/{package_id}/submit-sunat", {}, headers)
+                submit = post_json(client, f"{base_url}/reports/books/packages/{package_id}/submit-dian", {}, headers)
                 submit_payload = submit.json() if submit.status_code == 200 else {}
-                add_result(results, "Books", "submit-sunat", submit.status_code == 200 and bool(submit_payload.get("submission_id")), submit.status_code, submit_payload.get("submission_id", "Sin submission"))
+                add_result(results, "Books", "submit-dian", submit.status_code == 200 and bool(submit_payload.get("submission_id")), submit.status_code, submit_payload.get("submission_id", "Sin submission"))
             else:
-                add_result(results, "Books", "submit-sunat", False, None, "No package_id para enviar")
+                add_result(results, "Books", "submit-dian", False, None, "No package_id para enviar")
         except Exception as exc:  # noqa: BLE001
             add_result(results, "Books", "lifecycle", False, None, f"Error: {exc}")
 
@@ -240,7 +240,7 @@ def main() -> int:
 
         # Treasury + matching.
         try:
-            csv_content = "date,amount,reference,currency,type\n2026-05-10,100.00,F001-000123,PEN,STATEMENT\n"
+            csv_content = "date,amount,reference,currency,type\n2026-05-10,100.00,F001-000123,COP,STATEMENT\n"
             r_import = post_json(
                 client,
                 f"{base_url}/finance/treasury/import-statement",
@@ -248,7 +248,7 @@ def main() -> int:
                     "tenant_id": tenant_id,
                     "treasury_account_id": "22222222-2222-2222-2222-222222222222",
                     "csv_content": csv_content,
-                    "default_currency": "PEN",
+                    "default_currency": "COP",
                 },
                 headers,
             )
@@ -266,14 +266,14 @@ def main() -> int:
         except Exception as exc:  # noqa: BLE001
             add_result(results, "Treasury", "reconciliation", False, None, f"Error: {exc}")
 
-        # SUNAT ops.
+        # DIAN ops.
         try:
             q = get_json(client, f"{base_url}/tax/ops/queue-status", headers)
-            add_result(results, "SUNAT", "queue-status", q.status_code == 200, q.status_code, "Estado de cola")
+            add_result(results, "DIAN", "queue-status", q.status_code == 200, q.status_code, "Estado de cola")
             dlq = get_json(client, f"{base_url}/tax/ops/dlq?limit=5", headers)
-            add_result(results, "SUNAT", "dlq", dlq.status_code == 200, dlq.status_code, "DLQ consultada")
+            add_result(results, "DIAN", "dlq", dlq.status_code == 200, dlq.status_code, "DLQ consultada")
         except Exception as exc:  # noqa: BLE001
-            add_result(results, "SUNAT", "ops", False, None, f"Error: {exc}")
+            add_result(results, "DIAN", "ops", False, None, f"Error: {exc}")
 
         # Integrations and AI status.
         try:

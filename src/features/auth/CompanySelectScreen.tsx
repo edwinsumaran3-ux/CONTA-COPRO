@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+﻿import React, { useState } from 'react';
 import { useTenantStore, type Company } from '../../hooks/useTenantStore';
 import { PLAN_FEATURES } from '../../config/planFeatures';
 import type { Plan } from '../../config/planFeatures';
@@ -43,7 +43,7 @@ type Props = {
 export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, onSelectCompany }) => {
   const { companies, addCompany } = useTenantStore();
   const [showForm, setShowForm]   = useState(false);
-  const [ruc,     setRuc]         = useState('');
+  const [nit,     setNit]         = useState('');
   const [nombre,  setNombre]      = useState('');
   const [rubro,   setRubro]       = useState<Rubro>('CO');
   const [error,   setError]       = useState('');
@@ -54,17 +54,17 @@ export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, on
   const limitLabel = maxEmpresas === 0 ? 'Ilimitadas' : `${companies.length} / ${maxEmpresas}`;
 
   const handleAdd = () => {
-    if (!ruc.trim() || ruc.trim().length < 11) { setError('El RUC debe tener 11 dígitos.'); return; }
+    if (!nit.trim() || nit.trim().length < 11) { setError('Ingrese un NIT valido con digito de verificacion.'); return; }
     if (!nombre.trim()) { setError('Ingresa la razón social.'); return; }
     const company: Company = {
       id: `tenant-${Date.now()}`,
-      ruc: ruc.trim(),
+      nit: nit.trim(),
       businessName: nombre.trim(),
       rubro,
       rubros: [rubro],
     };
     addCompany(company);
-    setRuc(''); setNombre(''); setRubro('CO'); setError(''); setShowForm(false);
+    setNit(''); setNombre(''); setRubro('CO'); setError(''); setShowForm(false);
   };
 
   const inp: React.CSSProperties = {
@@ -122,7 +122,7 @@ export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, on
                 >
                   <div style={{ fontSize: 30, marginBottom: 10 }}>{rubroInfo?.icon || '🏢'}</div>
                   <div style={{ color: C.text, fontWeight: 800, fontSize: 14, marginBottom: 4, lineHeight: 1.3 }}>{c.businessName}</div>
-                  <div style={{ color: C.dim, fontSize: 11, marginBottom: 10 }}>RUC {c.ruc}</div>
+                  <div style={{ color: C.dim, fontSize: 11, marginBottom: 10 }}>NIT {c.nit}</div>
                   <div style={{ display: 'inline-flex', alignItems: 'center', gap: 5, background: `${C.blue}22`, border: `1px solid ${C.blue}44`, borderRadius: 20, padding: '2px 10px' }}>
                     <span style={{ color: C.accent, fontSize: 10, fontWeight: 700 }}>{rubroInfo?.label || c.rubro}</span>
                   </div>
@@ -196,9 +196,9 @@ export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, on
             </h3>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14, marginBottom: 14 }}>
               <div>
-                <label style={{ display: 'block', fontSize: 10, color: C.muted, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>RUC (11 dígitos) *</label>
-                <input value={ruc} onChange={e => { setRuc(e.target.value); setError(''); }}
-                  placeholder="20XXXXXXXXX" maxLength={11}
+                <label style={{ display: 'block', fontSize: 10, color: C.muted, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>NIT (11 dígitos) *</label>
+                <input value={nit} onChange={e => { setNit(e.target.value); setError(''); }}
+                  placeholder="900XXXXXX-X" maxLength={12}
                   style={{ ...inp, fontFamily: 'Consolas, monospace' }} />
               </div>
               <div>
@@ -224,7 +224,7 @@ export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, on
             </div>
             {error && <p style={{ margin: '0 0 12px', color: C.red, fontSize: 12 }}>⚠ {error}</p>}
             <div style={{ display: 'flex', gap: 10 }}>
-              <button type="button" onClick={() => { setShowForm(false); setError(''); setRuc(''); setNombre(''); }} style={{
+              <button type="button" onClick={() => { setShowForm(false); setError(''); setNit(''); setNombre(''); }} style={{
                 padding: '10px 20px', background: 'transparent', border: `1px solid ${C.border}`,
                 borderRadius: 9, color: C.muted, fontSize: 13, cursor: 'pointer',
                 fontFamily: "'Segoe UI', Arial, sans-serif",
@@ -257,3 +257,7 @@ export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, on
 };
 
 export default CompanySelectScreen;
+
+
+
+

@@ -1,0 +1,1949 @@
+===== src\data\pcge.py =====
+"""Plan Contable General Empresarial (PCGE) — Peru 2024.
+
+Each entry: (code, name, statement, nature, accepts_cost_center, accepts_partner)
+  statement : "BALANCE" | "PL"
+  nature    : "DEBIT"   | "CREDIT"
+"""
+
+PCGE_ACCOUNTS: list[tuple[str, str, str, str, bool, bool]] = [
+    # ─── ELEMENTO 1: Activo disponible y exigible ────────────────────────────
+    ("10", "Efectivo y Equivalentes de Efectivo", "BALANCE", "DEBIT", False, False),
+    ("101", "Caja", "BALANCE", "DEBIT", False, False),
+    ("1011", "Caja", "BALANCE", "DEBIT", False, False),
+    ("1012", "Fondos fijos", "BALANCE", "DEBIT", False, False),
+    ("102", "Fondos sujetos a restricción", "BALANCE", "DEBIT", False, False),
+    ("103", "Efectivo en tránsito", "BALANCE", "DEBIT", False, False),
+    ("104", "Cuentas corrientes en instituciones financieras", "BALANCE", "DEBIT", False, False),
+    ("1041", "Cuentas corrientes operativas", "BALANCE", "DEBIT", False, False),
+    ("1042", "Cuentas corrientes – detracciones", "BALANCE", "DEBIT", False, False),
+    ("105", "Otros equivalentes de efectivo", "BALANCE", "DEBIT", False, False),
+    ("106", "Depósitos en instituciones financieras no bancarias", "BALANCE", "DEBIT", False, False),
+    ("11", "Inversiones Financieras", "BALANCE", "DEBIT", False, False),
+    ("111", "Inversiones mantenidas hasta el vencimiento", "BALANCE", "DEBIT", False, False),
+    ("112", "Activos financieros disponibles para la venta", "BALANCE", "DEBIT", False, False),
+    ("113", "Activos financieros al valor razonable", "BALANCE", "DEBIT", False, False),
+    ("114", "Inversiones en asociadas", "BALANCE", "DEBIT", False, False),
+    ("115", "Otras inversiones financieras", "BALANCE", "DEBIT", False, False),
+    ("12", "Cuentas por Cobrar Comerciales – Terceros", "BALANCE", "DEBIT", False, True),
+    ("121", "Facturas, boletas y otros comprobantes por cobrar", "BALANCE", "DEBIT", False, True),
+    ("1212", "Emitidas en cartera", "BALANCE", "DEBIT", False, True),
+    ("1213", "En descuento", "BALANCE", "DEBIT", False, True),
+    ("122", "Anticipos de clientes", "BALANCE", "DEBIT", False, True),
+    ("123", "Letras por cobrar", "BALANCE", "DEBIT", False, True),
+    ("13", "Cuentas por Cobrar Comerciales – Relacionadas", "BALANCE", "DEBIT", False, True),
+    ("131", "Facturas, boletas y otros comprobantes por cobrar", "BALANCE", "DEBIT", False, True),
+    ("132", "Anticipos recibidos", "BALANCE", "DEBIT", False, True),
+    ("133", "Letras por cobrar", "BALANCE", "DEBIT", False, True),
+    ("14", "Cuentas por Cobrar al Personal, Accionistas y Gerentes", "BALANCE", "DEBIT", False, True),
+    ("141", "Personal", "BALANCE", "DEBIT", False, True),
+    ("142", "Accionistas (socios)", "BALANCE", "DEBIT", False, True),
+    ("143", "Directores", "BALANCE", "DEBIT", False, True),
+    ("144", "Gerentes", "BALANCE", "DEBIT", False, True),
+    ("16", "Cuentas por Cobrar Diversas – Terceros", "BALANCE", "DEBIT", False, True),
+    ("161", "Préstamos", "BALANCE", "DEBIT", False, True),
+    ("162", "Reclamaciones a terceros", "BALANCE", "DEBIT", False, True),
+    ("163", "Intereses, regalías y dividendos", "BALANCE", "DEBIT", False, False),
+    ("164", "Depósitos otorgados en garantía", "BALANCE", "DEBIT", False, False),
+    ("165", "Venta de activo inmovilizado", "BALANCE", "DEBIT", False, False),
+    ("169", "Otras cuentas por cobrar diversas", "BALANCE", "DEBIT", False, False),
+    ("17", "Cuentas por Cobrar Diversas – Relacionadas", "BALANCE", "DEBIT", False, True),
+    ("171", "Préstamos a relacionadas", "BALANCE", "DEBIT", False, True),
+    ("172", "Reclamaciones a relacionadas", "BALANCE", "DEBIT", False, True),
+    ("173", "Intereses, regalías y dividendos", "BALANCE", "DEBIT", False, False),
+    ("18", "Servicios y Otros Contratados por Anticipado", "BALANCE", "DEBIT", False, False),
+    ("181", "Costos financieros", "BALANCE", "DEBIT", False, False),
+    ("182", "Seguros", "BALANCE", "DEBIT", False, False),
+    ("183", "Alquileres", "BALANCE", "DEBIT", False, False),
+    ("184", "Publicidad", "BALANCE", "DEBIT", False, False),
+    ("189", "Otros", "BALANCE", "DEBIT", False, False),
+    ("19", "Estimación de Cuentas de Cobranza Dudosa", "BALANCE", "CREDIT", False, False),
+    ("191", "Cuentas por cobrar comerciales – terceros", "BALANCE", "CREDIT", False, False),
+    ("192", "Cuentas por cobrar comerciales – relacionadas", "BALANCE", "CREDIT", False, False),
+    ("193", "Cuentas por cobrar al personal", "BALANCE", "CREDIT", False, False),
+    ("196", "Cuentas por cobrar diversas – terceros", "BALANCE", "CREDIT", False, False),
+    # ─── ELEMENTO 2: Activo realizable ──────────────────────────────────────
+    ("20", "Mercaderías", "BALANCE", "DEBIT", False, False),
+    ("201", "Mercaderías manufacturadas", "BALANCE", "DEBIT", False, False),
+    ("202", "Mercaderías adquiridas para la venta", "BALANCE", "DEBIT", False, False),
+    ("203", "Mercaderías agropecuarias y piscícolas", "BALANCE", "DEBIT", False, False),
+    ("21", "Productos Terminados", "BALANCE", "DEBIT", False, False),
+    ("211", "Productos manufacturados", "BALANCE", "DEBIT", False, False),
+    ("212", "Productos de extracción terminados", "BALANCE", "DEBIT", False, False),
+    ("22", "Subproductos, Desechos y Desperdicios", "BALANCE", "DEBIT", False, False),
+    ("23", "Productos en Proceso", "BALANCE", "DEBIT", False, False),
+    ("24", "Materias Primas", "BALANCE", "DEBIT", False, False),
+    ("241", "Materias primas para productos manufacturados", "BALANCE", "DEBIT", False, False),
+    ("25", "Materiales Auxiliares, Suministros y Repuestos", "BALANCE", "DEBIT", False, False),
+    ("251", "Materiales auxiliares", "BALANCE", "DEBIT", False, False),
+    ("252", "Suministros", "BALANCE", "DEBIT", False, False),
+    ("253", "Repuestos", "BALANCE", "DEBIT", False, False),
+    ("26", "Envases y Embalajes", "BALANCE", "DEBIT", False, False),
+    ("27", "Activos no Corrientes Mantenidos para la Venta", "BALANCE", "DEBIT", False, False),
+    ("28", "Existencias por Recibir", "BALANCE", "DEBIT", False, False),
+    ("29", "Desvalorización de Existencias", "BALANCE", "CREDIT", False, False),
+    ("291", "Mercaderías", "BALANCE", "CREDIT", False, False),
+    ("292", "Productos terminados", "BALANCE", "CREDIT", False, False),
+    ("299", "Otras existencias", "BALANCE", "CREDIT", False, False),
+    # ─── ELEMENTO 3: Activo inmovilizado ────────────────────────────────────
+    ("30", "Inversiones Inmobiliarias", "BALANCE", "DEBIT", False, False),
+    ("301", "Terrenos", "BALANCE", "DEBIT", False, False),
+    ("302", "Edificaciones", "BALANCE", "DEBIT", False, False),
+    ("303", "Otras inversiones inmobiliarias", "BALANCE", "DEBIT", False, False),
+    ("31", "Activos Adquiridos en Arrendamiento Financiero", "BALANCE", "DEBIT", False, False),
+    ("312", "Edificaciones", "BALANCE", "DEBIT", False, False),
+    ("313", "Maquinaria, equipo y otros", "BALANCE", "DEBIT", False, False),
+    ("32", "Activos Intangibles", "BALANCE", "DEBIT", False, False),
+    ("321", "Concesiones, licencias y otros derechos", "BALANCE", "DEBIT", False, False),
+    ("322", "Patentes y propiedad industrial", "BALANCE", "DEBIT", False, False),
+    ("323", "Datos y bases de datos", "BALANCE", "DEBIT", False, False),
+    ("324", "Programas de computadora (software)", "BALANCE", "DEBIT", False, False),
+    ("325", "Fórmulas, diseños y prototipos", "BALANCE", "DEBIT", False, False),
+    ("327", "Activos intangibles en curso", "BALANCE", "DEBIT", False, False),
+    ("329", "Otros activos intangibles", "BALANCE", "DEBIT", False, False),
+    ("33", "Inmuebles, Maquinaria y Equipo", "BALANCE", "DEBIT", False, False),
+    ("331", "Terrenos", "BALANCE", "DEBIT", False, False),
+    ("332", "Edificaciones", "BALANCE", "DEBIT", False, False),
+    ("333", "Maquinarias y equipos de explotación", "BALANCE", "DEBIT", False, False),
+    ("334", "Unidades de transporte", "BALANCE", "DEBIT", False, False),
+    ("335", "Muebles y enseres", "BALANCE", "DEBIT", False, False),
+    ("336", "Equipos diversos", "BALANCE", "DEBIT", False, False),
+    ("337", "Herramientas y unidades de reemplazo", "BALANCE", "DEBIT", False, False),
+    ("338", "Unidades por recibir", "BALANCE", "DEBIT", False, False),
+    ("339", "Obras en curso", "BALANCE", "DEBIT", False, False),
+    ("35", "Activos Biológicos", "BALANCE", "DEBIT", False, False),
+    ("37", "Activo Diferido", "BALANCE", "DEBIT", False, False),
+    ("371", "Impuesto a la renta diferido", "BALANCE", "DEBIT", False, False),
+    ("373", "Intereses diferidos", "BALANCE", "DEBIT", False, False),
+    ("38", "Otros Activos", "BALANCE", "DEBIT", False, False),
+    ("39", "Depreciación, Amortización y Agotamiento Acumulados", "BALANCE", "CREDIT", False, False),
+    ("391", "Depreciación acumulada", "BALANCE", "CREDIT", False, False),
+    ("3911", "Inmuebles, maquinaria y equipo – costo", "BALANCE", "CREDIT", False, False),
+    ("3912", "Inmuebles, maquinaria y equipo – revaluados", "BALANCE", "CREDIT", False, False),
+    ("3913", "Activos adquiridos en arrendamiento financiero", "BALANCE", "CREDIT", False, False),
+    ("392", "Amortización acumulada", "BALANCE", "CREDIT", False, False),
+    ("3921", "Intangibles – costo", "BALANCE", "CREDIT", False, False),
+    ("393", "Agotamiento acumulado", "BALANCE", "CREDIT", False, False),
+    ("395", "Depreciación acumulada – inversiones inmobiliarias", "BALANCE", "CREDIT", False, False),
+    # ─── ELEMENTO 4: Pasivo ─────────────────────────────────────────────────
+    ("40", "Tributos, Contraprestaciones y Aportes por Pagar", "BALANCE", "CREDIT", False, False),
+    ("401", "Gobierno central", "BALANCE", "CREDIT", False, False),
+    ("4011", "Impuesto a la renta", "BALANCE", "CREDIT", False, False),
+    ("40111", "Renta de tercera categoría", "BALANCE", "CREDIT", False, False),
+    ("40112", "Renta de cuarta categoría – retenciones", "BALANCE", "CREDIT", False, False),
+    ("40113", "Renta de quinta categoría – retenciones", "BALANCE", "CREDIT", False, False),
+    ("4012", "Impuesto general a las ventas", "BALANCE", "CREDIT", False, False),
+    ("40121", "IGV – cuenta propia", "BALANCE", "CREDIT", False, False),
+    ("40122", "IGV – por aplicar", "BALANCE", "CREDIT", False, False),
+    ("4013", "Impuesto selectivo al consumo", "BALANCE", "CREDIT", False, False),
+    ("4016", "Tributos municipales", "BALANCE", "CREDIT", False, False),
+    ("40161", "Impuesto predial", "BALANCE", "CREDIT", False, False),
+    ("40162", "Impuesto de alcabala", "BALANCE", "CREDIT", False, False),
+    ("4017", "Impuesto a las transacciones financieras", "BALANCE", "CREDIT", False, False),
+    ("4019", "Otros tributos al gobierno central", "BALANCE", "CREDIT", False, False),
+    ("403", "Instituciones públicas", "BALANCE", "CREDIT", False, False),
+    ("405", "Gobiernos locales", "BALANCE", "CREDIT", False, False),
+    ("407", "Administradoras de fondos de pensiones (AFP)", "BALANCE", "CREDIT", False, False),
+    ("4071", "AFP Integra", "BALANCE", "CREDIT", False, False),
+    ("4072", "AFP Prima", "BALANCE", "CREDIT", False, False),
+    ("4073", "AFP Profuturo", "BALANCE", "CREDIT", False, False),
+    ("4074", "AFP Habitat", "BALANCE", "CREDIT", False, False),
+    ("408", "Essalud", "BALANCE", "CREDIT", False, False),
+    ("41", "Remuneraciones y Participaciones por Pagar", "BALANCE", "CREDIT", False, False),
+    ("411", "Remuneraciones por pagar", "BALANCE", "CREDIT", False, False),
+    ("4111", "Sueldos y salarios por pagar", "BALANCE", "CREDIT", False, False),
+    ("412", "Vacaciones por pagar", "BALANCE", "CREDIT", False, False),
+    ("413", "Participaciones de los trabajadores por pagar", "BALANCE", "CREDIT", False, False),
+    ("415", "Beneficios sociales de los trabajadores por pagar", "BALANCE", "CREDIT", False, False),
+    ("4151", "CTS por pagar", "BALANCE", "CREDIT", False, False),
+    ("4152", "Indemnizaciones por pagar", "BALANCE", "CREDIT", False, False),
+    ("419", "Otras remuneraciones y participaciones por pagar", "BALANCE", "CREDIT", False, False),
+    ("42", "Cuentas por Pagar Comerciales – Terceros", "BALANCE", "CREDIT", False, True),
+    ("421", "Facturas, boletas y otros comprobantes por pagar", "BALANCE", "CREDIT", False, True),
+    ("4211", "No emitidas", "BALANCE", "CREDIT", False, True),
+    ("4212", "Emitidas", "BALANCE", "CREDIT", False, True),
+    ("422", "Anticipos a proveedores", "BALANCE", "CREDIT", False, True),
+    ("423", "Letras por pagar", "BALANCE", "CREDIT", False, True),
+    ("43", "Cuentas por Pagar Comerciales – Relacionadas", "BALANCE", "CREDIT", False, True),
+    ("431", "Facturas, boletas y otros comprobantes por pagar", "BALANCE", "CREDIT", False, True),
+    ("432", "Anticipos otorgados", "BALANCE", "CREDIT", False, True),
+    ("433", "Letras por pagar", "BALANCE", "CREDIT", False, True),
+    ("44", "Cuentas por Pagar a Accionistas, Directores y Gerentes", "BALANCE", "CREDIT", False, True),
+    ("441", "Accionistas o socios", "BALANCE", "CREDIT", False, True),
+    ("443", "Directores", "BALANCE", "CREDIT", False, True),
+    ("444", "Gerentes", "BALANCE", "CREDIT", False, True),
+    ("45", "Obligaciones Financieras", "BALANCE", "CREDIT", False, True),
+    ("451", "Préstamos de instituciones financieras", "BALANCE", "CREDIT", False, True),
+    ("452", "Contratos de arrendamiento financiero", "BALANCE", "CREDIT", False, False),
+    ("453", "Obligaciones emitidas", "BALANCE", "CREDIT", False, False),
+    ("455", "Costos de financiamiento por pagar", "BALANCE", "CREDIT", False, False),
+    ("459", "Otras obligaciones financieras", "BALANCE", "CREDIT", False, False),
+    ("46", "Cuentas por Pagar Diversas – Terceros", "BALANCE", "CREDIT", False, True),
+    ("461", "Reclamaciones de terceros", "BALANCE", "CREDIT", False, True),
+    ("463", "Intereses por pagar", "BALANCE", "CREDIT", False, False),
+    ("464", "Depósitos recibidos en garantía", "BALANCE", "CREDIT", False, False),
+    ("465", "Ingresos diferidos", "BALANCE", "CREDIT", False, False),
+    ("469", "Otras cuentas por pagar diversas", "BALANCE", "CREDIT", False, False),
+    ("47", "Cuentas por Pagar Diversas – Relacionadas", "BALANCE", "CREDIT", False, True),
+    ("471", "Reclamaciones de relacionadas", "BALANCE", "CREDIT", False, True),
+    ("473", "Intereses por pagar – relacionadas", "BALANCE", "CREDIT", False, False),
+    ("475", "Ingresos diferidos – relacionadas", "BALANCE", "CREDIT", False, False),
+    ("48", "Provisiones", "BALANCE", "CREDIT", False, False),
+    ("481", "Provisión para litigios", "BALANCE", "CREDIT", False, False),
+    ("482", "Provisión para garantías", "BALANCE", "CREDIT", False, False),
+    ("483", "Provisión para reestructuraciones", "BALANCE", "CREDIT", False, False),
+    ("484", "Provisión para protección medioambiental", "BALANCE", "CREDIT", False, False),
+    ("489", "Otras provisiones", "BALANCE", "CREDIT", False, False),
+    ("49", "Pasivo Diferido", "BALANCE", "CREDIT", False, False),
+    ("491", "Impuesto a la renta diferido", "BALANCE", "CREDIT", False, False),
+    ("492", "Participaciones diferidas", "BALANCE", "CREDIT", False, False),
+    # ─── ELEMENTO 5: Patrimonio ─────────────────────────────────────────────
+    ("50", "Capital", "BALANCE", "CREDIT", False, False),
+    ("501", "Capital social", "BALANCE", "CREDIT", False, False),
+    ("5011", "Acciones", "BALANCE", "CREDIT", False, False),
+    ("5012", "Participaciones", "BALANCE", "CREDIT", False, False),
+    ("502", "Capital por suscribir (deducción)", "BALANCE", "DEBIT", False, False),
+    ("503", "Capital en trámite de inscripción", "BALANCE", "CREDIT", False, False),
+    ("51", "Acciones de Inversión", "BALANCE", "CREDIT", False, False),
+    ("52", "Capital Adicional", "BALANCE", "CREDIT", False, False),
+    ("521", "Primas", "BALANCE", "CREDIT", False, False),
+    ("522", "Redención de acciones de inversión", "BALANCE", "CREDIT", False, False),
+    ("56", "Resultados No Realizados", "BALANCE", "CREDIT", False, False),
+    ("57", "Excedente de Revaluación", "BALANCE", "CREDIT", False, False),
+    ("571", "Excedente de revaluación – propiedades, planta y equipo", "BALANCE", "CREDIT", False, False),
+    ("572", "Excedente de revaluación – activos intangibles", "BALANCE", "CREDIT", False, False),
+    ("58", "Reservas", "BALANCE", "CREDIT", False, False),
+    ("581", "Reserva legal", "BALANCE", "CREDIT", False, False),
+    ("582", "Reserva estatutaria", "BALANCE", "CREDIT", False, False),
+    ("583", "Reserva facultativa", "BALANCE", "CREDIT", False, False),
+    ("584", "Capitalización", "BALANCE", "CREDIT", False, False),
+    ("59", "Resultados Acumulados", "BALANCE", "CREDIT", False, False),
+    ("591", "Utilidades no distribuidas", "BALANCE", "CREDIT", False, False),
+    ("592", "Pérdidas acumuladas", "BALANCE", "DEBIT", False, False),
+    ("593", "Utilidad del ejercicio", "BALANCE", "CREDIT", False, False),
+    ("594", "Pérdida del ejercicio", "BALANCE", "DEBIT", False, False),
+    # ─── ELEMENTO 6: Gastos por Naturaleza ──────────────────────────────────
+    ("60", "Compras", "PL", "DEBIT", False, True),
+    ("601", "Mercaderías", "PL", "DEBIT", False, True),
+    ("6011", "Mercaderías manufacturadas", "PL", "DEBIT", False, True),
+    ("6012", "Mercaderías agropecuarias y piscícolas", "PL", "DEBIT", False, True),
+    ("6013", "Mercaderías adquiridas para uso", "PL", "DEBIT", False, True),
+    ("602", "Materias primas", "PL", "DEBIT", False, True),
+    ("6021", "Materias primas para productos manufacturados", "PL", "DEBIT", False, True),
+    ("603", "Materiales auxiliares, suministros y repuestos", "PL", "DEBIT", False, True),
+    ("6031", "Materiales auxiliares", "PL", "DEBIT", False, True),
+    ("6032", "Suministros", "PL", "DEBIT", False, True),
+    ("6033", "Repuestos", "PL", "DEBIT", False, True),
+    ("604", "Envases y embalajes", "PL", "DEBIT", False, True),
+    ("605", "Suministros diversos", "PL", "DEBIT", False, True),
+    ("609", "Costos vinculados con las compras", "PL", "DEBIT", False, False),
+    ("61", "Variación de Existencias", "PL", "DEBIT", False, False),
+    ("611", "Variación de mercaderías", "PL", "DEBIT", False, False),
+    ("612", "Variación de materias primas", "PL", "DEBIT", False, False),
+    ("613", "Variación de materiales auxiliares, suministros y repuestos", "PL", "DEBIT", False, False),
+    ("614", "Variación de envases y embalajes", "PL", "DEBIT", False, False),
+    ("62", "Gastos de Personal, Directores y Gerentes", "PL", "DEBIT", True, False),
+    ("621", "Remuneraciones", "PL", "DEBIT", True, False),
+    ("6211", "Sueldos y salarios", "PL", "DEBIT", True, False),
+    ("6212", "Comisiones", "PL", "DEBIT", True, False),
+    ("6213", "Vacaciones", "PL", "DEBIT", True, False),
+    ("6214", "Gratificaciones", "PL", "DEBIT", True, False),
+    ("6215", "Bonificaciones", "PL", "DEBIT", True, False),
+    ("622", "Otras remuneraciones", "PL", "DEBIT", True, False),
+    ("623", "Indemnizaciones al personal", "PL", "DEBIT", True, False),
+    ("6231", "Compensación por tiempo de servicios (CTS)", "PL", "DEBIT", True, False),
+    ("624", "Capacitación", "PL", "DEBIT", True, False),
+    ("625", "Atención al personal", "PL", "DEBIT", True, False),
+    ("627", "Seguridad y previsión social", "PL", "DEBIT", True, False),
+    ("6271", "Régimen de prestaciones de salud (Essalud)", "PL", "DEBIT", True, False),
+    ("6272", "Régimen de pensiones", "PL", "DEBIT", True, False),
+    ("629", "Beneficios sociales de los trabajadores", "PL", "DEBIT", True, False),
+    ("63", "Gastos de Servicios Prestados por Terceros", "PL", "DEBIT", True, True),
+    ("631", "Transporte, correos y gastos de viaje", "PL", "DEBIT", True, True),
+    ("6311", "Transporte", "PL", "DEBIT", True, True),
+    ("6312", "Correos y telecomunicaciones", "PL", "DEBIT", True, True),
+    ("6313", "Gastos de viaje", "PL", "DEBIT", True, True),
+    ("632", "Asesoría y consultoría", "PL", "DEBIT", True, True),
+    ("633", "Producción encargada a terceros", "PL", "DEBIT", True, True),
+    ("634", "Mantenimiento y reparaciones", "PL", "DEBIT", True, True),
+    ("635", "Alquileres", "PL", "DEBIT", True, True),
+    ("6351", "Arrendamiento de inmuebles", "PL", "DEBIT", True, True),
+    ("6352", "Arrendamiento de muebles", "PL", "DEBIT", True, True),
+    ("636", "Servicios básicos", "PL", "DEBIT", True, False),
+    ("6361", "Energía eléctrica", "PL", "DEBIT", True, False),
+    ("6362", "Gas", "PL", "DEBIT", True, False),
+    ("6363", "Agua", "PL", "DEBIT", True, False),
+    ("637", "Publicidad, publicaciones y relaciones públicas", "PL", "DEBIT", True, True),
+    ("638", "Servicios de gestión y similares", "PL", "DEBIT", True, True),
+    ("6381", "Gestión", "PL", "DEBIT", True, True),
+    ("6382", "Comisiones a terceros", "PL", "DEBIT", True, True),
+    ("6385", "Seguridad y vigilancia", "PL", "DEBIT", True, True),
+    ("639", "Otros servicios prestados por terceros", "PL", "DEBIT", True, True),
+    ("64", "Gastos por Tributos", "PL", "DEBIT", True, False),
+    ("641", "Gobierno central", "PL", "DEBIT", True, False),
+    ("6411", "Impuesto a las transacciones financieras (ITF)", "PL", "DEBIT", True, False),
+    ("6412", "Impuesto temporal a los activos netos (ITAN)", "PL", "DEBIT", True, False),
+    ("6413", "Derechos arancelarios", "PL", "DEBIT", True, False),
+    ("6419", "Otros tributos al gobierno central", "PL", "DEBIT", True, False),
+    ("643", "Gobierno local", "PL", "DEBIT", True, False),
+    ("6431", "Impuesto predial", "PL", "DEBIT", True, False),
+    ("6432", "Arbitrios municipales", "PL", "DEBIT", True, False),
+    ("649", "Otros tributos", "PL", "DEBIT", True, False),
+    ("65", "Otros Gastos de Gestión", "PL", "DEBIT", True, False),
+    ("651", "Seguros", "PL", "DEBIT", True, False),
+    ("652", "Regalías", "PL", "DEBIT", True, True),
+    ("653", "Suscripciones", "PL", "DEBIT", True, False),
+    ("654", "Licencias y derechos de vigencia", "PL", "DEBIT", True, False),
+    ("655", "Costo neto de enajenación de activos inmovilizados", "PL", "DEBIT", True, False),
+    ("656", "Suministros de oficina", "PL", "DEBIT", True, False),
+    ("657", "Gastos de representación", "PL", "DEBIT", True, False),
+    ("659", "Otros gastos de gestión", "PL", "DEBIT", True, False),
+    ("66", "Pérdida por Medición de Activos al Valor Razonable", "PL", "DEBIT", True, False),
+    ("661", "Inversiones inmobiliarias", "PL", "DEBIT", True, False),
+    ("663", "Activos biológicos", "PL", "DEBIT", True, False),
+    ("67", "Gastos Financieros", "PL", "DEBIT", False, True),
+    ("671", "Pérdida por instrumento financiero", "PL", "DEBIT", False, False),
+    ("672", "Pérdidas por diferencia de cambio", "PL", "DEBIT", False, False),
+    ("673", "Intereses y gastos de préstamos y otras obligaciones", "PL", "DEBIT", False, True),
+    ("6731", "Préstamos de instituciones financieras", "PL", "DEBIT", False, True),
+    ("6732", "Arrendamiento financiero", "PL", "DEBIT", False, True),
+    ("675", "Descuentos concedidos por pronto pago", "PL", "DEBIT", False, True),
+    ("676", "Diferencia en cambio en actualización de obligaciones", "PL", "DEBIT", False, False),
+    ("678", "Otros gastos financieros", "PL", "DEBIT", False, False),
+    ("68", "Valuación y Deterioro de Activos y Provisiones", "PL", "DEBIT", True, False),
+    ("681", "Depreciación", "PL", "DEBIT", True, False),
+    ("6811", "Depreciación – inmuebles, maquinaria y equipo – costo", "PL", "DEBIT", True, False),
+    ("6812", "Depreciación – inmuebles, maquinaria y equipo – revaluados", "PL", "DEBIT", True, False),
+    ("6813", "Depreciación – activos en arrendamiento financiero", "PL", "DEBIT", True, False),
+    ("6815", "Depreciación – inversiones inmobiliarias", "PL", "DEBIT", True, False),
+    ("682", "Amortización de intangibles", "PL", "DEBIT", True, False),
+    ("6821", "Amortización de activos intangibles – costo", "PL", "DEBIT", True, False),
+    ("683", "Agotamiento", "PL", "DEBIT", True, False),
+    ("684", "Valuación de activos", "PL", "DEBIT", True, False),
+    ("685", "Deterioro del valor de los activos", "PL", "DEBIT", True, False),
+    ("686", "Provisiones del ejercicio", "PL", "DEBIT", True, False),
+    ("69", "Costo de Ventas", "PL", "DEBIT", False, False),
+    ("691", "Mercaderías", "PL", "DEBIT", False, False),
+    ("6911", "Mercaderías manufacturadas", "PL", "DEBIT", False, False),
+    ("6912", "Mercaderías no manufacturadas", "PL", "DEBIT", False, False),
+    ("692", "Productos terminados", "PL", "DEBIT", False, False),
+    ("693", "Subproductos, desechos y desperdicios", "PL", "DEBIT", False, False),
+    ("694", "Servicios", "PL", "DEBIT", False, False),
+    ("6941", "Terceros", "PL", "DEBIT", False, False),
+    ("6942", "Relacionadas", "PL", "DEBIT", False, False),
+    ("695", "Gastos por desvalorización de existencias", "PL", "DEBIT", False, False),
+    # ─── ELEMENTO 7: Ingresos ────────────────────────────────────────────────
+    ("70", "Ventas", "PL", "CREDIT", False, True),
+    ("701", "Mercaderías", "PL", "CREDIT", False, True),
+    ("7011", "Mercaderías manufacturadas", "PL", "CREDIT", False, True),
+    ("7012", "Mercaderías no manufacturadas", "PL", "CREDIT", False, True),
+    ("7013", "Otros", "PL", "CREDIT", False, True),
+    ("702", "Productos terminados", "PL", "CREDIT", False, True),
+    ("703", "Subproductos, desechos y desperdicios", "PL", "CREDIT", False, True),
+    ("704", "Servicios", "PL", "CREDIT", False, True),
+    ("7041", "Terceros", "PL", "CREDIT", False, True),
+    ("7042", "Relacionadas", "PL", "CREDIT", False, True),
+    ("705", "Contratos de construcción", "PL", "CREDIT", False, True),
+    ("71", "Variación de la Producción Almacenada", "PL", "CREDIT", False, False),
+    ("711", "Variación de productos terminados", "PL", "CREDIT", False, False),
+    ("712", "Variación de subproductos, desechos y desperdicios", "PL", "CREDIT", False, False),
+    ("713", "Variación de productos en proceso", "PL", "CREDIT", False, False),
+    ("72", "Producción de Activo Inmovilizado", "PL", "CREDIT", False, False),
+    ("721", "Inversiones inmobiliarias", "PL", "CREDIT", False, False),
+    ("722", "Inmuebles, maquinaria y equipo", "PL", "CREDIT", False, False),
+    ("723", "Activos intangibles", "PL", "CREDIT", False, False),
+    ("73", "Descuentos, Rebajas y Bonificaciones Obtenidos", "PL", "CREDIT", False, True),
+    ("731", "Descuentos y rebajas obtenidos – terceros", "PL", "CREDIT", False, True),
+    ("74", "Descuentos, Rebajas y Bonificaciones Concedidos", "PL", "DEBIT", False, True),
+    ("741", "Descuentos y rebajas concedidos – terceros", "PL", "DEBIT", False, True),
+    ("75", "Otros Ingresos de Gestión", "PL", "CREDIT", False, False),
+    ("751", "Servicios en beneficio del personal", "PL", "CREDIT", False, False),
+    ("752", "Comisiones y corretajes", "PL", "CREDIT", False, False),
+    ("753", "Regalías", "PL", "CREDIT", False, False),
+    ("754", "Alquileres", "PL", "CREDIT", False, False),
+    ("755", "Recuperación de deterioro de cuentas de activo", "PL", "CREDIT", False, False),
+    ("756", "Enajenación de activos inmovilizados", "PL", "CREDIT", False, False),
+    ("757", "Recuperación de cuentas de valuación", "PL", "CREDIT", False, False),
+    ("759", "Otros ingresos de gestión", "PL", "CREDIT", False, False),
+    ("76", "Ganancia por Medición de Activos al Valor Razonable", "PL", "CREDIT", False, False),
+    ("761", "Inversiones inmobiliarias", "PL", "CREDIT", False, False),
+    ("763", "Activos biológicos", "PL", "CREDIT", False, False),
+    ("77", "Ingresos Financieros", "PL", "CREDIT", False, False),
+    ("771", "Ganancia por instrumento financiero", "PL", "CREDIT", False, False),
+    ("772", "Ganancias por diferencia de cambio", "PL", "CREDIT", False, False),
+    ("773", "Intereses obtenidos", "PL", "CREDIT", False, False),
+    ("7731", "Intereses en cuentas bancarias", "PL", "CREDIT", False, False),
+    ("7733", "Intereses en préstamos otorgados", "PL", "CREDIT", False, False),
+    ("774", "Dividendos", "PL", "CREDIT", False, False),
+    ("775", "Descuentos obtenidos por pronto pago", "PL", "CREDIT", False, True),
+    ("777", "Ganancia por inversiones en valores", "PL", "CREDIT", False, False),
+    ("778", "Otros ingresos financieros", "PL", "CREDIT", False, False),
+    ("78", "Cargas Cubiertas por Provisiones", "PL", "CREDIT", False, False),
+    ("781", "Cargas cubiertas por provisiones", "PL", "CREDIT", False, False),
+    ("79", "Cargas Imputables a Cuentas de Costos y Gastos", "PL", "CREDIT", False, False),
+    ("791", "Cargas imputables a cuentas de costos y gastos", "PL", "CREDIT", False, False),
+    # ─── ELEMENTO 8: Saldos Intermediarios de Gestión ───────────────────────
+    ("80", "Margen Comercial", "PL", "CREDIT", False, False),
+    ("81", "Producción del Ejercicio", "PL", "CREDIT", False, False),
+    ("82", "Valor Agregado", "PL", "CREDIT", False, False),
+    ("83", "Excedente Bruto de Explotación", "PL", "CREDIT", False, False),
+    ("84", "Resultado de Explotación", "PL", "CREDIT", False, False),
+    ("85", "Resultado antes de Participaciones e IR", "PL", "CREDIT", False, False),
+    ("86", "Resultado antes del Impuesto a la Renta", "PL", "CREDIT", False, False),
+    ("87", "Impuesto a la Renta", "PL", "DEBIT", False, False),
+    ("88", "Resultado Neto del Ejercicio", "PL", "CREDIT", False, False),
+    # ─── ELEMENTO 9: Contabilidad Analítica de Explotación ──────────────────
+    ("90", "Costo de Producción", "PL", "DEBIT", True, False),
+    ("91", "Costos Directos", "PL", "DEBIT", True, False),
+    ("911", "Materias primas y auxiliares", "PL", "DEBIT", True, False),
+    ("912", "Mano de obra directa", "PL", "DEBIT", True, False),
+    ("913", "Otros costos directos", "PL", "DEBIT", True, False),
+    ("92", "Costos Generales de Producción", "PL", "DEBIT", True, False),
+    ("921", "Mano de obra indirecta", "PL", "DEBIT", True, False),
+    ("922", "Depreciación", "PL", "DEBIT", True, False),
+    ("923", "Amortización de intangibles", "PL", "DEBIT", True, False),
+    ("924", "Gastos de servicios de terceros", "PL", "DEBIT", True, False),
+    ("929", "Otros costos generales de producción", "PL", "DEBIT", True, False),
+    ("93", "Costos de Distribución", "PL", "DEBIT", True, False),
+    ("94", "Gastos de Administración", "PL", "DEBIT", True, False),
+    ("941", "Gastos de personal – administración", "PL", "DEBIT", True, False),
+    ("942", "Gastos de servicios – administración", "PL", "DEBIT", True, False),
+    ("943", "Gastos de tributos – administración", "PL", "DEBIT", True, False),
+    ("944", "Gastos de depreciación y amortización – administración", "PL", "DEBIT", True, False),
+    ("949", "Otros gastos de administración", "PL", "DEBIT", True, False),
+    ("95", "Gastos de Ventas", "PL", "DEBIT", True, False),
+    ("951", "Gastos de personal – ventas", "PL", "DEBIT", True, False),
+    ("952", "Gastos de servicios – ventas", "PL", "DEBIT", True, False),
+    ("953", "Gastos de publicidad – ventas", "PL", "DEBIT", True, False),
+    ("959", "Otros gastos de ventas", "PL", "DEBIT", True, False),
+    ("96", "Gastos Financieros – Analítica", "PL", "DEBIT", True, False),
+    ("97", "Gastos de Investigación y Desarrollo", "PL", "DEBIT", True, False),
+    ("98", "Costos de Financiamiento de Activos Calificados", "PL", "DEBIT", True, False),
+]
+
+
+
+===== src\application\services\tax_compliance_service.py =====
+from __future__ import annotations
+
+import base64
+import hashlib
+import zipfile
+from dataclasses import dataclass
+from io import BytesIO
+from pathlib import Path
+from xml.etree import ElementTree as ET
+
+
+UBL_NS = {
+    "cac": "urn:oasis:names:specification:ubl:schema:xsd:CommonAggregateComponents-2",
+    "cbc": "urn:oasis:names:specification:ubl:schema:xsd:CommonBasicComponents-2",
+    "ds": "http://www.w3.org/2000/09/xmldsig#",
+    "ext": "urn:oasis:names:specification:ubl:schema:xsd:CommonExtensionComponents-2",
+    "invoice": "urn:oasis:names:specification:ubl:schema:xsd:Invoice-2",
+    "credit_note": "urn:oasis:names:specification:ubl:schema:xsd:CreditNote-2",
+    "debit_note": "urn:oasis:names:specification:ubl:schema:xsd:DebitNote-2",
+}
+
+
+@dataclass(frozen=True)
+class XmlValidationResult:
+    valid: bool
+    document_type: str
+    errors: list[str]
+    digest: str
+
+
+class Ubl21Builder:
+    def build_invoice(self, payload: dict) -> bytes:
+        ET.register_namespace("", UBL_NS["invoice"])
+        for prefix in ("cac", "cbc", "ds", "ext"):
+            ET.register_namespace(prefix, UBL_NS[prefix])
+
+        root = ET.Element(f"{{{UBL_NS['invoice']}}}Invoice")
+        extensions = ET.SubElement(root, f"{{{UBL_NS['ext']}}}UBLExtensions")
+        ET.SubElement(ET.SubElement(extensions, f"{{{UBL_NS['ext']}}}UBLExtension"), f"{{{UBL_NS['ext']}}}ExtensionContent")
+        self._text(root, "cbc", "UBLVersionID", "2.1")
+        self._text(root, "cbc", "CustomizationID", "2.0")
+        self._text(root, "cbc", "ID", f"{payload['serie']}-{payload['number']}")
+        self._text(root, "cbc", "IssueDate", str(payload.get("entry_date") or payload.get("issue_date")))
+        self._text(root, "cbc", "InvoiceTypeCode", payload.get("doc_type", "01"))
+        self._text(root, "cbc", "DocumentCurrencyCode", payload.get("currency", "PEN"))
+
+        supplier = ET.SubElement(root, f"{{{UBL_NS['cac']}}}AccountingSupplierParty")
+        supplier_party = ET.SubElement(supplier, f"{{{UBL_NS['cac']}}}Party")
+        supplier_id = ET.SubElement(ET.SubElement(supplier_party, f"{{{UBL_NS['cac']}}}PartyIdentification"), f"{{{UBL_NS['cbc']}}}ID")
+        supplier_id.text = payload.get("company_ruc") or payload.get("sunat_ruc") or "00000000000"
+        supplier_name = ET.SubElement(ET.SubElement(supplier_party, f"{{{UBL_NS['cac']}}}PartyLegalEntity"), f"{{{UBL_NS['cbc']}}}RegistrationName")
+        supplier_name.text = payload.get("company_name", "CONTA_PRO COMPANY")
+
+        customer = ET.SubElement(root, f"{{{UBL_NS['cac']}}}AccountingCustomerParty")
+        customer_party = ET.SubElement(customer, f"{{{UBL_NS['cac']}}}Party")
+        customer_id = ET.SubElement(ET.SubElement(customer_party, f"{{{UBL_NS['cac']}}}PartyIdentification"), f"{{{UBL_NS['cbc']}}}ID")
+        customer_id.text = payload.get("customer_ruc") or "00000000"
+        customer_name = ET.SubElement(ET.SubElement(customer_party, f"{{{UBL_NS['cac']}}}PartyLegalEntity"), f"{{{UBL_NS['cbc']}}}RegistrationName")
+        customer_name.text = payload.get("customer_name", "CLIENTE")
+
+        tax_total = ET.SubElement(root, f"{{{UBL_NS['cac']}}}TaxTotal")
+        self._amount(tax_total, "cbc", "TaxAmount", payload.get("igv", "0.00"), payload.get("currency", "PEN"))
+        legal_total = ET.SubElement(root, f"{{{UBL_NS['cac']}}}LegalMonetaryTotal")
+        self._amount(legal_total, "cbc", "LineExtensionAmount", payload.get("subtotal", "0.00"), payload.get("currency", "PEN"))
+        self._amount(legal_total, "cbc", "TaxInclusiveAmount", payload.get("total", "0.00"), payload.get("currency", "PEN"))
+        self._amount(legal_total, "cbc", "PayableAmount", payload.get("total", "0.00"), payload.get("currency", "PEN"))
+
+        line = ET.SubElement(root, f"{{{UBL_NS['cac']}}}InvoiceLine")
+        self._text(line, "cbc", "ID", "1")
+        self._amount(line, "cbc", "LineExtensionAmount", payload.get("subtotal", "0.00"), payload.get("currency", "PEN"))
+        item = ET.SubElement(line, f"{{{UBL_NS['cac']}}}Item")
+        self._text(item, "cbc", "Description", payload.get("description", "Operacion gravada"))
+        price = ET.SubElement(line, f"{{{UBL_NS['cac']}}}Price")
+        self._amount(price, "cbc", "PriceAmount", payload.get("subtotal", "0.00"), payload.get("currency", "PEN"))
+        return ET.tostring(root, encoding="utf-8", xml_declaration=True)
+
+    @staticmethod
+    def _text(parent, prefix: str, name: str, value: str):
+        child = ET.SubElement(parent, f"{{{UBL_NS[prefix]}}}{name}")
+        child.text = str(value)
+        return child
+
+    @staticmethod
+    def _amount(parent, prefix: str, name: str, value, currency: str):
+        child = ET.SubElement(parent, f"{{{UBL_NS[prefix]}}}{name}", {"currencyID": currency})
+        child.text = str(value)
+        return child
+
+
+class XsdValidator:
+    def __init__(self, xsd_dir: str | None = None):
+        self.xsd_dir = Path(xsd_dir) if xsd_dir else None
+
+    def validate(self, xml_bytes: bytes, document_type: str) -> XmlValidationResult:
+        errors: list[str] = []
+        try:
+            ET.fromstring(xml_bytes)
+        except ET.ParseError as exc:
+            errors.append(str(exc))
+
+        xsd_ready = bool(self.xsd_dir and self.xsd_dir.exists())
+        if not xsd_ready:
+            errors.append("XSD bundle not configured; structural XML validation only")
+
+        digest = hashlib.sha256(xml_bytes).hexdigest()
+        return XmlValidationResult(valid=len(errors) == 0 or errors == ["XSD bundle not configured; structural XML validation only"], document_type=document_type, errors=errors, digest=digest)
+
+
+class CdrParser:
+    def parse(self, payload: bytes | str) -> dict:
+        raw = payload.encode("utf-8") if isinstance(payload, str) else payload
+        xml_bytes = self._extract_xml(raw)
+        try:
+            root = ET.fromstring(xml_bytes)
+        except ET.ParseError:
+            return {"status": "UNREADABLE", "code": None, "description": "CDR could not be parsed"}
+
+        text = " ".join(node.text or "" for node in root.iter())
+        status = "ACCEPTED" if any(code in text for code in ("0", "acept", "Acept")) else "OBSERVED"
+        return {
+            "status": status,
+            "code": self._find_text(root, "ResponseCode"),
+            "description": self._find_text(root, "Description") or text[:500],
+            "digest": hashlib.sha256(xml_bytes).hexdigest(),
+        }
+
+    @staticmethod
+    def _extract_xml(raw: bytes) -> bytes:
+        if raw[:2] != b"PK":
+            return raw
+        with zipfile.ZipFile(BytesIO(raw)) as archive:
+            for name in archive.namelist():
+                if name.lower().endswith(".xml"):
+                    return archive.read(name)
+        return raw
+
+    @staticmethod
+    def _find_text(root, suffix: str) -> str | None:
+        for node in root.iter():
+            if node.tag.endswith(suffix):
+                return node.text
+        return None
+
+
+class TaxComplianceService:
+    def __init__(self, xsd_dir: str | None = None):
+        self.ubl = Ubl21Builder()
+        self.validator = XsdValidator(xsd_dir)
+        self.cdr_parser = CdrParser()
+
+    def build_invoice_xml(self, payload: dict) -> dict:
+        xml_bytes = self.ubl.build_invoice(payload)
+        validation = self.validator.validate(xml_bytes, payload.get("doc_type", "01"))
+        return {
+            "xml": xml_bytes.decode("utf-8"),
+            "xml_base64": base64.b64encode(xml_bytes).decode("ascii"),
+            "digest": validation.digest,
+            "validation": validation.__dict__,
+        }
+
+    def build_note_xml(self, payload: dict, *, note_type: str) -> dict:
+        namespace = UBL_NS["credit_note"] if note_type == "credit" else UBL_NS["debit_note"]
+        root_name = "CreditNote" if note_type == "credit" else "DebitNote"
+        ET.register_namespace("", namespace)
+        ET.register_namespace("cbc", UBL_NS["cbc"])
+        ET.register_namespace("cac", UBL_NS["cac"])
+        root = ET.Element(f"{{{namespace}}}{root_name}")
+        Ubl21Builder._text(root, "cbc", "UBLVersionID", "2.1")
+        Ubl21Builder._text(root, "cbc", "CustomizationID", "2.0")
+        Ubl21Builder._text(root, "cbc", "ID", f"{payload['serie']}-{payload['number']}")
+        Ubl21Builder._text(root, "cbc", "IssueDate", str(payload.get("entry_date") or payload.get("issue_date")))
+        Ubl21Builder._text(root, "cbc", "DocumentCurrencyCode", payload.get("currency", "PEN"))
+        reference = ET.SubElement(root, f"{{{UBL_NS['cac']}}}BillingReference")
+        invoice_ref = ET.SubElement(reference, f"{{{UBL_NS['cac']}}}InvoiceDocumentReference")
+        Ubl21Builder._text(invoice_ref, "cbc", "ID", payload.get("affected_document", "F001-1"))
+        Ubl21Builder._amount(root, "cbc", "PayableAmount", payload.get("total", "0.00"), payload.get("currency", "PEN"))
+        xml_bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+        validation = self.validator.validate(xml_bytes, "07" if note_type == "credit" else "08")
+        return {
+            "xml": xml_bytes.decode("utf-8"),
+            "xml_base64": base64.b64encode(xml_bytes).decode("ascii"),
+            "digest": validation.digest,
+            "validation": validation.__dict__,
+        }
+
+    def validate_xml(self, xml_raw: str | bytes, document_type: str) -> dict:
+        xml_bytes = xml_raw.encode("utf-8") if isinstance(xml_raw, str) else xml_raw
+        return self.validator.validate(xml_bytes, document_type).__dict__
+
+    def parse_cdr(self, cdr_payload: str) -> dict:
+        try:
+            raw = base64.b64decode(cdr_payload, validate=True)
+        except Exception:
+            raw = cdr_payload.encode("utf-8")
+        return self.cdr_parser.parse(raw)
+
+    @staticmethod
+    def capability_matrix() -> dict:
+        return {
+            "ubl_2_1": ["invoice", "credit_note", "debit_note", "voided_documents", "summary_documents"],
+            "validation": ["xsd_bundle", "business_rules", "hash_digest"],
+            "signing": ["pfx_port", "xml_dsig_port", "secrets_manager_ready"],
+            "delivery": ["sunat_soap", "ose_ready", "pse_ready", "cdr_parser", "outbox", "dlq"],
+            "books": ["sire_rvie", "ple", "sales_purchase_registers"],
+            "taxes": ["detracciones", "percepciones", "retenciones"],
+        }
+
+
+
+===== src\application\services\sunat_realtime_verifier.py =====
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from decimal import Decimal
+import unicodedata
+
+import httpx
+
+
+def normalize_sunat_text(value: object | None) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    if not text:
+        return None
+    text = unicodedata.normalize("NFKD", text)
+    text = "".join(char for char in text if not unicodedata.combining(char))
+    return " ".join(text.replace("_", " ").upper().split())
+
+
+def normalize_document_status(value: object | None) -> str | None:
+    normalized = normalize_sunat_text(value)
+    if normalized is None:
+        return None
+    code_map = {
+        "0": "ACTIVO",
+        "1": "ANULADO",
+        "2": "NO EXISTE",
+        "3": "AUTORIZADO",
+        "4": "NO AUTORIZADO",
+    }
+    return code_map.get(normalized, normalized)
+
+
+@dataclass(frozen=True)
+class SunatDocumentReference:
+    document_type: str | None = None
+    series: str | None = None
+    number: str | None = None
+    issue_date: str | None = None
+    total_amount: str | None = None
+    company_ruc: str | None = None
+
+    @classmethod
+    def from_payload(cls, payload: dict) -> "SunatDocumentReference":
+        document = payload.get("document") or payload.get("financial_document") or {}
+        issue_date = document.get("issue_date") or payload.get("entry_date")
+        total_amount = (
+            document.get("total_amount")
+            or document.get("total")
+            or payload.get("total")
+            or payload.get("total_amount")
+        )
+        return cls(
+            document_type=document.get("document_type") or payload.get("doc_type"),
+            series=document.get("series") or document.get("serie") or payload.get("serie"),
+            number=document.get("number") or payload.get("number"),
+            issue_date=issue_date.isoformat() if hasattr(issue_date, "isoformat") else issue_date,
+            total_amount=str(Decimal(str(total_amount))) if total_amount is not None else None,
+            company_ruc=document.get("company_ruc") or payload.get("company_ruc") or payload.get("sunat_ruc"),
+        )
+
+    def is_complete_for_cpe(self) -> bool:
+        return bool(self.company_ruc and self.document_type and self.series and self.number)
+
+
+@dataclass
+class SunatRealtimeResult:
+    ruc: str | None
+    taxpayer_status: str | None = None
+    taxpayer_condition: str | None = None
+    document_status: str | None = None
+    source: str = "not_configured"
+    checked_at: str = field(default_factory=lambda: datetime.now(UTC).isoformat())
+    raw_response: dict = field(default_factory=dict)
+    warnings: list[str] = field(default_factory=list)
+
+    def as_dict(self) -> dict:
+        return {
+            "ruc": self.ruc,
+            "taxpayer_status": self.taxpayer_status,
+            "taxpayer_condition": self.taxpayer_condition,
+            "document_status": self.document_status,
+            "source": self.source,
+            "checked_at": self.checked_at,
+            "raw_response": self.raw_response,
+            "warnings": self.warnings,
+        }
+
+
+class SunatRealtimeVerifier:
+    """Configurable real-time SUNAT/RUC/CPE lookup used by the expert guard."""
+
+    def __init__(
+        self,
+        *,
+        ruc_lookup_url: str | None,
+        cpe_lookup_url: str | None = None,
+        token: str | None = None,
+        timeout_seconds: float = 3.0,
+    ) -> None:
+        self.ruc_lookup_url = ruc_lookup_url
+        self.cpe_lookup_url = cpe_lookup_url
+        self.token = token
+        self.timeout_seconds = timeout_seconds
+
+    def verify(self, ruc: str | None, document: SunatDocumentReference | None = None) -> SunatRealtimeResult:
+        result = SunatRealtimeResult(ruc=ruc)
+        if not ruc:
+            result.warnings.append("RUC no enviado para verificacion SUNAT.")
+            return result
+
+        headers = {"Accept": "application/json"}
+        if self.token:
+            headers["Authorization"] = f"Bearer {self.token}"
+
+        if not self.ruc_lookup_url and not self.cpe_lookup_url:
+            result.warnings.append("SUNAT_RUC_LOOKUP_URL/SUNAT_CPE_LOOKUP_URL no configurado.")
+            return result
+
+        try:
+            with httpx.Client(timeout=self.timeout_seconds, headers=headers) as client:
+                if self.ruc_lookup_url:
+                    ruc_payload = self._get_json(client, self.ruc_lookup_url, {"numero": ruc, "ruc": ruc})
+                    result.raw_response["ruc"] = ruc_payload
+                    result.taxpayer_status = self._extract_first(
+                        ruc_payload,
+                        "estado",
+                        "status",
+                        "estadoContribuyente",
+                        "taxpayer_status",
+                    )
+                    result.taxpayer_condition = self._extract_first(
+                        ruc_payload,
+                        "condicion",
+                        "condition",
+                        "condicionDomicilio",
+                        "taxpayer_condition",
+                    )
+                    result.source = "sunat_ruc_lookup"
+
+                if self.cpe_lookup_url and document and document.is_complete_for_cpe():
+                    cpe_params = {
+                        "ruc": document.company_ruc,
+                        "document_type": document.document_type,
+                        "tipo": document.document_type,
+                        "serie": document.series,
+                        "series": document.series,
+                        "numero": document.number,
+                        "number": document.number,
+                        "fecha": document.issue_date,
+                        "issue_date": document.issue_date,
+                        "total": document.total_amount,
+                    }
+                    cpe_payload = self._get_json(client, self.cpe_lookup_url, cpe_params)
+                    result.raw_response["cpe"] = cpe_payload
+                    result.document_status = normalize_document_status(
+                        self._extract_first(
+                            cpe_payload,
+                            "estadoCp",
+                            "estado_cpe",
+                            "document_status",
+                            "status",
+                            "estado",
+                        )
+                    )
+                    result.source = "sunat_ruc_cpe_lookup"
+        except Exception as exc:
+            result.source = "unavailable"
+            result.warnings.append(f"No se pudo consultar SUNAT en tiempo real: {exc}")
+
+        result.taxpayer_status = normalize_sunat_text(result.taxpayer_status)
+        result.taxpayer_condition = normalize_sunat_text(result.taxpayer_condition)
+        return result
+
+    def _get_json(self, client: httpx.Client, url: str, params: dict) -> dict:
+        formatted_url = url.format(**{key: value or "" for key, value in params.items()})
+        if "{" in url and "}" in url:
+            response = client.get(formatted_url)
+        else:
+            clean_params = {key: value for key, value in params.items() if value not in (None, "")}
+            response = client.get(formatted_url, params=clean_params)
+        response.raise_for_status()
+        payload = response.json()
+        return payload if isinstance(payload, dict) else {"payload": payload}
+
+    def _extract_first(self, payload: dict, *keys: str) -> object | None:
+        for key in keys:
+            if key in payload:
+                return payload[key]
+        for value in payload.values():
+            if isinstance(value, dict):
+                nested = self._extract_first(value, *keys)
+                if nested is not None:
+                    return nested
+        return None
+
+
+
+===== src\application\services\treasury_service.py =====
+from __future__ import annotations
+
+import csv
+import io
+from dataclasses import dataclass
+from datetime import datetime
+from decimal import Decimal
+from uuid import uuid4
+
+from sqlalchemy import and_, select
+
+from src.domain.models.accounting import FinancialDocument, TreasuryMovement
+
+
+@dataclass
+class ImportResult:
+    imported: int
+    rejected: int
+
+
+@dataclass
+class MatchResult:
+    matched: int
+    reviewed: int
+
+
+class TreasuryService:
+    def __init__(self, uow_factory):
+        self.uow_factory = uow_factory
+
+    async def import_statement_csv(
+        self,
+        tenant_id: str,
+        *,
+        treasury_account_id: str,
+        csv_content: str,
+        default_currency: str = "PEN",
+    ) -> ImportResult:
+        imported = 0
+        rejected = 0
+
+        rows = csv.DictReader(io.StringIO(csv_content))
+        async with self.uow_factory(tenant_id) as uow:
+            for row in rows:
+                try:
+                    movement_date = datetime.fromisoformat((row.get("date") or "").strip()).date()
+                    amount = Decimal(str(row.get("amount") or "0")).quantize(Decimal("0.01"))
+                    reference = (row.get("reference") or "").strip() or None
+                    movement_type = (row.get("type") or "STATEMENT").strip().upper()
+                    currency = (row.get("currency") or default_currency).strip().upper() or default_currency
+                    if amount <= 0:
+                        raise ValueError("amount<=0")
+                except Exception:
+                    rejected += 1
+                    continue
+
+                uow.session.add(
+                    TreasuryMovement(
+                        id=uuid4(),
+                        tenant_id=tenant_id,
+                        treasury_account_id=treasury_account_id,
+                        movement_date=movement_date,
+                        movement_type=movement_type,
+                        amount=amount,
+                        currency=currency,
+                        reference=reference,
+                        reconciliation_status="OPEN",
+                    )
+                )
+                imported += 1
+
+            await uow.commit()
+
+        return ImportResult(imported=imported, rejected=rejected)
+
+    async def auto_match_open_items(self, tenant_id: str, *, limit: int = 200) -> MatchResult:
+        reviewed = 0
+        matched = 0
+
+        async with self.uow_factory(tenant_id) as uow:
+            movement_result = await uow.session.execute(
+                select(TreasuryMovement)
+                .where(
+                    and_(
+                        TreasuryMovement.tenant_id == tenant_id,
+                        TreasuryMovement.reconciliation_status == "OPEN",
+                        TreasuryMovement.financial_document_id.is_(None),
+                    )
+                )
+                .order_by(TreasuryMovement.movement_date.asc())
+                .limit(limit)
+            )
+            movements = list(movement_result.scalars().all())
+
+            docs_result = await uow.session.execute(
+                select(FinancialDocument)
+                .where(
+                    and_(
+                        FinancialDocument.tenant_id == tenant_id,
+                        FinancialDocument.balance_amount > 0,
+                        FinancialDocument.direction.in_(["AR", "AP"]),
+                    )
+                )
+            )
+            docs = list(docs_result.scalars().all())
+            docs_by_key = {f"{doc.series}-{doc.number}".upper(): doc for doc in docs}
+
+            for movement in movements:
+                reviewed += 1
+                reference = (movement.reference or "").upper()
+                target = None
+                for key, doc in docs_by_key.items():
+                    if key in reference:
+                        target = doc
+                        break
+
+                if target is None:
+                    continue
+
+                amount = Decimal(str(movement.amount))
+                balance = Decimal(str(target.balance_amount))
+                if amount > balance:
+                    movement.reconciliation_status = "REVIEW"
+                    continue
+
+                target.balance_amount = balance - amount
+                movement.financial_document_id = target.id
+                movement.reconciliation_status = "RECONCILED" if target.balance_amount == 0 else "MATCHED"
+                matched += 1
+
+            await uow.commit()
+
+        return MatchResult(matched=matched, reviewed=reviewed)
+
+
+
+===== src\domain\models\accounting.py =====
+from __future__ import annotations
+
+from datetime import date, datetime
+from decimal import Decimal
+from uuid import uuid4
+from sqlalchemy import CHAR, Computed, Date, DateTime, ForeignKey, Numeric, String, Text, Boolean, Integer, CheckConstraint, UniqueConstraint, event
+from sqlalchemy.dialects.postgresql import UUID, JSONB, INET
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+class Base(DeclarativeBase):
+    pass
+
+class Tenant(Base):
+    __tablename__ = "tenants"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    legal_name: Mapped[str] = mapped_column(Text, nullable=False)
+    ruc: Mapped[str] = mapped_column(String(11), nullable=False, unique=True)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class Company(Base):
+    __tablename__ = "companies"
+    __table_args__ = (UniqueConstraint("tenant_id", "ruc", name="uq_company_tenant_ruc"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    legal_name: Mapped[str] = mapped_column(Text, nullable=False)
+    trade_name: Mapped[str | None] = mapped_column(Text)
+    ruc: Mapped[str] = mapped_column(String(11), nullable=False)
+    base_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    sunat_environment: Mapped[str] = mapped_column(String(20), nullable=False, default="BETA")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class ChartAccount(Base):
+    __tablename__ = "chart_accounts"
+    __table_args__ = (UniqueConstraint("tenant_id", "company_id", "code", name="uq_chart_account_company_code"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    code: Mapped[str] = mapped_column(String(20), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    account_class: Mapped[str] = mapped_column(String(2), nullable=False)
+    statement: Mapped[str] = mapped_column(String(40), nullable=False)
+    nature: Mapped[str] = mapped_column(String(10), nullable=False)
+    accepts_cost_center: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    accepts_partner: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class CostCenter(Base):
+    __tablename__ = "cost_centers"
+    __table_args__ = (UniqueConstraint("tenant_id", "code", name="uq_cost_center_tenant_code"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    code: Mapped[str] = mapped_column(String(80), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    parent_code: Mapped[str | None] = mapped_column(String(80))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class CurrencyRate(Base):
+    __tablename__ = "currency_rates"
+    __table_args__ = (UniqueConstraint("tenant_id", "rate_date", "from_currency", "to_currency", name="uq_currency_rate"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    rate_date: Mapped[date] = mapped_column(Date, nullable=False)
+    from_currency: Mapped[str] = mapped_column(String(3), nullable=False)
+    to_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    buy_rate: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
+    sell_rate: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
+    source: Mapped[str] = mapped_column(String(40), nullable=False, default="SUNAT")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class BusinessPartner(Base):
+    __tablename__ = "business_partners"
+    __table_args__ = (UniqueConstraint("tenant_id", "document_type", "document_number", name="uq_partner_document"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    partner_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    document_type: Mapped[str] = mapped_column(String(4), nullable=False, default="6")
+    document_number: Mapped[str] = mapped_column(String(20), nullable=False)
+    legal_name: Mapped[str] = mapped_column(Text, nullable=False)
+    email: Mapped[str | None] = mapped_column(Text)
+    phone: Mapped[str | None] = mapped_column(Text)
+    address: Mapped[str | None] = mapped_column(Text)
+    risk_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    role: Mapped[str] = mapped_column(String(50), nullable=False, default="ACCOUNTANT")
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class OAuthClient(Base):
+    __tablename__ = "oauth_clients"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    client_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    redirect_uri: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class RefreshToken(Base):
+    __tablename__ = "refresh_tokens"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    user_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    token_hash: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    replaced_by_token_hash: Mapped[str | None] = mapped_column(Text)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class AccountingPeriod(Base):
+    __tablename__ = "accounting_periods"
+    __table_args__ = (UniqueConstraint("tenant_id", "year", "month", name="uq_period_tenant_year_month"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    month: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="OPEN")
+    is_closed: Mapped[bool] = mapped_column(Boolean, nullable=False, default=False)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    closed_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class JournalEntry(Base):
+    __tablename__ = "journal_entries"
+    __table_args__ = (CheckConstraint("total_debit = total_credit", name="ck_entry_balanced"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    period_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("accounting_periods.id"), nullable=False)
+    entry_date: Mapped[date] = mapped_column(Date, nullable=False)
+    description: Mapped[str] = mapped_column(Text, nullable=False)
+    source_module: Mapped[str] = mapped_column(String(40), nullable=False, default="ACCOUNTING")
+    source_id: Mapped[str | None] = mapped_column(Text)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    total_debit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    total_credit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
+    tipo_cambio: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=Decimal("1.0000"))
+    estado_asiento: Mapped[str] = mapped_column(String(20), nullable=False, default="VALIDADO")
+    validar_status: Mapped[str] = mapped_column(String(30), nullable=False, default="OK")
+    tipo_asiento_id: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    asiento_num: Mapped[str | None] = mapped_column(String(24))
+    previous_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    row_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="POSTED")
+    created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    lines: Mapped[list["JournalLine"]] = relationship(back_populates="entry", cascade="all, delete-orphan", lazy="selectin")
+
+class JournalLine(Base):
+    __tablename__ = "journal_lines"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    entry_id: Mapped[str] = mapped_column(UUID(as_uuid=True), ForeignKey("journal_entries.id"), nullable=False)
+    linea_idx: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
+    account_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    account_name: Mapped[str | None] = mapped_column(Text)
+    debit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=0)
+    credit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=0)
+    tipo_cambio: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=Decimal("1.0000"))
+    debe_mn: Mapped[Decimal] = mapped_column(Numeric(18, 4), Computed("debit * tipo_cambio", persisted=True))
+    haber_mn: Mapped[Decimal] = mapped_column(Numeric(18, 4), Computed("credit * tipo_cambio", persisted=True))
+    periodo_fiscal: Mapped[str] = mapped_column(String(7), nullable=False)
+    modulo_origen: Mapped[str] = mapped_column(String(20), nullable=False)
+    cost_center: Mapped[str | None] = mapped_column(String(80))
+    project_code: Mapped[str | None] = mapped_column(String(80))
+    partner_ruc: Mapped[str | None] = mapped_column(String(11))
+    document_type: Mapped[str | None] = mapped_column(String(4))
+    document_series: Mapped[str | None] = mapped_column(String(10))
+    document_number: Mapped[str | None] = mapped_column(String(30))
+    comp_tipo: Mapped[str | None] = mapped_column(CHAR(2))
+    comp_fecha_emision: Mapped[date | None] = mapped_column(Date)
+    comp_fecha_vencimiento: Mapped[date | None] = mapped_column(Date)
+    tercero_tipo_doc: Mapped[str | None] = mapped_column(CHAR(1))
+    tercero_num: Mapped[str | None] = mapped_column(String(15))
+    tercero_razon_social: Mapped[str | None] = mapped_column(String(255))
+    estado_asiento: Mapped[str] = mapped_column(String(20), nullable=False, default="VALIDADO")
+    validar_status: Mapped[str] = mapped_column(String(30), nullable=False, default="OK")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    entry: Mapped[JournalEntry] = relationship(back_populates="lines")
+
+
+@event.listens_for(JournalLine, "before_insert")
+def _journal_line_fill_derived(mapper, connection, target: "JournalLine") -> None:
+    """Auto-fill F2 derived fields from the parent JournalEntry so existing
+    callers (LedgerPostingService, payroll) don't need to be changed.
+    """
+    parent = getattr(target, "entry", None)
+    if parent is not None:
+        if not target.periodo_fiscal and getattr(parent, "entry_date", None) is not None:
+            target.periodo_fiscal = parent.entry_date.strftime("%Y-%m")
+        if not target.modulo_origen and getattr(parent, "source_module", None):
+            target.modulo_origen = parent.source_module
+        if not target.linea_idx:
+            sibling_lines = list(getattr(parent, "lines", None) or [])
+            try:
+                target.linea_idx = sibling_lines.index(target) + 1
+            except ValueError:
+                target.linea_idx = len(sibling_lines) + 1 if sibling_lines else 1
+
+    if not target.linea_idx:
+        target.linea_idx = 1
+    if target.tipo_cambio is None:
+        target.tipo_cambio = Decimal("1.0000")
+    if not target.estado_asiento:
+        target.estado_asiento = "VALIDADO"
+    if not target.validar_status:
+        target.validar_status = "OK"
+
+    if not target.tercero_num and target.partner_ruc:
+        target.tercero_num = target.partner_ruc
+        if not target.tercero_tipo_doc:
+            length = len(target.partner_ruc)
+            if length == 11:
+                target.tercero_tipo_doc = "6"
+            elif length == 8:
+                target.tercero_tipo_doc = "1"
+
+    if not target.comp_tipo and target.document_type:
+        target.comp_tipo = target.document_type[:2]
+
+
+@event.listens_for(JournalEntry, "before_insert")
+def _journal_entry_fill_derived(mapper, connection, target: "JournalEntry") -> None:
+    if target.tipo_cambio is None:
+        target.tipo_cambio = Decimal("1.0000")
+    if not target.estado_asiento:
+        target.estado_asiento = "VALIDADO"
+    if not target.validar_status:
+        target.validar_status = "OK"
+    if not target.tipo_asiento_id:
+        target.tipo_asiento_id = 1
+
+class FinancialDocument(Base):
+    __tablename__ = "financial_documents"
+    __table_args__ = (UniqueConstraint("tenant_id", "document_type", "series", "number", "direction", name="uq_financial_document"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    partner_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    direction: Mapped[str] = mapped_column(String(10), nullable=False)
+    document_type: Mapped[str] = mapped_column(String(4), nullable=False)
+    series: Mapped[str] = mapped_column(String(10), nullable=False)
+    number: Mapped[str] = mapped_column(String(30), nullable=False)
+    issue_date: Mapped[date] = mapped_column(Date, nullable=False)
+    due_date: Mapped[date | None] = mapped_column(Date)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    exchange_rate: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
+    taxable_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    tax_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    exempt_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    balance_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    detraccion_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    percepcion_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    retencion_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    sunat_status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    cdr_status: Mapped[str | None] = mapped_column(String(20))
+    cdr_description: Mapped[str | None] = mapped_column(Text)
+    xml_hash: Mapped[str | None] = mapped_column(Text)
+    metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class TreasuryAccount(Base):
+    __tablename__ = "treasury_accounts"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    bank_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    account_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    ledger_account_code: Mapped[str] = mapped_column(String(20), nullable=False)
+    current_balance: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class TreasuryMovement(Base):
+    __tablename__ = "treasury_movements"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    treasury_account_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    movement_date: Mapped[date] = mapped_column(Date, nullable=False)
+    movement_type: Mapped[str] = mapped_column(String(20), nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    reference: Mapped[str | None] = mapped_column(Text)
+    partner_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    financial_document_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    reconciliation_status: Mapped[str] = mapped_column(String(20), nullable=False, default="OPEN")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class FixedAsset(Base):
+    __tablename__ = "fixed_assets"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    code: Mapped[str] = mapped_column(String(40), nullable=False)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    asset_class: Mapped[str] = mapped_column(String(40), nullable=False)
+    acquisition_date: Mapped[date] = mapped_column(Date, nullable=False)
+    acquisition_cost: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    residual_value: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    useful_life_months: Mapped[int] = mapped_column(Integer, nullable=False)
+    depreciation_method: Mapped[str] = mapped_column(String(30), nullable=False, default="STRAIGHT_LINE")
+    accumulated_depreciation: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    ledger_asset_account: Mapped[str] = mapped_column(String(20), nullable=False, default="33")
+    ledger_depreciation_account: Mapped[str] = mapped_column(String(20), nullable=False, default="391")
+    ledger_expense_account: Mapped[str] = mapped_column(String(20), nullable=False, default="681")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class DepreciationRun(Base):
+    __tablename__ = "depreciation_runs"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    month: Mapped[int] = mapped_column(Integer, nullable=False)
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="POSTED")
+    created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class Provision(Base):
+    __tablename__ = "provisions"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    provision_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    period_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    period_month: Mapped[int] = mapped_column(Integer, nullable=False)
+    amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    debit_account: Mapped[str] = mapped_column(String(20), nullable=False)
+    credit_account: Mapped[str] = mapped_column(String(20), nullable=False)
+    journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="POSTED")
+    metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class AnnualClosingRun(Base):
+    __tablename__ = "annual_closing_runs"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    fiscal_year: Mapped[int] = mapped_column(Integer, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="DRAFT")
+    class_8_9_result: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    generated_entries: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    audit_summary: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class TaxDetermination(Base):
+    __tablename__ = "tax_determinations"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    year: Mapped[int] = mapped_column(Integer, nullable=False)
+    month: Mapped[int] = mapped_column(Integer, nullable=False)
+    sales_base: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    purchase_base: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    output_igv: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    input_igv: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    igv_payable: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    detracciones: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    percepciones: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    retenciones: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="CALCULATED")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class SunatSubmission(Base):
+    __tablename__ = "sunat_submissions"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    financial_document_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    submission_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    endpoint_type: Mapped[str] = mapped_column(String(20), nullable=False, default="SUNAT")
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    ticket: Mapped[str | None] = mapped_column(Text)
+    xml_hash: Mapped[str | None] = mapped_column(Text)
+    cdr_code: Mapped[str | None] = mapped_column(Text)
+    cdr_description: Mapped[str | None] = mapped_column(Text)
+    raw_response: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class IntegrationConnector(Base):
+    __tablename__ = "integration_connectors"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    connector_type: Mapped[str] = mapped_column(String(40), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="CONFIG_REQUIRED")
+    base_url: Mapped[str | None] = mapped_column(Text)
+    secret_ref: Mapped[str | None] = mapped_column(Text)
+    capabilities: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    last_healthcheck_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class IntegrationMessage(Base):
+    __tablename__ = "integration_messages"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    connector_provider: Mapped[str] = mapped_column(String(40), nullable=False)
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    trace_id: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_type: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_id: Mapped[str] = mapped_column(Text, nullable=False)
+    action: Mapped[str] = mapped_column(Text, nullable=False)
+    before_state: Mapped[dict | None] = mapped_column(JSONB)
+    after_state: Mapped[dict | None] = mapped_column(JSONB)
+    actor_user_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    ip_address: Mapped[str | None] = mapped_column(INET)
+    user_agent: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class OutboxEvent(Base):
+    __tablename__ = "outbox_events"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    aggregate_type: Mapped[str] = mapped_column(Text, nullable=False)
+    aggregate_id: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
+    max_attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=3)
+    next_retry_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    last_error: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+    processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+class DeadLetterEvent(Base):
+    __tablename__ = "dead_letter_events"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    source_event_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    topic: Mapped[str] = mapped_column(Text, nullable=False)
+    aggregate_id: Mapped[str | None] = mapped_column(Text)
+    payload: Mapped[dict] = mapped_column(JSONB, nullable=False)
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    ai_diagnosis: Mapped[dict | None] = mapped_column(JSONB)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class IntegrityAlert(Base):
+    __tablename__ = "integrity_alerts"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    severity: Mapped[str] = mapped_column(String(20), nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    expected_hash: Mapped[str | None] = mapped_column(Text)
+    actual_hash: Mapped[str | None] = mapped_column(Text)
+    trace_id: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+class AccountingEmbedding(Base):
+    __tablename__ = "accounting_embeddings"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    entity_type: Mapped[str] = mapped_column(Text, nullable=False)
+    entity_id: Mapped[str] = mapped_column(Text, nullable=False)
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class HrWorker(Base):
+    __tablename__ = "hr_workers"
+    __table_args__ = (UniqueConstraint("tenant_id", "dni", name="uq_hr_worker_dni"),)
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    worker_code: Mapped[str] = mapped_column(String(40), nullable=False)
+    nombres: Mapped[str] = mapped_column(Text, nullable=False)
+    apellidos: Mapped[str] = mapped_column(Text, nullable=False)
+    dni: Mapped[str] = mapped_column(String(8), nullable=False)
+    fecha_nacimiento: Mapped[date | None] = mapped_column(Date)
+    fecha_inicio_contrato: Mapped[date | None] = mapped_column(Date)
+    fecha_fin_contrato: Mapped[date | None] = mapped_column(Date)
+    direccion_domicilio: Mapped[str | None] = mapped_column(Text)
+    direccion_reniec: Mapped[str | None] = mapped_column(Text)
+    telefono: Mapped[str | None] = mapped_column(String(30))
+    email: Mapped[str | None] = mapped_column(Text)
+    profesion: Mapped[str | None] = mapped_column(Text)
+    experiencia: Mapped[str | None] = mapped_column(Text)
+    estudios_realizados: Mapped[str | None] = mapped_column(Text)
+    cargo_postulado: Mapped[str] = mapped_column(Text, nullable=False)
+    sueldo_pactado: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    pension_system: Mapped[str | None] = mapped_column(Text)
+    habilidades_clave: Mapped[list[str]] = mapped_column(JSONB, nullable=False, default=list)
+    cv_metadata: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    compliance_status: Mapped[str] = mapped_column(String(20), nullable=False, default="REVIEW")
+    created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class HrContract(Base):
+    __tablename__ = "hr_contracts"
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    worker_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    contract_type: Mapped[str] = mapped_column(String(80), nullable=False)
+    status: Mapped[str] = mapped_column(String(30), nullable=False, default="DRAFT")
+    legal_basis: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
+    contract_text: Mapped[str] = mapped_column(Text, nullable=False)
+    pdf_base64: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+
+===== src\domain\models\catalog.py =====
+"""
+Modelo de catálogo maestro de artículos de almacén.
+Multi-empresa · Multi-rubro · Alineado PCGE Perú + NIC 2.
+"""
+from __future__ import annotations
+
+from datetime import datetime
+from uuid import uuid4
+
+from sqlalchemy import Boolean, DateTime, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class CatalogBase(DeclarativeBase):
+    pass
+
+
+class CatalogItem(CatalogBase):
+    """
+    Catálogo maestro de artículos de almacén.
+    Cada ítem tiene una cuenta PCGE de inventario (al comprar)
+    y una cuenta PCGE de gasto (al consumir).
+    """
+    __tablename__ = "catalog_items"
+    __table_args__ = (UniqueConstraint("code", name="uq_catalog_item_code"),)
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+
+    # ── Código único CTA-NAT-RUB-SEQQ-TK ──────────────────────
+    code: Mapped[str] = mapped_column(String(30), nullable=False)
+
+    # ── Identificación ─────────────────────────────────────────
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    aliases: Mapped[str | None] = mapped_column(Text)        # JSON array como texto
+    ai_keywords: Mapped[str | None] = mapped_column(Text)   # JSON array como texto
+    description: Mapped[str | None] = mapped_column(Text)
+
+    # ── Clasificación PCGE ────────────────────────────────────
+    # Cuenta inventario (Dr al comprar, Cr al consumir)
+    cta: Mapped[str] = mapped_column(String(10), nullable=False)
+    cta_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    # Cuenta gasto (Dr al consumir)
+    gasto: Mapped[str] = mapped_column(String(10), nullable=False)
+    gasto_name: Mapped[str] = mapped_column(String(120), nullable=False)
+
+    # ── Naturaleza y rubro ────────────────────────────────────
+    nat: Mapped[str] = mapped_column(String(4),  nullable=False)   # SU, MP, ME, HE…
+    nat_name: Mapped[str] = mapped_column(String(60), nullable=False)
+    rub: Mapped[str] = mapped_column(String(4),  nullable=False)   # GE, MI, CO, FA…
+    rubros: Mapped[str] = mapped_column(Text, nullable=False)       # JSON: ["GE","MI","CO"]
+    class_name: Mapped[str] = mapped_column(String(60), nullable=False)
+
+    # ── Token tipo ────────────────────────────────────────────
+    # P=Permanente T=Temporal F=Fungible
+    tk: Mapped[str] = mapped_column(String(1), nullable=False, default='F')
+
+    # ── Unidad de medida ─────────────────────────────────────
+    unit: Mapped[str] = mapped_column(String(10), nullable=False, default='UND')
+
+    # ── Control ──────────────────────────────────────────────
+    is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+class RubroConfig(CatalogBase):
+    """
+    Configuración de rubros por empresa/tenant.
+    Al seleccionar su rubro, la empresa carga el subconjunto de catálogo correspondiente.
+    """
+    __tablename__ = "rubro_configs"
+    __table_args__ = (UniqueConstraint("tenant_id", "rubro_code", name="uq_rubro_tenant"),)
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    rubro_code: Mapped[str] = mapped_column(String(4), nullable=False)   # GE, MI, CO…
+    rubro_name: Mapped[str] = mapped_column(String(100), nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=True)       # Rubro principal
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
+
+===== src\domain\item_catalog.py =====
+"""
+Catálogo maestro de artículos de almacén — thin wrapper Python.
+Single source of truth: src/config/catalog.json
+Derived fields (cta, nat, tk, gasto, rubros) are computed from the code.
+"""
+from __future__ import annotations
+
+import json
+import pathlib
+
+_JSON = pathlib.Path(__file__).parent.parent / "config" / "catalog.json"
+_raw: list[dict] = json.loads(_JSON.read_text(encoding="utf-8"))
+
+# ──────────────────────────────────────────────────────────────────────────────
+# DERIVATION MAPS
+# ──────────────────────────────────────────────────────────────────────────────
+NAT_TO_GASTO: dict[str, str] = {
+    "SU": "6561", "CO": "6562", "EP": "6564", "LI": "6569",
+    "GA": "6569", "TI": "6561", "AG": "6569", "AL": "6569",
+    "HM": "6569", "FE": "6569",
+    "MP": "6021", "MC": "6021", "MF": "6021", "MM": "6022", "MA": "6031",
+    "ME": "6012", "MD": "6012",
+    "RM": "6531", "RE": "6531", "RN": "6531", "RI": "6531",
+    "MQ": "6813", "EQ": "6816", "VH": "6814", "MU": "6815",
+    "HT": "6817", "HE": "6817",
+    "EX": "6562", "QU": "6569", "EC": "6411", "CB": "6412",
+}
+
+GASTO_OVERRIDES: dict[str, str] = {
+    "201": "6911", "202": "6912", "211": "6111",
+    "241": "6021", "242": "6022", "251": "6031",
+    "261": "6411", "262": "6412",
+    "333": "6813", "334": "6814", "335": "6815", "336": "6816", "337": "6817",
+}
+
+# Kept for backward compatibility
+NAT_TO_CLASS: dict[str, str] = {
+    "SU": "INSUMOS", "CO": "INSUMOS", "EP": "INSUMOS", "LI": "INSUMOS",
+    "GA": "INSUMOS", "TI": "INSUMOS", "AG": "INSUMOS", "AL": "INSUMOS",
+    "HM": "HERRAMIENTAS", "FE": "INSUMOS",
+    "MP": "MATERIA_PRIMA", "MC": "MATERIA_PRIMA", "MF": "MATERIA_PRIMA",
+    "MM": "MATERIA_PRIMA", "MA": "MATERIA_PRIMA", "ME": "MERCADERIA",
+    "MD": "MERCADERIA",
+    "RM": "INSUMOS", "RE": "INSUMOS", "RN": "INSUMOS", "RI": "INSUMOS",
+    "MQ": "ACTIVO_FIJO", "EQ": "ACTIVO_FIJO", "VH": "ACTIVO_FIJO",
+    "MU": "ACTIVO_FIJO", "HT": "HERRAMIENTAS", "HE": "HERRAMIENTAS",
+    "EX": "INSUMOS", "QU": "INSUMOS", "EC": "INSUMOS", "CB": "INSUMOS",
+}
+
+ALL_RUBROS = ["GE", "MI", "CO", "FA", "CM", "DI", "AG", "PE", "SA", "HO", "TR", "EN", "TE", "RE", "ED"]
+
+
+def _expand(raw: dict) -> dict:
+    parts = raw["c"].split("-")
+    cta, nat, tk = parts[0], parts[1], parts[4]
+    gasto = GASTO_OVERRIDES.get(cta) or NAT_TO_GASTO.get(nat, "6569")
+    rubros = ALL_RUBROS if raw.get("r") == "ALL" else raw.get("r", [parts[2]])
+    return {
+        "code": raw["c"],
+        "name": raw["n"],
+        "aliases": raw.get("a", []),
+        "cta": cta,
+        "nat": nat,
+        "rub": parts[2],
+        "tk": tk,
+        "unit": raw["u"],
+        "rubros": rubros,
+        "gasto": gasto,
+        "ai_keywords": raw["k"],
+    }
+
+
+CATALOG: list[dict] = [_expand(r) for r in _raw]
+
+# Pre-compiled keyword index
+_INDEX: list[tuple[list[str], dict]] = [
+    (item["ai_keywords"], item) for item in CATALOG
+]
+
+
+def lookup(description: str, account_code: str = "") -> dict | None:
+    """
+    Busca en el catálogo por palabras clave de la descripción.
+    Prioriza items cuya cuenta CTA coincide con account_code si se proporciona.
+    Retorna el dict del catálogo o None si no hay match.
+    """
+    desc = description.lower()
+    candidates: list[tuple[int, dict]] = []
+    for keywords, item in _INDEX:
+        score = 0
+        for kw in keywords:
+            if kw in desc:
+                score += 2 if " " in kw else 1
+        if score > 0:
+            if account_code and item["cta"] and account_code.startswith(item["cta"]):
+                score += 3
+            candidates.append((score, item))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda x: x[0], reverse=True)
+    best_score, best_item = candidates[0]
+    return best_item if best_score >= 1 else None
+
+
+def infer_nat_from_description(description: str, cta: str) -> str:
+    """Infiere el código NAT a partir de la descripción para artículos nuevos."""
+    desc = description.lower()
+    if any(k in desc for k in ["casco", "guante", "lente", "zapato", "bota", "chaleco",
+                                "arnes", "mascarilla", "careta", "extintor", "cono",
+                                "overol", "uniforme"]):
+        return "EP"
+    if any(k in desc for k in ["gasolina", "diesel", "petroleo", "gnv", "combustible",
+                                "aceite motor", "lubricante", "grasa"]):
+        return "CO"
+    if any(k in desc for k in ["jabon", "cloro", "lejia", "detergente",
+                                "papel higienico", "desinfectante", "alcohol gel"]):
+        return "LI"
+    if any(k in desc for k in ["papel", "toner", "cartucho", "lapiz", "boligrafo",
+                                "archivador", "folder", "cinta", "utiles"]):
+        return "SU"
+    if any(k in desc for k in ["pala", "pico", "lampa", "palana", "comba", "martillo",
+                                "barreta", "carretilla", "serrucho", "machete", "rastrillo",
+                                "zapapico", "azadon", "cincel", "espatula", "llana",
+                                "plomada", "escuadra", "nivel de burbuja", "mango", "paleta"]):
+        return "HM"
+    if any(k in desc for k in ["laptop", "computadora", "monitor", "tablet", "celular", "cpu"]):
+        return "EQ"
+    if any(k in desc for k in ["ssd", "ram", "disco", "memoria", "cable utp", "cable red"]):
+        return "TI"
+    if any(k in desc for k in ["servidor", "switch", "router", "ups"]):
+        return "EQ"
+    if any(k in desc for k in ["camion", "camioneta", "auto", "vehiculo", "furgon"]):
+        return "VH"
+    if any(k in desc for k in ["taladro", "amoladora", "esmeril", "soldadora",
+                                "compresor", "sierra", "cortadora", "rotomartillo"]):
+        return "HE"
+    if any(k in desc for k in ["andamio", "vibrador", "mezcladora"]):
+        return "HT"
+    if any(k in desc for k in ["tractor", "generador", "grupo electrogeno",
+                                "maquina", "maquinaria"]):
+        return "MQ"
+    if any(k in desc for k in ["escritorio", "silla", "mueble", "estante", "archivero"]):
+        return "MU"
+    if any(k in desc for k in ["cemento", "acero", "fierro", "ladrillo", "madera", "triplay", "plancha"]):
+        return "MC"
+    if any(k in desc for k in ["arena", "piedra", "gravilla", "hormigon", "mineral", "concentrado"]):
+        return "MM"
+    if any(k in desc for k in ["filtro", "llanta", "correa", "faja", "repuesto", "pieza", "pastilla"]):
+        return "RM"
+    if cta.startswith("20") or cta.startswith("21"):
+        return "ME"
+    if cta.startswith("24"):
+        return "MC"
+    if cta.startswith("25"):
+        return "SU"
+    if cta.startswith("33"):
+        return "MQ"
+    if cta.startswith("34"):
+        return "VH"
+    return "SU"
+
+
+def infer_tk_from_description(description: str, nat: str) -> str:
+    """Infiere el tipo token (P/T/F) desde naturaleza."""
+    if nat in {"MQ", "EQ", "VH", "MU", "HE"}:
+        return "P"
+    if nat in {"HT", "RM", "RN", "RE", "RI"}:
+        return "T"
+    return "F"
+
+
+def build_structured_code(cta: str, nat: str, rub: str = "GE", seq: int = 9999, tk: str = "F") -> str:
+    """Genera un código estructurado CTA-NAT-RUB-SEQQ-TK."""
+    return f"{cta}-{nat}-{rub}-{seq:04d}-{tk}"
+
+
+def item_class_from_nat(nat: str) -> str:
+    return NAT_TO_CLASS.get(nat, "INSUMOS")
+
+
+
+===== src\config.py =====
+from pydantic import field_validator
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    app_name: str = "CONTA_PRO Enterprise"
+    app_env: str = "development"
+    database_url: str = "postgresql+asyncpg://contapro:contapro@localhost:5432/contapro"
+
+    @field_validator("database_url", mode="before")
+    @classmethod
+    def _fix_db_scheme(cls, v: str) -> str:
+        if not isinstance(v, str):
+            return v
+        v = v.strip()
+        if v.startswith("postgres://"):
+            return "postgresql+asyncpg://" + v[len("postgres://"):]
+        if v.startswith("postgresql://"):
+            return "postgresql+asyncpg://" + v[len("postgresql://"):]
+        return v
+    redis_url: str = "redis://localhost:6379/0"
+    ledger_hmac_secret: str = "change-this-secret-min-32-chars"
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:5174,http://127.0.0.1:5174,http://localhost:3000,http://127.0.0.1:3000"
+    google_client_id: str | None = None
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash"
+    claude_api_key: str | None = None
+    claude_model: str = "claude-haiku-4-5-20251001"
+    expert_accounting_enabled: bool = True
+    document_ai_provider: str = "layoutlmv3"
+    rag_vector_provider: str = "pgvector"
+    rag_corpus_sources: str = "TUO_LIR,CODIGO_TRIBUTARIO,MANUAL_SUNAT,GUIA_INFRACCIONES,DL_728,DL_1057"
+    rag_embedding_dimensions: int = 768
+    chroma_persist_directory: str = "./.chroma"
+    chroma_collection_name: str = "contapro_legal_docs"
+    sunat_endpoint: str | None = None
+    sunat_ose_endpoint: str | None = None
+    sunat_pse_endpoint: str | None = None
+    sunat_ruc_lookup_url: str | None = None
+    sunat_cpe_lookup_url: str | None = None
+    sunat_lookup_token: str | None = None
+    sunat_realtime_guard_enabled: bool = True
+    sunat_guard_block_on_unavailable: bool = False
+    sunat_realtime_timeout_seconds: float = 3.0
+    sunat_ruc: str | None = None
+    sunat_sol_user: str | None = None
+    sunat_sol_password: str | None = None
+    sunat_xsd_dir: str | None = None
+    p12_cert_path: str | None = None
+    p12_cert_password: str | None = None
+    bank_api_base_url: str | None = None
+    odoo_api_base_url: str | None = None
+    sap_api_base_url: str | None = None
+    fedex_api_base_url: str | None = None
+    dhl_api_base_url: str | None = None
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from_email: str | None = None
+    smtp_use_tls: bool = True
+    whatsapp_api_base_url: str | None = None
+    s3_bucket: str | None = None
+    secrets_manager_uri: str | None = None
+    otel_exporter_otlp_endpoint: str | None = None
+    # SDK deshabilitado cuando no hay colector — evita el flood de StatusCode.UNAVAILABLE
+    otel_sdk_disabled:        str = "true"
+    otel_traces_exporter:     str = "none"
+    otel_metrics_exporter:    str = "none"
+    otel_logs_exporter:       str = "none"
+
+settings = Settings()
+
+
+
+===== src\plan_features.py =====
+# =============================================================================
+#  src/config/plan_features.py
+#  Archivo NUEVO — crear en src/config/plan_features.py
+#
+#  Fuente única de verdad para los permisos por plan.
+#  Todos los endpoints lo importan. No tocar lógica de módulos existentes.
+# =============================================================================
+
+from fastapi import HTTPException
+
+PLAN_FEATURES: dict[str, dict[str, bool]] = {
+    "BASIC": {
+        "accounting":   True,
+        "sales":        True,
+        "purchases":    True,
+        "reports":      True,
+        "dashboard":    True,
+        "inventory":    False,
+        "payroll":      False,
+        "ocr":          False,
+        "ai":           False,
+        "tool_tokens":  False,
+        "advanced_bi":  False,
+        "sunat":        False,
+        "audit":        False,
+        "integrations": False,
+    },
+    "PLUS": {
+        "accounting":   True,
+        "sales":        True,
+        "purchases":    True,
+        "reports":      True,
+        "dashboard":    True,
+        "inventory":    True,
+        "payroll":      True,
+        "ocr":          True,
+        "ai":           True,
+        "tool_tokens":  False,
+        "advanced_bi":  True,
+        "sunat":        False,
+        "audit":        False,
+        "integrations": False,
+    },
+    "PREMIUM": {
+        "accounting":   True,
+        "sales":        True,
+        "purchases":    True,
+        "reports":      True,
+        "dashboard":    True,
+        "inventory":    True,
+        "payroll":      True,
+        "ocr":          True,
+        "ai":           True,
+        "tool_tokens":  True,
+        "advanced_bi":  True,
+        "sunat":        True,
+        "audit":        True,
+        "integrations": True,
+    },
+}
+
+
+def require_feature(ctx: dict, feature: str) -> None:
+    """
+    Llama esto al inicio de cualquier endpoint protegido.
+
+    Uso:
+        @router.get("/products")
+        async def list_products(ctx=Depends(get_current_context)):
+            require_feature(ctx, "inventory")
+            ...
+
+    Si el plan del tenant no incluye la feature, lanza HTTP 403.
+    """
+    plan = ctx.get("plan", "BASIC")
+    allowed = PLAN_FEATURES.get(plan, {}).get(feature, False)
+    if not allowed:
+        raise HTTPException(
+            status_code=403,
+            detail=(
+                f"Esta función requiere un plan superior. "
+                f"Plan actual: {plan}. "
+                f"Feature requerida: {feature}."
+            ),
+        )
+
+
+def get_plan_features(plan: str) -> dict[str, bool]:
+    """Devuelve el dict de features para un plan dado."""
+    return PLAN_FEATURES.get(plan, PLAN_FEATURES["BASIC"])
+
+
+

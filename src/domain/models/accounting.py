@@ -1,37 +1,66 @@
+"""Modelos de dominio contable - Colombia (DIAN / PUC / CST).
+
+Esquema multiempresa alineado con la normativa colombiana:
+  - Plan Unico de Cuentas (PUC, Decreto 2650 de 1993)
+  - Facturacion electronica DIAN (Resolucion 000042 de 2020)
+  - Estatuto Tributario (IVA, ICA, retenciones)
+  - Código Sustantivo del Trabajo y sistema de seguridad social
+"""
 from __future__ import annotations
 
 from datetime import date, datetime
 from decimal import Decimal
 from uuid import uuid4
-from sqlalchemy import CHAR, Computed, Date, DateTime, ForeignKey, Numeric, String, Text, Boolean, Integer, CheckConstraint, UniqueConstraint, event
-from sqlalchemy.dialects.postgresql import UUID, JSONB, INET
+
+from sqlalchemy import (
+    CHAR,
+    Boolean,
+    CheckConstraint,
+    Computed,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    event,
+)
+from sqlalchemy.dialects.postgresql import INET, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
 
 class Base(DeclarativeBase):
     pass
+
 
 class Tenant(Base):
     __tablename__ = "tenants"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     legal_name: Mapped[str] = mapped_column(Text, nullable=False)
-    ruc: Mapped[str] = mapped_column(String(11), nullable=False, unique=True)
+    nit: Mapped[str] = mapped_column(String(20), nullable=False, unique=True)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class Company(Base):
     __tablename__ = "companies"
-    __table_args__ = (UniqueConstraint("tenant_id", "ruc", name="uq_company_tenant_ruc"),)
+    __table_args__ = (UniqueConstraint("tenant_id", "nit", name="uq_company_tenant_nit"),)
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
     legal_name: Mapped[str] = mapped_column(Text, nullable=False)
     trade_name: Mapped[str | None] = mapped_column(Text)
-    ruc: Mapped[str] = mapped_column(String(11), nullable=False)
-    base_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
-    sunat_environment: Mapped[str] = mapped_column(String(20), nullable=False, default="BETA")
+    nit: Mapped[str] = mapped_column(String(20), nullable=False)
+    base_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP")
+    # Ambiente DIAN: HABILITACION | PRODUCCION
+    dian_environment: Mapped[str] = mapped_column(String(20), nullable=False, default="HABILITACION")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class ChartAccount(Base):
+    """Cuenta del Plan Unico de Cuentas (PUC)."""
     __tablename__ = "chart_accounts"
     __table_args__ = (UniqueConstraint("tenant_id", "company_id", "code", name="uq_chart_account_company_code"),)
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -47,6 +76,7 @@ class ChartAccount(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class CostCenter(Base):
     __tablename__ = "cost_centers"
     __table_args__ = (UniqueConstraint("tenant_id", "code", name="uq_cost_center_tenant_code"),)
@@ -59,27 +89,33 @@ class CostCenter(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class CurrencyRate(Base):
+    """Tasa representativa del mercado (TRM) y tasas de cambio."""
     __tablename__ = "currency_rates"
     __table_args__ = (UniqueConstraint("tenant_id", "rate_date", "from_currency", "to_currency", name="uq_currency_rate"),)
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
     rate_date: Mapped[date] = mapped_column(Date, nullable=False)
     from_currency: Mapped[str] = mapped_column(String(3), nullable=False)
-    to_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    to_currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP")
     buy_rate: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
     sell_rate: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False)
-    source: Mapped[str] = mapped_column(String(40), nullable=False, default="SUNAT")
+    source: Mapped[str] = mapped_column(String(40), nullable=False, default="TRM")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class BusinessPartner(Base):
+    """Cliente/proveedor con identificacion segun catalogo DIAN."""
     __tablename__ = "business_partners"
     __table_args__ = (UniqueConstraint("tenant_id", "document_type", "document_number", name="uq_partner_document"),)
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
     company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     partner_type: Mapped[str] = mapped_column(String(20), nullable=False)
-    document_type: Mapped[str] = mapped_column(String(4), nullable=False, default="6")
+    # Tipos de documento DIAN: 31=NIT, 13=Cedula de ciudadania, 22=Cedula de extranjeria,
+    # 41=Pasaporte, 42=Documento de identificacion extranjero, 50=NIT de otro pais
+    document_type: Mapped[str] = mapped_column(String(4), nullable=False, default="31")
     document_number: Mapped[str] = mapped_column(String(20), nullable=False)
     legal_name: Mapped[str] = mapped_column(Text, nullable=False)
     email: Mapped[str | None] = mapped_column(Text)
@@ -88,6 +124,7 @@ class BusinessPartner(Base):
     risk_score: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class User(Base):
     __tablename__ = "users"
@@ -99,6 +136,7 @@ class User(Base):
     is_active: Mapped[bool] = mapped_column(Boolean, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class OAuthClient(Base):
     __tablename__ = "oauth_clients"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -106,6 +144,7 @@ class OAuthClient(Base):
     client_id: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
     redirect_uri: Mapped[str] = mapped_column(Text, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class RefreshToken(Base):
     __tablename__ = "refresh_tokens"
@@ -117,6 +156,7 @@ class RefreshToken(Base):
     replaced_by_token_hash: Mapped[str | None] = mapped_column(Text)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class AccountingPeriod(Base):
     __tablename__ = "accounting_periods"
@@ -131,6 +171,7 @@ class AccountingPeriod(Base):
     closed_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class JournalEntry(Base):
     __tablename__ = "journal_entries"
     __table_args__ = (CheckConstraint("total_debit = total_credit", name="ck_entry_balanced"),)
@@ -142,10 +183,10 @@ class JournalEntry(Base):
     description: Mapped[str] = mapped_column(Text, nullable=False)
     source_module: Mapped[str] = mapped_column(String(40), nullable=False, default="ACCOUNTING")
     source_id: Mapped[str | None] = mapped_column(Text)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP")
     total_debit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
     total_credit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False)
-    tipo_cambio: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=Decimal("1.0000"))
+    tasa_cambio: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=Decimal("1.0000"))
     estado_asiento: Mapped[str] = mapped_column(String(20), nullable=False, default="VALIDADO")
     validar_status: Mapped[str] = mapped_column(String(30), nullable=False, default="OK")
     tipo_asiento_id: Mapped[int] = mapped_column(Integer, nullable=False, default=1)
@@ -156,6 +197,7 @@ class JournalEntry(Base):
     created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     lines: Mapped[list["JournalLine"]] = relationship(back_populates="entry", cascade="all, delete-orphan", lazy="selectin")
+
 
 class JournalLine(Base):
     __tablename__ = "journal_lines"
@@ -168,22 +210,22 @@ class JournalLine(Base):
     account_name: Mapped[str | None] = mapped_column(Text)
     debit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=0)
     credit: Mapped[Decimal] = mapped_column(Numeric(18, 4), nullable=False, default=0)
-    tipo_cambio: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=Decimal("1.0000"))
-    debe_mn: Mapped[Decimal] = mapped_column(Numeric(18, 4), Computed("debit * tipo_cambio", persisted=True))
-    haber_mn: Mapped[Decimal] = mapped_column(Numeric(18, 4), Computed("credit * tipo_cambio", persisted=True))
+    tasa_cambio: Mapped[Decimal] = mapped_column(Numeric(6, 4), nullable=False, default=Decimal("1.0000"))
+    debito_base: Mapped[Decimal] = mapped_column(Numeric(18, 4), Computed("debit * tasa_cambio", persisted=True))
+    haber_base: Mapped[Decimal] = mapped_column(Numeric(18, 4), Computed("credit * tasa_cambio", persisted=True))
     periodo_fiscal: Mapped[str] = mapped_column(String(7), nullable=False)
     modulo_origen: Mapped[str] = mapped_column(String(20), nullable=False)
     cost_center: Mapped[str | None] = mapped_column(String(80))
     project_code: Mapped[str | None] = mapped_column(String(80))
-    partner_ruc: Mapped[str | None] = mapped_column(String(11))
+    partner_nit: Mapped[str | None] = mapped_column(String(20))
     document_type: Mapped[str | None] = mapped_column(String(4))
     document_series: Mapped[str | None] = mapped_column(String(10))
     document_number: Mapped[str | None] = mapped_column(String(30))
-    comp_tipo: Mapped[str | None] = mapped_column(CHAR(2))
-    comp_fecha_emision: Mapped[date | None] = mapped_column(Date)
-    comp_fecha_vencimiento: Mapped[date | None] = mapped_column(Date)
-    tercero_tipo_doc: Mapped[str | None] = mapped_column(CHAR(1))
-    tercero_num: Mapped[str | None] = mapped_column(String(15))
+    documento_tipo: Mapped[str | None] = mapped_column(CHAR(2))
+    documento_fecha_emision: Mapped[date | None] = mapped_column(Date)
+    documento_fecha_vencimiento: Mapped[date | None] = mapped_column(Date)
+    tercero_tipo_doc: Mapped[str | None] = mapped_column(CHAR(2))
+    tercero_num: Mapped[str | None] = mapped_column(String(20))
     tercero_razon_social: Mapped[str | None] = mapped_column(String(255))
     estado_asiento: Mapped[str] = mapped_column(String(20), nullable=False, default="VALIDADO")
     validar_status: Mapped[str] = mapped_column(String(30), nullable=False, default="OK")
@@ -193,8 +235,8 @@ class JournalLine(Base):
 
 @event.listens_for(JournalLine, "before_insert")
 def _journal_line_fill_derived(mapper, connection, target: "JournalLine") -> None:
-    """Auto-fill F2 derived fields from the parent JournalEntry so existing
-    callers (LedgerPostingService, payroll) don't need to be changed.
+    """Autocompleta campos derivados desde el asiento padre para que los
+    servicios (LedgerPostingService, nomina) no deban enviarlos siempre.
     """
     parent = getattr(target, "entry", None)
     if parent is not None:
@@ -211,30 +253,31 @@ def _journal_line_fill_derived(mapper, connection, target: "JournalLine") -> Non
 
     if not target.linea_idx:
         target.linea_idx = 1
-    if target.tipo_cambio is None:
-        target.tipo_cambio = Decimal("1.0000")
+    if target.tasa_cambio is None:
+        target.tasa_cambio = Decimal("1.0000")
     if not target.estado_asiento:
         target.estado_asiento = "VALIDADO"
     if not target.validar_status:
         target.validar_status = "OK"
 
-    if not target.tercero_num and target.partner_ruc:
-        target.tercero_num = target.partner_ruc
+    # Identificacion del tercero segun catalogo DIAN:
+    #   31 = NIT | 13 = Cedula de ciudadania | 22 = Cedula de extranjeria
+    if not target.tercero_num and target.partner_nit:
+        target.tercero_num = target.partner_nit
         if not target.tercero_tipo_doc:
-            length = len(target.partner_ruc)
-            if length == 11:
-                target.tercero_tipo_doc = "6"
-            elif length == 8:
-                target.tercero_tipo_doc = "1"
+            digits = "".join(ch for ch in str(target.partner_nit) if ch.isdigit())
+            # Heuristica: NIT juridico suele tener 9-10 digitos;
+            # cedulas de ciudadania 6-10. Se asume NIT por defecto.
+            target.tercero_tipo_doc = "31"
 
-    if not target.comp_tipo and target.document_type:
-        target.comp_tipo = target.document_type[:2]
+    if not target.documento_tipo and target.document_type:
+        target.documento_tipo = target.document_type[:2]
 
 
 @event.listens_for(JournalEntry, "before_insert")
 def _journal_entry_fill_derived(mapper, connection, target: "JournalEntry") -> None:
-    if target.tipo_cambio is None:
-        target.tipo_cambio = Decimal("1.0000")
+    if target.tasa_cambio is None:
+        target.tasa_cambio = Decimal("1.0000")
     if not target.estado_asiento:
         target.estado_asiento = "VALIDADO"
     if not target.validar_status:
@@ -242,7 +285,10 @@ def _journal_entry_fill_derived(mapper, connection, target: "JournalEntry") -> N
     if not target.tipo_asiento_id:
         target.tipo_asiento_id = 1
 
+
 class FinancialDocument(Base):
+    """Documento financiero (factura electronica DIAN, nota credito/debito,
+    documento soporte) con sus tres retenciones colombianas."""
     __tablename__ = "financial_documents"
     __table_args__ = (UniqueConstraint("tenant_id", "document_type", "series", "number", "direction", name="uq_financial_document"),)
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -255,23 +301,25 @@ class FinancialDocument(Base):
     number: Mapped[str] = mapped_column(String(30), nullable=False)
     issue_date: Mapped[date] = mapped_column(Date, nullable=False)
     due_date: Mapped[date | None] = mapped_column(Date)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP")
     exchange_rate: Mapped[Decimal | None] = mapped_column(Numeric(18, 6))
     taxable_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     tax_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     exempt_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     total_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     balance_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    detraccion_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    percepcion_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    retencion_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    # Retenciones colombianas: fuente, IVA e ICA
+    rete_fuente_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    rete_iva_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    rete_ica_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
-    sunat_status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
-    cdr_status: Mapped[str | None] = mapped_column(String(20))
-    cdr_description: Mapped[str | None] = mapped_column(Text)
+    dian_status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    cud_status: Mapped[str | None] = mapped_column(String(20))
+    cud_description: Mapped[str | None] = mapped_column(Text)
     xml_hash: Mapped[str | None] = mapped_column(Text)
     metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class TreasuryAccount(Base):
     __tablename__ = "treasury_accounts"
@@ -280,11 +328,12 @@ class TreasuryAccount(Base):
     company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     bank_code: Mapped[str] = mapped_column(String(20), nullable=False)
     account_number: Mapped[str] = mapped_column(String(40), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP")
     ledger_account_code: Mapped[str] = mapped_column(String(20), nullable=False)
     current_balance: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class TreasuryMovement(Base):
     __tablename__ = "treasury_movements"
@@ -295,13 +344,14 @@ class TreasuryMovement(Base):
     movement_date: Mapped[date] = mapped_column(Date, nullable=False)
     movement_type: Mapped[str] = mapped_column(String(20), nullable=False)
     amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
-    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="PEN")
+    currency: Mapped[str] = mapped_column(String(3), nullable=False, default="COP")
     reference: Mapped[str | None] = mapped_column(Text)
     partner_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     financial_document_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     reconciliation_status: Mapped[str] = mapped_column(String(20), nullable=False, default="OPEN")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class FixedAsset(Base):
     __tablename__ = "fixed_assets"
@@ -317,11 +367,14 @@ class FixedAsset(Base):
     useful_life_months: Mapped[int] = mapped_column(Integer, nullable=False)
     depreciation_method: Mapped[str] = mapped_column(String(30), nullable=False, default="STRAIGHT_LINE")
     accumulated_depreciation: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    ledger_asset_account: Mapped[str] = mapped_column(String(20), nullable=False, default="33")
-    ledger_depreciation_account: Mapped[str] = mapped_column(String(20), nullable=False, default="391")
-    ledger_expense_account: Mapped[str] = mapped_column(String(20), nullable=False, default="681")
+    # Cuentas PUC por defecto: clase 15 (Propiedades, Planta y Equipo),
+    # 1592 (Depreciacion Acumulada) y 5160 (Gasto por Depreciaciones).
+    ledger_asset_account: Mapped[str] = mapped_column(String(20), nullable=False, default="15")
+    ledger_depreciation_account: Mapped[str] = mapped_column(String(20), nullable=False, default="1592")
+    ledger_expense_account: Mapped[str] = mapped_column(String(20), nullable=False, default="5160")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="ACTIVE")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class DepreciationRun(Base):
     __tablename__ = "depreciation_runs"
@@ -335,6 +388,7 @@ class DepreciationRun(Base):
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="POSTED")
     created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class Provision(Base):
     __tablename__ = "provisions"
@@ -352,6 +406,7 @@ class Provision(Base):
     metadata_json: Mapped[dict] = mapped_column(JSONB, nullable=False, default=dict)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class AnnualClosingRun(Base):
     __tablename__ = "annual_closing_runs"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -365,7 +420,10 @@ class AnnualClosingRun(Base):
     created_by: Mapped[str | None] = mapped_column(UUID(as_uuid=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class TaxDetermination(Base):
+    """Liquidacion tributaria mensual colombiana: IVA generado/descontable,
+    ICA municipal y las tres retenciones (fuente, IVA, ICA)."""
     __tablename__ = "tax_determinations"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
@@ -374,30 +432,35 @@ class TaxDetermination(Base):
     month: Mapped[int] = mapped_column(Integer, nullable=False)
     sales_base: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     purchase_base: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    output_igv: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    input_igv: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    igv_payable: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    detracciones: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    percepciones: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
-    retenciones: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    output_iva: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    input_iva: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    iva_payable: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    ica_payable: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    rete_fuente: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    rete_iva: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    rete_ica: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="CALCULATED")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
-class SunatSubmission(Base):
-    __tablename__ = "sunat_submissions"
+
+class DianSubmission(Base):
+    """Envio de un documento electronico a la DIAN (factura, nota credito,
+    nota debito o paquete de libros)."""
+    __tablename__ = "dian_submissions"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
     company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     financial_document_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     submission_type: Mapped[str] = mapped_column(String(30), nullable=False)
-    endpoint_type: Mapped[str] = mapped_column(String(20), nullable=False, default="SUNAT")
+    endpoint_type: Mapped[str] = mapped_column(String(20), nullable=False, default="DIAN")
     status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
     ticket: Mapped[str | None] = mapped_column(Text)
     xml_hash: Mapped[str | None] = mapped_column(Text)
-    cdr_code: Mapped[str | None] = mapped_column(Text)
-    cdr_description: Mapped[str | None] = mapped_column(Text)
+    cud_code: Mapped[str | None] = mapped_column(Text)
+    cud_description: Mapped[str | None] = mapped_column(Text)
     raw_response: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class IntegrationConnector(Base):
     __tablename__ = "integration_connectors"
@@ -412,6 +475,7 @@ class IntegrationConnector(Base):
     last_healthcheck_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class IntegrationMessage(Base):
     __tablename__ = "integration_messages"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -423,6 +487,7 @@ class IntegrationMessage(Base):
     attempts: Mapped[int] = mapped_column(Integer, nullable=False, default=0)
     last_error: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class AuditLog(Base):
     __tablename__ = "audit_logs"
@@ -438,6 +503,7 @@ class AuditLog(Base):
     ip_address: Mapped[str | None] = mapped_column(INET)
     user_agent: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
@@ -455,6 +521,7 @@ class OutboxEvent(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
     processed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
+
 class DeadLetterEvent(Base):
     __tablename__ = "dead_letter_events"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -466,6 +533,7 @@ class DeadLetterEvent(Base):
     reason: Mapped[str] = mapped_column(Text, nullable=False)
     ai_diagnosis: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
 
 class IntegrityAlert(Base):
     __tablename__ = "integrity_alerts"
@@ -479,6 +547,7 @@ class IntegrityAlert(Base):
     trace_id: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
+
 class AccountingEmbedding(Base):
     __tablename__ = "accounting_embeddings"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
@@ -491,20 +560,21 @@ class AccountingEmbedding(Base):
 
 
 class HrWorker(Base):
+    """Trabajador con identificacion colombiana (cedula de ciudadania)."""
     __tablename__ = "hr_workers"
-    __table_args__ = (UniqueConstraint("tenant_id", "dni", name="uq_hr_worker_dni"),)
+    __table_args__ = (UniqueConstraint("tenant_id", "documento_identidad", name="uq_hr_worker_documento"),)
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
     tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
     company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
     worker_code: Mapped[str] = mapped_column(String(40), nullable=False)
     nombres: Mapped[str] = mapped_column(Text, nullable=False)
     apellidos: Mapped[str] = mapped_column(Text, nullable=False)
-    dni: Mapped[str] = mapped_column(String(8), nullable=False)
+    documento_identidad: Mapped[str] = mapped_column(String(20), nullable=False)
     fecha_nacimiento: Mapped[date | None] = mapped_column(Date)
     fecha_inicio_contrato: Mapped[date | None] = mapped_column(Date)
     fecha_fin_contrato: Mapped[date | None] = mapped_column(Date)
     direccion_domicilio: Mapped[str | None] = mapped_column(Text)
-    direccion_reniec: Mapped[str | None] = mapped_column(Text)
+    direccion_registraduria: Mapped[str | None] = mapped_column(Text)
     telefono: Mapped[str | None] = mapped_column(String(30))
     email: Mapped[str | None] = mapped_column(Text)
     profesion: Mapped[str | None] = mapped_column(Text)

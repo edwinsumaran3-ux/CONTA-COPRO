@@ -1,5 +1,5 @@
 ﻿/* CONTA_PRO: convertido desde PurchaseFormEnterprise.tsx para ventas.
-   Asiento base: Debe 1212 CxC, Haber 70xx ingresos, Haber 40111 IGV debito fiscal.
+   Asiento base: Debe 130505 CxC, Haber 70xx ingresos, Haber 240805 IVA debito fiscal.
 */
 import React, { useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
@@ -8,9 +8,9 @@ import { Search24Regular } from '@fluentui/react-icons';
 export type SaleFormData = {
   serie: string;
   number: string;
-  customerRuc: string;
+  customerNit: string;
   subtotal: string;
-  igv: string;
+  iva: string;
   revenueAccount: string;
   costCenter: string;
 };
@@ -31,7 +31,7 @@ type SaleItem = {
   aiConfidence: number;
   requiresReview: boolean;
   taxable: boolean;
-  igvAmount: string;
+  ivaAmount: string;
   totalLine: string;
   lineType: SaleLineType;
   requiresSupport: boolean;
@@ -49,9 +49,9 @@ type GuideForm = {
   partidaUbigeo: string;
   llegadaDireccion: string;
   llegadaUbigeo: string;
-  transportistaRuc: string;
+  transportistaNit: string;
   transportistaRazonSocial: string;
-  conductorDni: string;
+  conductorCedula: string;
   conductorLicencia: string;
   placaVehiculo: string;
 };
@@ -66,9 +66,9 @@ type SaleLineType =
   | 'PRIOR_BALANCE'
   | 'ADVANCE_PAYMENT'
   | 'LATE_FEE'
-  | 'WITHHOLDING'
-  | 'DETRACTION'
-  | 'PERCEPTION';
+  | 'RETE_ICA'
+  | 'RETE_FUENTE'
+  | 'RETE_IVA';
 
 type ExplicitAccountLine = {
   accountCode: string;
@@ -86,7 +86,7 @@ export type SaleSubmitPayload = {
   customerName: string;
   issueDate: string;
   subtotal: string;
-  igv: string;
+  iva: string;
   total: string;
   items: Array<{
     code: string;
@@ -103,7 +103,7 @@ export type SaleSubmitPayload = {
     aiConfidence: number;
     requiresReview: boolean;
     taxable: boolean;
-    igvAmount: string;
+    ivaAmount: string;
     totalLine: string;
     lineType: SaleLineType;
     requiresSupport: boolean;
@@ -144,16 +144,16 @@ export type SaleSubmitPayload = {
     partidaUbigeo: string;
     llegadaDireccion: string;
     llegadaUbigeo: string;
-    transportistaRuc: string;
+    transportistaNit: string;
     transportistaRazonSocial: string;
-    conductorDni: string;
+    conductorCedula: string;
     conductorLicencia: string;
     placaVehiculo: string;
     sourceDocument: {
       serie: string;
       number: string;
       issueDate: string;
-      customerRuc: string;
+      customerNit: string;
       customerName: string;
     };
     items: Array<{
@@ -204,14 +204,14 @@ type GeminiSaleItem = {
   lineSubtotal?: number | string;
   subtotal?: number | string;
   taxable?: boolean;
-  igv_amount?: number | string;
-  igvAmount?: number | string;
+  iva_amount?: number | string;
+  ivaAmount?: number | string;
   total_line?: number | string;
   totalLine?: number | string;
   line_type?: SaleLineType | string;
   lineType?: SaleLineType | string;
   deductibility?: string;
-  igv_credit?: string;
+  iva_credit?: string;
   requires_support?: boolean;
   requires_review?: boolean;
   requiresReview?: boolean;
@@ -231,10 +231,10 @@ type GeminiSaleResponse = {
   serie?: string;
   number?: string;
   issue_date?: string;
-  customer_ruc?: string;
+  customer_nit?: string;
   customer_name?: string;
   subtotal?: number | string;
-  igv?: number | string;
+  iva?: number | string;
   total?: number | string;
   total_read_from_document?: number | string;
   reconciliation_status?: string;
@@ -273,14 +273,14 @@ const DEFAULT_COST_CENTER = 'LIM-ADM';
 const ENGINE_VERSION = 'CONTA_PRO_SALE_AI_RULES_PE_2026_01';
 const AUTO_ROUNDING_TOLERANCE = 0.5;
 
-const RECEIVABLE_ACCOUNT = '1212';
+const RECEIVABLE_ACCOUNT = '130505';
 const RECEIVABLE_NAME = 'Cuentas por cobrar comerciales';
-const SALES_IGV_ACCOUNT = '40111';
-const SALES_IGV_NAME = 'IGV débito fiscal';
+const SALES_IGV_ACCOUNT = '240805';
+const SALES_IGV_NAME = 'IVA débito fiscal';
 const DEFAULT_SERVICE_REVENUE_ACCOUNT = '704101';
-const DEFAULT_GOODS_REVENUE_ACCOUNT = '701101';
-const ROUNDING_INCOME_ACCOUNT = '759901';
-const ROUNDING_EXPENSE_ACCOUNT = '659101';
+const DEFAULT_GOODS_REVENUE_ACCOUNT = '413501';
+const ROUNDING_INCOME_ACCOUNT = '429595';
+const ROUNDING_EXPENSE_ACCOUNT = '519595';
 
 const toNumber = (value: string | number | undefined | null) => {
   const parsed = Number.parseFloat(String(value ?? '0').replace(',', '.'));
@@ -334,16 +334,15 @@ const normalizeCostCenter = (value?: string) => {
 const shouldUseCostCenter = (accountCode: string) => {
   const first = normalizeAccount(accountCode).charAt(0);
   // Ventas: se permite centro/profit center en ingresos clase 7 y analitica clase 9.
-  // No se fuerza centro de costo en CxC 1212 ni IGV 40111.
+  // No se fuerza centro de costo en CxC 130505 ni IVA 240805.
   return first === '6' || first === '7' || first === '9';
 };
 
 
-const isRoundingLine = (description: string, code = '') => {
-  const text = `${code} ${description}`.toUpperCase();
-  return /REDONDEO|ROUNDING|AJUSTE\s+MONEDA|DIFERENCIA\s+DE\s+REDONDEO|REDONDEO\s+MES/.test(text);
-};
-
+  const isRoundingLine = (description: string, code = '') => {
+    const text = `${code} ${description}`.toUpperCase();
+    return /REDONDEO|ROUNDING|AJUSTE\s+MONEDA|DIFERENCIA\s+DE\s+REDONDEO|REDONDEO\s+MENOR/.test(text);
+  };
 const isPriorDebtLine = (description: string, code = '') => {
   const text = `${code} ${description}`.toUpperCase();
   return /DEUDA\s+ANT|DEUDA\s+ANTERIOR|SALDO\s+ANTERIOR|SALDO\s+VENCIDO|RECIBO\s+ANTERIOR|PENDIENTE\s+DE\s+PAGO|CARGO\s+ANTERIOR/.test(text);
@@ -367,9 +366,9 @@ const normalizeLineType = (value?: string): SaleLineType => {
   if (clean === 'LATE_FEE') return 'LATE_FEE';
   if (clean === 'TAX') return 'TAX';
   if (clean === 'RECEIVABLE') return 'RECEIVABLE';
-  if (clean === 'WITHHOLDING') return 'WITHHOLDING';
-  if (clean === 'DETRACTION') return 'DETRACTION';
-  if (clean === 'PERCEPTION') return 'PERCEPTION';
+  if (clean === 'RETE_ICA') return 'RETE_ICA';
+  if (clean === 'RETE_FUENTE') return 'RETE_FUENTE';
+  if (clean === 'RETE_IVA') return 'RETE_IVA';
   return 'REVENUE';
 };
 
@@ -400,16 +399,16 @@ const classifySaleItem = (description: string, customerName = '') => {
     return { accountCode: '122101', accountName: 'Anticipos de clientes', taxTreatment: 'Anticipo de cliente. Revisar devengo, comprobante y aplicación posterior.', aiConfidence: 0.82, aiReason: 'Anticipo/cobro a cuenta detectado.', requiresReview: true };
   }
   if (/MERCADERIA|MERCADERÍA|PRODUCTO|BIEN|EQUIPO|ARTICULO|ARTÍCULO|MATERIAL|SUMINISTRO|STOCK/.test(text)) {
-    return { accountCode: DEFAULT_GOODS_REVENUE_ACCOUNT, accountName: 'Venta de mercaderías', taxTreatment: 'Ingreso por venta de bienes. Debe amarrar a kardex y costo de ventas si aplica.', aiConfidence: 0.92, aiReason: 'Venta de bienes/mercaderías identificada.', requiresReview: false };
+    return { accountCode: DEFAULT_GOODS_REVENUE_ACCOUNT, accountName: 'Venta de mercaderías', taxTreatment: 'Ingreso por venta de bienes. Debe amarrar a kardex y costo de ventas si aplica.', aiConfidence: 0.92, aiReason: 'Venta de biene$mercaderías identificada.', requiresReview: false };
   }
   if (/SERVICIO|MANTENIMIENTO|SOPORTE|CONSULTORIA|CONSULTORÍA|ASESORIA|ASESORÍA|HONORARIO|SUSCRIPCION|SUSCRIPCIÓN/.test(text)) {
-    return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios', taxTreatment: 'Ingreso por prestación de servicios gravado con IGV si corresponde; reconocer según devengo.', aiConfidence: 0.94, aiReason: 'Venta de servicios identificada.', requiresReview: false };
+    return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios', taxTreatment: 'Ingreso por prestación de servicios gravado con IVA si corresponde; reconocer según devengo.', aiConfidence: 0.94, aiReason: 'Venta de servicios identificada.', requiresReview: false };
   }
   if (/ALQUILER|ARRENDAMIENTO|RENTA/.test(text)) {
-    return { accountCode: '704102', accountName: 'Ingresos por alquileres / arrendamientos', taxTreatment: 'Ingreso por arrendamiento. Revisar contrato, devengo, IGV y detracción si corresponde.', aiConfidence: 0.90, aiReason: 'Arrendamiento/alquiler detectado.', requiresReview: false };
+    return { accountCode: '704102', accountName: 'Ingresos por alquileres / arrendamientos', taxTreatment: 'Ingreso por arrendamiento. Revisar contrato, devengo, IVA y detracción si corresponde.', aiConfidence: 0.90, aiReason: 'Arrendamiento/alquiler detectado.', requiresReview: false };
   }
   if (/INTERES|INTERÉS|MORA|PENALIDAD|RECARGO/.test(text)) {
-    return { accountCode: '772101', accountName: 'Ingresos financieros / intereses', taxTreatment: 'Interés, mora o penalidad. Revisar afectación tributaria y sustento contractual.', aiConfidence: 0.84, aiReason: 'Interés/mora/penalidad detectada.', requiresReview: true };
+    return { accountCode: '772101', accountName: 'Ingresos financieros / intereses', taxTreatment: 'Interés, mora o penalidad. Revisar afectación tributaria y sustento contractual.', aiConfidence: 0.84, aiReason: 'Interé$mora/penalidad detectada.', requiresReview: true };
   }
 
   return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios por clasificar', taxTreatment: 'Ingreso por venta pendiente de clasificar. Revisar naturaleza de la operación antes de cerrar periodo.', aiConfidence: 0.60, aiReason: 'No se identificó una regla específica; se usa ingreso por servicios como fallback.', requiresReview: true };
@@ -431,7 +430,7 @@ const createSaleItem = (costCenter = DEFAULT_COST_CENTER): SaleItem => ({
   aiConfidence: 0,
   requiresReview: true,
   taxable: true,
-  igvAmount: '0.00',
+  ivaAmount: '0.00',
   totalLine: '0.00',
   lineType: 'REVENUE',
   requiresSupport: true,
@@ -442,12 +441,12 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const [items, setItems] = useState<SaleItem[]>([]);
   const [customerName, setCustomerName] = useState('');
   const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }));
-  const [isAutoIgv, setIsAutoIgv] = useState(true);
+  const [isAutoIva, setIsAutoIva] = useState(true);
   const [isPosting, setIsPosting] = useState(false);
   const [isReadingAi, setIsReadingAi] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
-  const [rucState, setRucState] = useState<RucValidationState>('idle');
-  const [rucMessage, setRucMessage] = useState('Pendiente de validación externa');
+  const [rucState, setNitState] = useState<RucValidationState>('idle');
+  const [rucMessage, setNitMessage] = useState('Pendiente de validación externa');
   const [status, setStatus] = useState('');
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
   const [explicitAccountLines, setExplicitAccountLines] = useState<ExplicitAccountLine[]>([]);
@@ -474,9 +473,9 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     partidaUbigeo: '150101',
     llegadaDireccion: '',
     llegadaUbigeo: '150101',
-    transportistaRuc: '',
+    transportistaNit: '',
     transportistaRazonSocial: '',
-    conductorDni: '',
+    conductorCedula: '',
     conductorLicencia: '',
     placaVehiculo: '',
   });
@@ -486,8 +485,8 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     [items],
   );
   const subtotal = toNumber(form.subtotal) > 0 ? toNumber(form.subtotal) : subtotalItems;
-  const igv = isAutoIgv && !aiTotalReadFromDocument ? subtotal * 0.18 : toNumber(form.igv);
-  const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + igv;
+  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.18 : toNumber(form.iva);
+  const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + iva;
 
   const groupedLines = useMemo(() => {
     const map = new Map<string, { accountCode: string; accountName: string; costCenter: string; amount: number; taxTreatment: string }>();
@@ -538,12 +537,12 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         accountName: SALES_IGV_NAME,
         costCenter: '-',
         debit: '0.00',
-        credit: money(igv),
+        credit: money(iva),
         lineType: 'TAX' as SaleLineType,
-        taxTreatment: 'IGV débito fiscal por venta. Se reconoce como tributo por pagar.',
+        taxTreatment: 'IVA débito fiscal por venta. Se reconoce como tributo por pagar.',
       },
     ].filter((line) => toNumber(line.debit) !== 0 || toNumber(line.credit) !== 0);
-  }, [explicitAccountLines, groupedLines, igv, total]);
+  }, [explicitAccountLines, groupedLines, iva, total]);
 
   const accountsToUpsert = useMemo(() => {
     const map = new Map<string, SaleSubmitPayload['accountsToUpsert'][number]>();
@@ -563,7 +562,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       accountName: SALES_IGV_NAME,
       accountClass: accountClassName(SALES_IGV_ACCOUNT),
       nature: 'CREDIT',
-      taxTreatment: 'IGV débito fiscal por venta. Se reconoce como tributo por pagar.',
+      taxTreatment: 'IVA débito fiscal por venta. Se reconoce como tributo por pagar.',
       requiresReview: false,
     });
     map.set(RECEIVABLE_ACCOUNT, {
@@ -594,8 +593,8 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const updateField = (key: keyof SaleFormData, value: string) => {
     const next = { ...form, [key]: value };
 
-    if (key === 'subtotal' && isAutoIgv) {
-      next.igv = money(toNumber(value) * 0.18);
+    if (key === 'subtotal' && isAutoIva) {
+      next.iva = money(toNumber(value) * 0.18);
     }
 
     if (key === 'costCenter') {
@@ -626,13 +625,13 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
 
         if (key === 'quantity' || key === 'unitPrice') {
           next.lineSubtotal = money(toNumber(next.quantity) * toNumber(next.unitPrice));
-          next.igvAmount = next.taxable ? money(toNumber(next.lineSubtotal) * 0.18) : '0.00';
-          next.totalLine = money(toNumber(next.lineSubtotal) + toNumber(next.igvAmount));
+          next.ivaAmount = next.taxable ? money(toNumber(next.lineSubtotal) * 0.18) : '0.00';
+          next.totalLine = money(toNumber(next.lineSubtotal) + toNumber(next.ivaAmount));
         }
 
         if (key === 'lineSubtotal') {
-          next.igvAmount = next.taxable ? money(toNumber(value) * 0.18) : '0.00';
-          next.totalLine = money(toNumber(value) + toNumber(next.igvAmount));
+          next.ivaAmount = next.taxable ? money(toNumber(value) * 0.18) : '0.00';
+          next.totalLine = money(toNumber(value) + toNumber(next.ivaAmount));
         }
 
         if (key === 'accountCode') {
@@ -662,7 +661,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
                   : 'REVENUE';
           next.taxable = next.lineType === 'REVENUE';
           next.requiresSupport = c.requiresReview;
-          next.igvAmount = next.taxable ? next.igvAmount : '0.00';
+          next.ivaAmount = next.taxable ? next.ivaAmount : '0.00';
           next.costCenter = next.lineType === 'PRIOR_BALANCE' || next.lineType === 'ADVANCE_PAYMENT'
             ? '-'
             : normalizeCostCenter(form.costCenter || next.costCenter || DEFAULT_COST_CENTER);
@@ -679,7 +678,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const applyGeminiPayload = (payload: GeminiSaleResponse) => {
     const nextSerie = payload.serie || form.serie || '';
     const nextNumber = payload.number || form.number || '';
-    const nextCustomerRuc = payload.customer_ruc || form.customerRuc || '';
+    const nextCustomerRuc = payload.customer_nit || form.customerNit || '';
     const nextCustomerName = payload.customer_name || customerName || '';
     const nextCostCenter = normalizeCostCenter(payload.cost_center || form.costCenter || DEFAULT_COST_CENTER);
 
@@ -740,8 +739,8 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         aiConfidence,
         requiresReview,
         taxable: Boolean(raw.taxable ?? detectedLineType === 'REVENUE'),
-        igvAmount: money(toNumber(raw.igv_amount ?? raw.igvAmount ?? (detectedLineType === 'REVENUE' ? lineSubtotal * 0.18 : 0))),
-        totalLine: money(toNumber(raw.total_line ?? raw.totalLine ?? (lineSubtotal + toNumber(raw.igv_amount ?? raw.igvAmount ?? 0)))),
+        ivaAmount: money(toNumber(raw.iva_amount ?? raw.ivaAmount ?? (detectedLineType === 'REVENUE' ? lineSubtotal * 0.18 : 0))),
+        totalLine: money(toNumber(raw.total_line ?? raw.totalLine ?? (lineSubtotal + toNumber(raw.iva_amount ?? raw.ivaAmount ?? 0)))),
         lineType: detectedLineType,
         requiresSupport,
       };
@@ -781,14 +780,14 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       ...form,
       serie: nextSerie,
       number: nextNumber,
-      customerRuc: nextCustomerRuc,
+      customerNit: nextCustomerRuc,
       subtotal: money(toNumber(payload.subtotal ?? (payload as any).taxable_base ?? mappedItems.reduce((a, i) => a + toNumber(i.lineSubtotal), 0))),
-      igv: money(toNumber(payload.igv ?? mappedItems.reduce((a, i) => a + toNumber(i.igvAmount), 0))),
+      iva: money(toNumber(payload.iva ?? mappedItems.reduce((a, i) => a + toNumber(i.ivaAmount), 0))),
       revenueAccount: normalizeAccount(String(payload.revenue_account || mappedItems[0]?.accountCode || form.revenueAccount || '704101')),
       costCenter: nextCostCenter,
     });
 
-    setIsAutoIgv(false);
+    setIsAutoIva(false);
     setStatus('Factura de venta leída con Gemini. Datos cargados al formulario; revise cuenta, centro de costo, guía y conciliación antes de guardar.');
   };
 
@@ -822,7 +821,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`${API_BASE}/sales/process-ia`, {
+      const response = await fetch(`${API_BASE}/sale$process-ia`, {
         method: 'POST',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -844,28 +843,28 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     }
   };
 
-  const validateRucExternally = async () => {
-    if (!/^\d{11}$/.test(form.customerRuc)) {
-      setRucState('invalid');
-      setRucMessage('RUC inválido: debe tener 11 dígitos.');
+  const validateNitExternally = async () => {
+    if (!/^\d{11}$/.test(form.customerNit)) {
+      setNitState('invalid');
+      setNitMessage('NIT inválido: debe tener 11 dígitos.');
       return;
     }
-    setRucState('validating');
-    setRucMessage('Consultando servicio externo...');
+    setNitState('validating');
+    setNitMessage('Consultando servicio externo...');
     try {
-      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/ruc?numero=${form.customerRuc}`);
+      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/nit?numero=${form.customerNit}`);
       if (response.ok) {
         const data = await response.json();
         setCustomerName(data.razonSocial || data.nombre || customerName);
-        setRucState('valid');
-        setRucMessage('RUC validado. Razón social cargada si el servicio la devolvió.');
+        setNitState('valid');
+        setNitMessage('NIT validado. Razón social cargada si el servicio la devolvió.');
         return;
       }
-      setRucState('unknown');
-      setRucMessage('DIAN externo no disponible. Continuar con validación manual.');
+      setNitState('unknown');
+      setNitMessage('DIAN externo no disponible. Continuar con validación manual.');
     } catch {
-      setRucState('unknown');
-      setRucMessage('No se pudo validar externamente. Verifica red/CORS.');
+      setNitState('unknown');
+      setNitMessage('No se pudo validar externamente. Verifica red/CORS.');
     }
   };
 
@@ -883,7 +882,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     if (!form.serie.trim()) return 'Falta serie.';
     if (!form.number.trim()) return 'Falta número.';
     if (!issueDate.trim()) return 'Falta fecha.';
-    if (!/^\d{11}$/.test(form.customerRuc)) return 'RUC cliente inválido.';
+    if (!/^\d{11}$/.test(form.customerNit)) return 'NIT cliente inválido.';
     if (!customerName.trim()) return 'Falta razón social cliente.';
     if (items.length === 0) return 'Agrega al menos un item.';
     if (total <= 0) return 'Total inválido.';
@@ -900,10 +899,10 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       if (!guide.llegadaUbigeo.trim()) return 'Guía: falta ubigeo de llegada.';
 
       if (guide.modalidadTransporte.toUpperCase() === 'PUBLICO') {
-        if (!/^\d{11}$/.test(guide.transportistaRuc)) return 'Guía: RUC transportista inválido.';
+        if (!/^\d{11}$/.test(guide.transportistaNit)) return 'Guía: NIT transportista inválido.';
         if (!guide.transportistaRazonSocial.trim()) return 'Guía: falta razón social del transportista.';
       } else {
-        if (!/^\d{8}$/.test(guide.conductorDni)) return 'Guía: DNI conductor inválido.';
+        if (!/^\d{8}$/.test(guide.conductorCedula)) return 'Guía: CEDULA conductor inválido.';
         if (!guide.conductorLicencia.trim()) return 'Guía: falta licencia del conductor.';
         if (!guide.placaVehiculo.trim()) return 'Guía: falta placa del vehículo.';
       }
@@ -946,7 +945,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     setAiLegalWarnings([]);
     setAiAccountingWarnings([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
-    onFormChange({ ...form, serie: '', number: '', customerRuc: '', subtotal: '0.00', igv: '0.00', revenueAccount: '704101', costCenter: DEFAULT_COST_CENTER });
+    onFormChange({ ...form, serie: '', number: '', customerNit: '', subtotal: '0.00', iva: '0.00', revenueAccount: '704101', costCenter: DEFAULT_COST_CENTER });
   };
 
   const handleSubmit = async () => {
@@ -960,7 +959,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     const nextForm: SaleFormData = {
       ...form,
       subtotal: money(subtotal),
-      igv: money(igv),
+      iva: money(iva),
       revenueAccount: firstLine?.accountCode || normalizeAccount(form.revenueAccount) || DEFAULT_SERVICE_REVENUE_ACCOUNT,
       costCenter: firstLine?.costCenter || normalizeCostCenter(form.costCenter),
     };
@@ -980,7 +979,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       aiConfidence: item.aiConfidence,
       requiresReview: item.requiresReview,
       taxable: item.taxable,
-      igvAmount: item.igvAmount,
+      ivaAmount: item.ivaAmount,
       totalLine: item.totalLine,
       lineType: item.lineType,
       requiresSupport: item.requiresSupport,
@@ -991,7 +990,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       customerName,
       issueDate,
       subtotal: money(subtotal),
-      igv: money(igv),
+      iva: money(iva),
       total: money(total),
       items: normalizedItems,
       accountLines: accountingLines.map((line) => ({
@@ -1013,7 +1012,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
           serie: nextForm.serie,
           number: nextForm.number,
           issueDate,
-          customerRuc: nextForm.customerRuc,
+          customerNit: nextForm.customerNit,
           customerName,
         },
         items: normalizedItems.map((item) => ({
@@ -1046,7 +1045,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       await onSubmit(submitPayload);
 
       setStatus(
-        'Venta posteada. Se actualizó registro de ventas, CxC, IGV débito fiscal y asiento contable.'
+        'Venta posteada. Se actualizó registro de ventas, CxC, IVA débito fiscal y asiento contable.'
       );
 
       // NO limpiar todavía hasta confirmar que todo funciona bien
@@ -1097,17 +1096,17 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
           {selectedFileName && <span style={{ fontSize: 12, color: '#334155' }}>{selectedFileName}</span>}
         </div>
         <div style={{ marginTop: 8, fontSize: 12, color: '#64748b' }}>
-          Gemini analiza la factura de venta, extrae cliente, RUC, detalle, cuentas 70xx, CxC, IGV débito fiscal, guía y criterios tributarios.
+          Gemini analiza la factura de venta, extrae cliente, NIT, detalle, cuentas 70xx, CxC, IVA débito fiscal, guía y criterios tributarios.
         </div>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 12 }}>
-        <Field label="RUC cliente"><Input value={form.customerRuc} onChange={(_, d) => updateField('customerRuc', d.value)} contentAfter={<Search24Regular />} /></Field>
+        <Field label="NIT cliente"><Input value={form.customerNit} onChange={(_, d) => updateField('customerNit', d.value)} contentAfter={<Search24Regular />} /></Field>
         <Field label="Razón social cliente"><Input value={customerName} onChange={(_, d) => setCustomerName(d.value)} /></Field>
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 12 }}>
-        <Button appearance="secondary" onClick={validateRucExternally}>Validar RUC Externo</Button>
+        <Button appearance="secondary" onClick={validateNitExternally}>Validar NIT Externo</Button>
         <MessageBar intent={rucState === 'valid' ? 'success' : rucState === 'invalid' ? 'error' : 'info'}><MessageBarBody>{rucMessage}</MessageBarBody></MessageBar>
       </div>
 
@@ -1124,7 +1123,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       {aiTotalReadFromDocument && (
         <MessageBar intent={aiReconciliationStatus === 'OK' ? 'success' : 'warning'}>
           <MessageBarBody>
-            Total leído del comprobante: S/ {aiTotalReadFromDocument}
+            Total leído del comprobante: $ {aiTotalReadFromDocument}
             {aiReconciliationStatus ? ` | Conciliación: ${aiReconciliationStatus}` : ''}
             {aiReconciliationDifference && aiReconciliationDifference !== '0.00' ? ` | Diferencia: ${aiReconciliationDifference}` : ''}
           </MessageBarBody>
@@ -1190,16 +1189,16 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         <Field label="Cuenta ingreso fallback"><Input value={form.revenueAccount} onChange={(_, d) => updateField('revenueAccount', d.value)} /></Field>
         <Field label="Centro costo general"><Input value={form.costCenter} onChange={(_, d) => updateField('costCenter', d.value)} /></Field>
         <Field label="Subtotal"><Input value={money(subtotal)} disabled /></Field>
-        <Field label="IGV"><Input value={money(igv)} disabled={isAutoIgv} onChange={(_, d) => updateField('igv', d.value)} /></Field>
+        <Field label="IVA"><Input value={money(iva)} disabled={isAutoIva} onChange={(_, d) => updateField('iva', d.value)} /></Field>
       </div>
 
       <label style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12 }}>
-        <input type="checkbox" checked={isAutoIgv} onChange={(e) => setIsAutoIgv(e.target.checked)} />
-        IGV auto-calculado 18%
+        <input type="checkbox" checked={isAutoIva} onChange={(e) => setIsAutoIva(e.target.checked)} />
+        IVA auto-calculado 19%
       </label>
 
-      <Text weight="semibold">Total: S/ {money(total)}</Text>
-      {aiTotalReadFromDocument && <Text size={200}>Total del comprobante leído por IA: S/ {aiTotalReadFromDocument}</Text>}
+      <Text weight="semibold">Total: $ {money(total)}</Text>
+      {aiTotalReadFromDocument && <Text size={200}>Total del comprobante leído por IA: $ {aiTotalReadFromDocument}</Text>}
 
       {status && <MessageBar intent={status.includes('No se pudo') || status.includes('Falta') || status.includes('requiere') ? 'error' : 'success'}><MessageBarBody>{status}</MessageBarBody></MessageBar>}
 
@@ -1258,14 +1257,14 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 2fr 1fr 1fr', gap: 10, marginTop: 12 }}>
-            <Field label="RUC transportista">
-              <Input value={guide.transportistaRuc} onChange={(_, d) => setGuide((prev) => ({ ...prev, transportistaRuc: d.value.replace(/\D/g, '').slice(0, 11) }))} />
+            <Field label="NIT transportista">
+              <Input value={guide.transportistaNit} onChange={(_, d) => setGuide((prev) => ({ ...prev, transportistaNit: d.value.replace(/\D/g, '').slice(0, 11) }))} />
             </Field>
             <Field label="Razón social transportista">
               <Input value={guide.transportistaRazonSocial} onChange={(_, d) => setGuide((prev) => ({ ...prev, transportistaRazonSocial: d.value }))} />
             </Field>
-            <Field label="DNI conductor">
-              <Input value={guide.conductorDni} onChange={(_, d) => setGuide((prev) => ({ ...prev, conductorDni: d.value.replace(/\D/g, '').slice(0, 8) }))} />
+            <Field label="CEDULA conductor">
+              <Input value={guide.conductorCedula} onChange={(_, d) => setGuide((prev) => ({ ...prev, conductorCedula: d.value.replace(/\D/g, '').slice(0, 8) }))} />
             </Field>
             <Field label="Licencia conductor">
               <Input value={guide.conductorLicencia} onChange={(_, d) => setGuide((prev) => ({ ...prev, conductorLicencia: d.value.toUpperCase() }))} />
@@ -1314,5 +1313,13 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
 };
 
 export default SaleFormEnterprise;
+
+
+
+
+
+
+
+
 
 

@@ -1,3 +1,9 @@
+"""Extractor OCR fiscal con Gemini - Colombia.
+
+Extrae campos de facturas electronicas colombianas (DIAN) desde
+imagenes/PDF usando vision por computador y verifica el NIT contra
+RUE$ DIAN en tiempo real.
+"""
 from __future__ import annotations
 
 from datetime import UTC, datetime
@@ -6,10 +12,10 @@ import json
 import re
 from typing import Any, Literal
 
-from src.application.services.sunat_realtime_verifier import (
-    SunatDocumentReference,
-    SunatRealtimeVerifier,
-    normalize_sunat_text,
+from src.application.services.colombia_realtime_verifier import (
+    DianDocumentReference,
+    ColombiaRealtimeVerifier,
+    normalize_text,
 )
 from src.infrastructure.adapters.ai.gemini import GeminiClient
 
@@ -18,18 +24,18 @@ Direction = Literal["purchase", "sale"]
 
 
 class InvoiceGeminiExtractor:
-    """Extracts Peruvian invoice fields from images/PDFs using Gemini vision."""
+    """Extrae campos de facturas colombianas desde imagenes/PDF con Gemini vision."""
 
     def __init__(
         self,
         gemini_client: GeminiClient,
-        sunat_verifier: SunatRealtimeVerifier,
+        dian_verifier: ColombiaRealtimeVerifier,
         *,
-        company_ruc: str | None = None,
+        company_nit: str | None = None,
     ) -> None:
         self.gemini_client = gemini_client
-        self.sunat_verifier = sunat_verifier
-        self.company_ruc = company_ruc
+        self.dian_verifier = dian_verifier
+        self.company_nit = company_nit
 
     async def extract(
         self,
@@ -49,15 +55,15 @@ class InvoiceGeminiExtractor:
             return {
                 "status": "configuration_required",
                 "provider": "gemini",
-                "message": "Configura GEMINI_API_KEY para activar lectura visual de comprobantes.",
+                "message": "Configura GEMINI_API_KEY para activar lectura visual de documentos.",
             }
 
         content = GeminiClient.response_text(response)
         extracted = self._parse_json(content)
         normalized = self._normalize(extracted, direction)
-        sunat_validation = self._verify_sunat(normalized)
-        normalized["sunat_validation"] = sunat_validation
-        normalized["compliance"] = self._compliance_status(sunat_validation)
+        dian_validation = self._verify_dian(normalized)
+        normalized["dian_validation"] = dian_validation
+        normalized["compliance"] = self._compliance_status(dian_validation)
         normalized["provider"] = "gemini"
         normalized["model"] = self.gemini_client.model
         normalized["checked_at"] = datetime.now(UTC).isoformat()
@@ -67,34 +73,36 @@ class InvoiceGeminiExtractor:
         partner_role = "proveedor/emisor" if direction == "purchase" else "cliente/receptor"
         fields = ", ".join(target_fields or self._default_target_fields(direction))
         return f"""
-Eres el motor OCR fiscal de CONTA_PRO Enterprise para Peru.
+Eres el motor OCR fiscal de CONTA_PRO Enterprise para Colombia (normativa DIAN).
 Lee la imagen PIXEL POR PIXEL y por layout visual. Analiza cada pixel del archivo adjunto. Puede ser JPG, PNG, WEBP o PDF.
-Extrae solo datos visibles del comprobante. No inventes datos; si no estas seguro usa null y baja la confianza.
+Extrae solo datos visibles del documento electronico. No inventes datos; si no estas seguro usa null y baja la confianza.
 
-Contexto del flujo: {direction}. El RUC partner debe ser el RUC del {partner_role}.
+Contexto del flujo: {direction}. El NIT partner debe ser el NIT o numero de identificacion del {partner_role}.
 Campos que se van a llenar en el formulario actual: {fields}.
 Archivo: {filename or "sin_nombre"} ({mime_type}).
 
 Devuelve exclusivamente JSON valido con esta forma:
 {{
-  "document_type": "factura|boleta|nota_credito|nota_debito|otro",
-  "serie": "F001",
+  "document_type": "factura_venta|documento_equivalente|nota_credito|nota_debito|otro",
+  "serie": "SETP",
   "number": "12345",
-  "serie_numero": "F001-12345",
+  "serie_numero": "SETP12345",
+  "cufe": "cufe si es visible",
   "issue_date": "YYYY-MM-DD",
-  "supplier_ruc": "20123456789",
-  "supplier_name": "RAZON SOCIAL EMISOR",
-  "customer_ruc": "20987654321",
-  "customer_name": "RAZON SOCIAL RECEPTOR",
-  "partner_ruc": "RUC usado por el flujo",
-  "currency": "PEN|USD",
+  "supplier_nit": "900123456-1",
+  "supplier_name": "RAZON SOCIAL EMISOR SAS",
+  "customer_nit": "800987654-2",
+  "customer_name": "RAZON SOCIAL RECEPTOR SAS",
+  "partner_nit": "NIT usado por el flujo",
+  "currency": "COP|USD",
   "subtotal": "0.00",
-  "igv": "0.00",
+  "iva": "0.00",
   "total": "0.00",
-  "percepcion": "0.00",
-  "detraccion": "0.00",
-  "expense_account_suggested": "6311|6011|6343|null",
-  "cost_center_suggested": "LIM-ADM|LIM-COM|null",
+  "rete_fuente": "0.00",
+  "rete_iva": "0.00",
+  "rete_ica": "0.00",
+  "expense_account_suggested": "5135|6135|5195|null",
+  "cost_center_suggested": "ADM|COM|null",
   "glosa_suggested": "glosa contable corta",
   "line_items": [
     {{
@@ -108,7 +116,7 @@ Devuelve exclusivamente JSON valido con esta forma:
   ],
   "confidence": {{
     "overall": 0.0,
-    "ruc": 0.0,
+    "nit": 0.0,
     "serie_numero": 0.0,
     "amounts": 0.0
   }},
@@ -119,8 +127,8 @@ Devuelve exclusivamente JSON valido con esta forma:
 
     def _default_target_fields(self, direction: Direction) -> list[str]:
         if direction == "sale":
-            return ["serie", "number", "customerRuc", "issueDate", "lineItems", "subtotal", "igv", "percepcion", "detraccion", "costCenter"]
-        return ["serie", "number", "supplierRuc", "subtotal", "igv", "expenseAccount", "costCenter"]
+            return ["serie", "number", "customerNit", "issueDate", "lineItems", "subtotal", "iva", "reteFuente", "costCenter"]
+        return ["serie", "number", "supplierNit", "subtotal", "iva", "expenseAccount", "costCenter"]
 
     def _parse_json(self, content: str) -> dict[str, Any]:
         text = content.strip()
@@ -138,61 +146,64 @@ Devuelve exclusivamente JSON valido con esta forma:
                     return parsed if isinstance(parsed, dict) else {}
                 except json.JSONDecodeError:
                     start = text.find("{", start + 1)
-        raise ValueError("Gemini no devolvio JSON valido para el comprobante.")
+        raise ValueError("Gemini no devolvio JSON valido para el documento.")
 
     def _normalize(self, data: dict[str, Any], direction: Direction) -> dict[str, Any]:
         serie = self._clean(data.get("serie") or data.get("series"))
         number = self._clean(data.get("number") or data.get("numero"))
         serie_numero = self._clean(data.get("serie_numero") or data.get("invoice_id"))
         if (not serie or not number) and serie_numero:
-            match = re.search(r"([A-Z][A-Z0-9]{2,4})\s*[- ]\s*(\d{1,12})", serie_numero.upper())
+            match = re.search(r"([A-Z][A-Z0-9]{2,4})\s*[- ]?\s*(\d{1,12})", serie_numero.upper())
             if match:
                 serie = serie or match.group(1)
                 number = number or match.group(2)
         if serie and number:
-            serie_numero = f"{serie}-{number}"
+            serie_numero = f"{serie}{number}"
 
-        supplier_ruc = self._ruc(data.get("supplier_ruc") or data.get("ruc_proveedor") or data.get("emisor_ruc"))
-        customer_ruc = self._ruc(data.get("customer_ruc") or data.get("ruc_cliente") or data.get("receptor_ruc"))
-        partner_ruc = self._ruc(data.get("partner_ruc"))
-        if not partner_ruc:
-            partner_ruc = supplier_ruc if direction == "purchase" else customer_ruc
-        if direction == "purchase" and not supplier_ruc:
-            supplier_ruc = partner_ruc
-        if direction == "sale" and not customer_ruc:
-            customer_ruc = partner_ruc
+        supplier_nit = self._nit(data.get("supplier_nit") or data.get("nit_proveedor") or data.get("emisor_nit"))
+        customer_nit = self._nit(data.get("customer_nit") or data.get("nit_cliente") or data.get("receptor_nit"))
+        partner_nit = self._nit(data.get("partner_nit"))
+        if not partner_nit:
+            partner_nit = supplier_nit if direction == "purchase" else customer_nit
+        if direction == "purchase" and not supplier_nit:
+            supplier_nit = partner_nit
+        if direction == "sale" and not customer_nit:
+            customer_nit = partner_nit
 
-        subtotal = self._money(data.get("subtotal") or data.get("base_imponible"))
-        igv = self._money(data.get("igv") or data.get("tax_amount"))
+        subtotal = self._money(data.get("subtotal") or data.get("base_gravable"))
+        iva = self._money(data.get("iva") or data.get("tax_amount"))
         total = self._money(data.get("total") or data.get("total_amount"))
-        if total and not subtotal and not igv:
-            subtotal = (total / Decimal("1.18")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-            igv = (total - subtotal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        elif subtotal and not igv and total:
-            igv = (total - subtotal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        elif subtotal and igv and not total:
-            total = (subtotal + igv).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        # Tarifa general de IVA en Colombia: 19% (art. 468 ET).
+        if total and not subtotal and not iva:
+            subtotal = (total / Decimal("1.19")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+            iva = (total - subtotal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        elif subtotal and not iva and total:
+            iva = (total - subtotal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        elif subtotal and iva and not total:
+            total = (subtotal + iva).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
         return {
             "status": "ok",
             "direction": direction,
-            "document_type": self._clean(data.get("document_type") or "factura") or "factura",
+            "document_type": self._clean(data.get("document_type") or "factura_venta") or "factura_venta",
             "doc_type": self._doc_type_code(data.get("document_type")),
             "serie": serie,
             "number": number,
             "serie_numero": serie_numero,
+            "cufe": self._clean(data.get("cufe")),
             "issue_date": self._date(data.get("issue_date") or data.get("fecha_emision")),
-            "supplier_ruc": supplier_ruc,
+            "supplier_nit": supplier_nit,
             "supplier_name": self._clean(data.get("supplier_name") or data.get("razon_social_proveedor")),
-            "customer_ruc": customer_ruc,
+            "customer_nit": customer_nit,
             "customer_name": self._clean(data.get("customer_name") or data.get("razon_social_cliente")),
-            "partner_ruc": partner_ruc,
+            "partner_nit": partner_nit,
             "currency": self._currency(data.get("currency")),
             "subtotal": self._money_text(subtotal),
-            "igv": self._money_text(igv),
+            "iva": self._money_text(iva),
             "total": self._money_text(total),
-            "percepcion": self._money_text(self._money(data.get("percepcion"))),
-            "detraccion": self._money_text(self._money(data.get("detraccion"))),
+            "rete_fuente": self._money_text(self._money(data.get("rete_fuente"))),
+            "rete_iva": self._money_text(self._money(data.get("rete_iva"))),
+            "rete_ica": self._money_text(self._money(data.get("rete_ica"))),
             "expense_account_suggested": self._clean(data.get("expense_account_suggested")),
             "cost_center_suggested": self._clean(data.get("cost_center_suggested")),
             "glosa_suggested": self._clean(data.get("glosa_suggested")),
@@ -202,26 +213,27 @@ Devuelve exclusivamente JSON valido con esta forma:
             "raw_text_summary": self._clean(data.get("raw_text_summary")),
         }
 
-    def _verify_sunat(self, data: dict[str, Any]) -> dict[str, Any]:
-        document = SunatDocumentReference(
+    def _verify_dian(self, data: dict[str, Any]) -> dict[str, Any]:
+        document = DianDocumentReference(
             document_type=data.get("doc_type"),
             series=data.get("serie"),
             number=data.get("number"),
             issue_date=data.get("issue_date"),
             total_amount=data.get("total"),
-            company_ruc=self.company_ruc,
+            company_nit=self.company_nit,
+            cufe=data.get("cufe"),
         )
-        return self.sunat_verifier.verify(data.get("partner_ruc"), document).as_dict()
+        return self.dian_verifier.verify(data.get("partner_nit"), document).as_dict()
 
-    def _compliance_status(self, sunat_validation: dict[str, Any]) -> dict[str, Any]:
-        status = normalize_sunat_text(sunat_validation.get("taxpayer_status"))
-        condition = normalize_sunat_text(sunat_validation.get("taxpayer_condition"))
-        blocked = status in {"BAJA", "BAJA DE OFICIO", "INACTIVO"} or condition in {"NO HABIDO", "NO HALLADO"}
+    def _compliance_status(self, dian_validation: dict[str, Any]) -> dict[str, Any]:
+        status = normalize_text(dian_validation.get("taxpayer_status"))
+        regime = normalize_text(dian_validation.get("tax_regime"))
+        blocked = status in {"CANCELADA", "CANCELADO", "INACTIVA", "INACTIVO", "DISUELTA", "LIQUIDADA"}
         warnings: list[str] = []
         if blocked:
-            warnings.append("Proveedor/cliente con estado SUNAT no apto para persistencia automatica.")
-        warnings.extend(str(item) for item in sunat_validation.get("warnings", []))
-        return {"blocked": blocked, "warnings": warnings}
+            warnings.append("Proveedor/cliente con estado RUE$ DIAN no apto para persistencia automatica.")
+        warnings.extend(str(item) for item in dian_validation.get("warnings", []))
+        return {"blocked": blocked, "tax_regime": regime, "warnings": warnings}
 
     def _line_items(self, value: Any) -> list[dict[str, str | None]]:
         if not isinstance(value, list):
@@ -248,7 +260,7 @@ Devuelve exclusivamente JSON valido con esta forma:
         return items
 
     def _confidence(self, value: Any) -> dict[str, float]:
-        default = {"overall": 0.0, "ruc": 0.0, "serie_numero": 0.0, "amounts": 0.0}
+        default = {"overall": 0.0, "nit": 0.0, "serie_numero": 0.0, "amounts": 0.0}
         if not isinstance(value, dict):
             return default
         for key in default:
@@ -259,26 +271,34 @@ Devuelve exclusivamente JSON valido con esta forma:
         return default
 
     def _doc_type_code(self, value: Any) -> str:
-        normalized = normalize_sunat_text(value) or "FACTURA"
-        if "BOLETA" in normalized:
-            return "03"
+        """Tipos de documento electronico DIAN:
+        01 Factura de venta | 02 Documento equivalente |
+        03 Nota credito | 04 Nota debito | 05 Documento soporte.
+        """
+        normalized = normalize_text(value) or "FACTURA VENTA"
         if "CREDITO" in normalized:
-            return "07"
+            return "03"
         if "DEBITO" in normalized:
-            return "08"
+            return "04"
+        if "EQUIVALENTE" in normalized or "SOPORTE" in normalized:
+            return "02"
         return "01"
 
     def _currency(self, value: Any) -> str:
         text = (self._clean(value) or "").upper()
         if "USD" in text or "DOLAR" in text or "US$" in text:
             return "USD"
-        return "PEN"
+        return "COP"
 
-    def _ruc(self, value: Any) -> str | None:
+    def _nit(self, value: Any) -> str | None:
+        """Normaliza un NIT colombiano: conserva digitos y digito de verificacion."""
         if value is None:
             return None
-        match = re.search(r"\b(10|15|17|20)\d{9}\b", str(value).replace(" ", ""))
-        return match.group(0) if match else None
+        match = re.search(r"\b(\d{6,10})(?:\s*-?\s*(\d))?\b", str(value).replace(" ", ""))
+        if not match:
+            return None
+        base, dv = match.group(1), match.group(2)
+        return f"{base}-{dv}" if dv else base
 
     def _date(self, value: Any) -> str | None:
         text = self._clean(value)

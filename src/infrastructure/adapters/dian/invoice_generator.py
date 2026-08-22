@@ -1,10 +1,10 @@
-from src.infrastructure.adapters.sunat.ple_generator import LibroDiarioGenerator
+from src.infrastructure.adapters.dian.books_export import LibroDiarioGenerator
 
 
 class InvoiceGenerator:
     """DIAN-facing wrapper for audit-log generators.
 
-    The legacy SUNAT PLE generator is reused for book generation, but
+    The legacy DIAN FORMATO_DIAN generator is reused for book generation, but
     the public interface is preserved for DIAN-specific routes.
     """
 

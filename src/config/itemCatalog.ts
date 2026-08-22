@@ -5,7 +5,7 @@
  * are computed from the 5-part code: CTA-NAT-RUB-SEQQ-TK
  *
  * Código: CTA-NAT-RUB-SEQQ-TK
- *   CTA  = Cuenta PCGE de inventario (3 dígitos)
+ *   CTA  = Cuenta PUC de inventario (3 dígitos)
  *   NAT  = Naturaleza del bien (2 letras)
  *   RUB  = Rubro/industria (2 letras)
  *   SEQQ = Correlativo (4 dígitos)
@@ -26,16 +26,16 @@ export interface CatalogItem {
   code: string;           // Código único del artículo
   name: string;           // Nombre principal
   aliases: string[];      // Nombres alternativos (para detección IA)
-  cta: string;            // Cuenta PCGE inventario (Dr al comprar)
+  cta: string;            // Cuenta PUC inventario (Dr al comprar)
   cta_name: string;       // Nombre cuenta inventario
-  gasto: string;          // Cuenta PCGE gasto (Dr al consumir)
+  gasto: string;          // Cuenta PUC gasto (Dr al consumir)
   gasto_name: string;     // Nombre cuenta gasto
   nat: string;            // Naturaleza (SU, MP, ME, etc.)
   nat_name: string;       // Descripción naturaleza
   tk: TokenTipo;          // P=Permanente T=Temporal F=Fungible
-  unit: string;           // Unidad de medida SUNAT
+  unit: string;           // Unidad de medida DIAN
   rubros: Rubro[];        // Rubros que usan este artículo
-  class_name: string;     // Clasificación PCGE legible
+  class_name: string;     // Clasificación PUC legible
   description?: string;   // Descripción técnica
   ai_keywords: string[];  // Palabras clave para detección IA
 }
@@ -62,9 +62,9 @@ export const RUBROS_DEF: Record<Rubro, { name: string; icon: string; color: stri
 };
 
 // ============================================================
-// MAPA DE CUENTAS PCGE
+// MAPA DE CUENTAS PUC
 // ============================================================
-export const PCGE_INVENTARIO: Record<string, string> = {
+export const PUC_INVENTARIO: Record<string, string> = {
   '201': 'Mercaderías manufacturadas',
   '202': 'Mercaderías no manufacturadas',
   '211': 'Productos terminados',
@@ -86,8 +86,8 @@ export const PCGE_INVENTARIO: Record<string, string> = {
   '337': 'Herramientas y unidades de reemplazo',
 };
 
-export const PCGE_GASTO: Record<string, string> = {
-  '6011': 'Compras de mercaderías (manufact.)',
+export const PUC_GASTO: Record<string, string> = {
+  '143505': 'Compras de mercaderías (manufact.)',
   '6012': 'Compras de mercaderías (no manufact.)',
   '6021': 'Compras de mat. primas (manufact.)',
   '6022': 'Compras de mat. primas (no manufact.)',
@@ -190,9 +190,9 @@ function expandItem(item: CompactItem): CatalogItem {
     name: item.n,
     aliases: item.a ?? [],
     cta,
-    cta_name: PCGE_INVENTARIO[cta] ?? cta,
+    cta_name: PUC_INVENTARIO[cta] ?? cta,
     gasto,
-    gasto_name: PCGE_GASTO[gasto] ?? gasto,
+    gasto_name: PUC_GASTO[gasto] ?? gasto,
     nat,
     nat_name: NAT_NAMES[nat] ?? nat,
     tk,
@@ -215,7 +215,7 @@ export function getCatalogByRubro(rubros: Rubro[]): CatalogItem[] {
   return CATALOG.filter(item => item.rubros.some(r => rubros.includes(r)));
 }
 
-/** Filtra por cuenta PCGE de inventario */
+/** Filtra por cuenta PUC de inventario */
 export function getCatalogByCta(cta: string): CatalogItem[] {
   return CATALOG.filter(item => item.cta === cta);
 }
@@ -274,7 +274,7 @@ export function generateNextCode(
   return `${prefix}${next}-${tk}`;
 }
 
-/** Retorna todas las cuentas PCGE presentes en el catálogo para un rubro */
+/** Retorna todas las cuentas PUC presentes en el catálogo para un rubro */
 export function getCtasForRubro(rubro: Rubro): string[] {
   const ctas = new Set<string>();
   CATALOG.filter(i => i.rubros.includes(rubro)).forEach(i => ctas.add(i.cta));

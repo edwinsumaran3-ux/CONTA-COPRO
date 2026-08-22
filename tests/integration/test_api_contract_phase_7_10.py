@@ -35,7 +35,7 @@ def test_finance_ar_payment_payload_shape():
 def test_tax_submission_payload_shape():
     payload = {
         "submission_type": "INVOICE",
-        "endpoint_type": "SUNAT",
+        "endpoint_type": "DIAN",
         "ticket": "TCK-001",
         "xml_hash": "abc123",
     }
@@ -65,8 +65,8 @@ def test_treasury_import_statement_payload_shape():
     payload = {
         "tenant_id": "11111111-1111-1111-1111-111111111111",
         "treasury_account_id": "22222222-2222-2222-2222-222222222222",
-        "csv_content": "date,amount,reference,currency,type\\n2026-05-10,100.00,F001-000123,PEN,STATEMENT\\n",
-        "default_currency": "PEN",
+        "csv_content": "date,amount,reference,currency,type\\n2026-05-10,100.00,F001-000123,COP,STATEMENT\\n",
+        "default_currency": "COP",
     }
     required = {"tenant_id", "treasury_account_id", "csv_content", "default_currency"}
     assert required.issubset(payload)

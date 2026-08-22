@@ -5,9 +5,9 @@ import { Search24Regular } from '@fluentui/react-icons';
 export type PurchaseFormData = {
   serie: string;
   number: string;
-  supplierRuc: string;
+  supplierNit: string;
   subtotal: string;
-  igv: string;
+  iva: string;
   expenseAccount: string;
   costCenter: string;
   /** 'CONTADO' | 'CREDITO'. Default = CONTADO cuando no se indica en la factura. */
@@ -30,7 +30,7 @@ type PurchaseItem = {
   aiConfidence: number;
   requiresReview: boolean;
   taxable: boolean;
-  igvAmount: string;
+  ivaAmount: string;
   totalLine: string;
   lineType: AccountingLineType;
   requiresSupport: boolean;
@@ -48,9 +48,9 @@ type GuideForm = {
   partidaUbigeo: string;
   llegadaDireccion: string;
   llegadaUbigeo: string;
-  transportistaRuc: string;
+  transportistaNit: string;
   transportistaRazonSocial: string;
-  conductorDni: string;
+  conductorCedula: string;
   conductorLicencia: string;
   placaVehiculo: string;
 };
@@ -65,9 +65,9 @@ type AccountingLineType =
   | 'PRIOR_BALANCE'
   | 'ADVANCE_PAYMENT'
   | 'LATE_FEE'
-  | 'WITHHOLDING'
-  | 'DETRACTION'
-  | 'PERCEPTION';
+  | 'RETE_ICA'
+  | 'RETE_FUENTE'
+  | 'RETE_IVA';
 
 type ExplicitAccountLine = {
   accountCode: string;
@@ -86,7 +86,7 @@ export type PurchaseSubmitPayload = {
   issueDate: string;
   paymentType: 'CONTADO' | 'CREDITO';
   subtotal: string;
-  igv: string;
+  iva: string;
   total: string;
   items: Array<{
     code: string;
@@ -103,7 +103,7 @@ export type PurchaseSubmitPayload = {
     aiConfidence: number;
     requiresReview: boolean;
     taxable: boolean;
-    igvAmount: string;
+    ivaAmount: string;
     totalLine: string;
     lineType: AccountingLineType;
     requiresSupport: boolean;
@@ -163,11 +163,11 @@ type GeminiPurchaseItem = {
   unit_price?: number | string;
   line_subtotal?: number | string;
   taxable?: boolean;
-  igv_amount?: number | string;
+  iva_amount?: number | string;
   total_line?: number | string;
   line_type?: AccountingLineType | string;
   deductibility?: string;
-  igv_credit?: string;
+  iva_credit?: string;
   requires_support?: boolean;
   account_code?: string;
   account_name?: string;
@@ -181,10 +181,10 @@ type GeminiPurchaseResponse = {
   serie?: string;
   number?: string;
   issue_date?: string;
-  supplier_ruc?: string;
+  supplier_nit?: string;
   supplier_name?: string;
   subtotal?: number | string;
-  igv?: number | string;
+  iva?: number | string;
   total?: number | string;
   total_read_from_document?: number | string;
   reconciliation_status?: string;
@@ -271,11 +271,10 @@ const normalizeCostCenter = (value?: string) => {
 };
 
 
-const isRoundingLine = (description: string, code = '') => {
-  const text = `${code} ${description}`.toUpperCase();
-  return /REDONDEO|ROUNDING|AJUSTE\s+MONEDA|DIFERENCIA\s+DE\s+REDONDEO|REDONDEO\s+MES/.test(text);
-};
-
+  const isRoundingLine = (description: string, code = '') => {
+    const text = `${code} ${description}`.toUpperCase();
+    return /REDONDEO|ROUNDING|AJUSTE\s+MONEDA|DIFERENCIA\s+DE\s+REDONDEO|REDONDEO\s+MENOR/.test(text);
+  };
 const isPriorDebtLine = (description: string, code = '') => {
   const text = `${code} ${description}`.toUpperCase();
   return /DEUDA\s+ANT|DEUDA\s+ANTERIOR|SALDO\s+ANTERIOR|SALDO\s+VENCIDO|RECIBO\s+ANTERIOR|PENDIENTE\s+DE\s+PAGO|CARGO\s+ANTERIOR/.test(text);
@@ -299,9 +298,9 @@ const normalizeLineType = (value?: string): AccountingLineType => {
   if (clean === 'LATE_FEE') return 'LATE_FEE';
   if (clean === 'TAX') return 'TAX';
   if (clean === 'PAYABLE') return 'PAYABLE';
-  if (clean === 'WITHHOLDING') return 'WITHHOLDING';
-  if (clean === 'DETRACTION') return 'DETRACTION';
-  if (clean === 'PERCEPTION') return 'PERCEPTION';
+  if (clean === 'RETE_ICA') return 'RETE_ICA';
+  if (clean === 'RETE_FUENTE') return 'RETE_FUENTE';
+  if (clean === 'RETE_IVA') return 'RETE_IVA';
   return 'EXPENSE_OR_ASSET';
 };
 
@@ -323,21 +322,21 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
   const text = `${description} ${providerName}`.toUpperCase();
 
   if (isRoundingLine(description)) {
-    return { accountCode: '659101', accountName: 'Ajuste por redondeo', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Redondeo monetario del comprobante. No integra base imponible del IGV, no genera crédito fiscal y solo reconcilia el total a pagar.', aiConfidence: 0.99, aiReason: 'Línea técnica de redondeo/ajuste monetario.', requiresReview: false };
+    return { accountCode: '519595', accountName: 'Ajuste por redondeo', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Redondeo monetario del comprobante. No integra base gravable del IVA, no genera crédito fiscal y solo reconcilia el total a pagar.', aiConfidence: 0.99, aiReason: 'Línea técnica de redondeo/ajuste monetario.', requiresReview: false };
   }
   if (isPriorDebtLine(description)) {
-    return { accountCode: '421201', accountName: 'Cuentas por pagar - deuda anterior', costCenter: '-', taxTreatment: 'Saldo/deuda anterior. No representa gasto nuevo ni genera nuevo IGV crédito fiscal. Validar que la obligación original fue registrada.', aiConfidence: 0.96, aiReason: 'Saldo anterior incluido en el recibo.', requiresReview: false };
+    return { accountCode: '238005', accountName: 'Cuentas por pagar - deuda anterior', costCenter: '-', taxTreatment: 'Saldo/deuda anterior. No representa gasto nuevo ni genera nuevo IVA crédito fiscal. Validar que la obligación original fue registrada.', aiConfidence: 0.96, aiReason: 'Saldo anterior incluido en el recibo.', requiresReview: false };
   }
   if (isAdvanceOrCreditLine(description)) {
-    return { accountCode: '4212', accountName: 'Compensación / pago a cuenta', costCenter: '-', taxTreatment: 'Pago a cuenta, abono o saldo a favor. No es gasto nuevo y no genera IGV.', aiConfidence: 0.96, aiReason: 'Abono, crédito o pago a cuenta.', requiresReview: false };
+    return { accountCode: '220505', accountName: 'Compensación / pago a cuenta', costCenter: '-', taxTreatment: 'Pago a cuenta, abono o saldo a favor. No es gasto nuevo y no genera IVA.', aiConfidence: 0.96, aiReason: 'Abono, crédito o pago a cuenta.', requiresReview: false };
   }
   if (isLateFeeLine(description)) {
-    return { accountCode: '659101', accountName: 'Moras, recargos e intereses por servicios', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Mora, penalidad o recargo separado del servicio principal. Deducibilidad e IGV sujetos a revisión.', aiConfidence: 0.86, aiReason: 'Mora, recargo o penalidad.', requiresReview: true };
+    return { accountCode: '519595', accountName: 'Moras, recargos e intereses por servicios', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Mora, penalidad o recargo separado del servicio principal. Deducibilidad e IVA sujetos a revisión.', aiConfidence: 0.86, aiReason: 'Mora, recargo o penalidad.', requiresReview: true };
   }
 
-  // Distribución obligatoria por tipo de gasto al centro de costo correcto (PCGE PE)
+  // Distribución obligatoria por tipo de gasto al centro de costo correcto (PUC PE)
   if (/AGUA|ALCANTARILLADO|SEDAPAL|LUZ|ELECTRICIDAD|ENEL|LUZ DEL SUR|ENERGIA|GAS|INTERNET|TELEFON|CARGO FIJO/.test(text)) {
-    return { accountCode: '636101', accountName: 'Servicios básicos', costCenter: 'LIM-ADM', taxTreatment: 'IGV crédito fiscal si cumple causalidad, comprobante válido, fehaciencia y anotación oportuna', aiConfidence: 0.95, aiReason: 'Servicio básico identificado por proveedor/descripción.', requiresReview: false };
+    return { accountCode: '636101', accountName: 'Servicios básicos', costCenter: 'LIM-ADM', taxTreatment: 'IVA crédito fiscal si cumple causalidad, comprobante válido, fehaciencia y anotación oportuna', aiConfidence: 0.95, aiReason: 'Servicio básico identificado por proveedor/descripción.', requiresReview: false };
   }
   if (/ASESORIA|CONSULTORIA|CONSULTOR|SERVICIO PROFESIONAL|HONORARIO|AUDITORIA|LEGAL|CONTABLE/.test(text)) {
     return { accountCode: '632101', accountName: 'Asesoría y consultoría', costCenter: 'LIM-ADM', taxTreatment: 'Gasto deducible sujeto a causalidad, sustento, fehaciencia y bancarización si corresponde', aiConfidence: 0.91, aiReason: 'Servicio profesional o consultoría.', requiresReview: false };
@@ -351,7 +350,7 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
   if (/UTILES|SUMINISTRO|MATERIAL|LIMPIEZA|OFICINA|PAPEL|TONER|TINTA/.test(text)) {
     return { accountCode: '656101', accountName: 'Suministros diversos', costCenter: 'LIM-ADM', taxTreatment: 'Gasto operativo deducible si cumple causalidad y sustento', aiConfidence: 0.87, aiReason: 'Suministros de operación/oficina.', requiresReview: false };
   }
-  if (/PUBLICIDAD|MARKETING|ANUNCIO|CAMPAÑA|DISEÑO|REDES/.test(text)) {
+  if (/PUBLICIDAD|MARKETING|ANUNCIO|CAMPAÑA|DISEÑO|REDE$ .test(text)) {
     return { accountCode: '637101', accountName: 'Publicidad y marketing', costCenter: 'LIM-COM', taxTreatment: 'Deducible si acredita necesidad comercial, contrato/orden y sustento documental', aiConfidence: 0.88, aiReason: 'Publicidad o marketing.', requiresReview: false };
   }
   if (/ALQUILER|ARRENDAMIENTO|RENTA|LOCAL|OFICINA/.test(text)) {
@@ -367,10 +366,10 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
     return { accountCode: '621101', accountName: 'Recursos humanos', costCenter: 'RRHH', taxTreatment: 'Gasto de personal deducible si está relacionado con actividades generadoras de renta.', aiConfidence: 0.87, aiReason: 'Gasto de personal/RRHH.', requiresReview: false };
   }
   if (/MERCADERIA|PRODUCTO PARA VENTA|INVENTARIO|STOCK/.test(text)) {
-    return { accountCode: '601101', accountName: 'Compras de mercaderías', costCenter: 'LOG-ALM', taxTreatment: 'Afecta inventario/kardex y costo de ventas según política', aiConfidence: 0.86, aiReason: 'Mercadería/inventario.', requiresReview: false };
+    return { accountCode: '14350501', accountName: 'Compras de mercaderías', costCenter: 'LOG-ALM', taxTreatment: 'Afecta inventario/kardex y costo de ventas según política', aiConfidence: 0.86, aiReason: 'Mercadería/inventario.', requiresReview: false };
   }
 
-  return { accountCode: '659101', accountName: 'Otros gastos de gestión', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Requiere revisión contable antes de postear', aiConfidence: 0.55, aiReason: 'No se identificó una regla confiable.', requiresReview: true };
+  return { accountCode: '519595', accountName: 'Otros gastos de gestión', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Requiere revisión contable antes de postear', aiConfidence: 0.55, aiReason: 'No se identificó una regla confiable.', requiresReview: true };
 };
 
 const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
@@ -389,7 +388,7 @@ const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
   aiConfidence: 0,
   requiresReview: true,
   taxable: true,
-  igvAmount: '0.00',
+  ivaAmount: '0.00',
   totalLine: '0.00',
   lineType: 'EXPENSE_OR_ASSET',
   requiresSupport: true,
@@ -400,12 +399,12 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [supplierName, setSupplierName] = useState('');
   const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }));
-  const [isAutoIgv, setIsAutoIgv] = useState(true);
+  const [isAutoIva, setIsAutoIva] = useState(true);
   const [isPosting, setIsPosting] = useState(false);
   const [isReadingAi, setIsReadingAi] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
-  const [rucState, setRucState] = useState<RucValidationState>('idle');
-  const [rucMessage, setRucMessage] = useState('Pendiente de validación externa');
+  const [rucState, setNitState] = useState<RucValidationState>('idle');
+  const [rucMessage, setNitMessage] = useState('Pendiente de validación externa');
   const [status, setStatus] = useState('');
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
   const [explicitAccountLines, setExplicitAccountLines] = useState<ExplicitAccountLine[]>([]);
@@ -432,9 +431,9 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     partidaUbigeo: '150101',
     llegadaDireccion: '',
     llegadaUbigeo: '150101',
-    transportistaRuc: '',
+    transportistaNit: '',
     transportistaRazonSocial: '',
-    conductorDni: '',
+    conductorCedula: '',
     conductorLicencia: '',
     placaVehiculo: '',
   });
@@ -444,8 +443,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     [items],
   );
   const subtotal = toNumber(form.subtotal) > 0 ? toNumber(form.subtotal) : subtotalItems;
-  const igv = isAutoIgv && !aiTotalReadFromDocument ? subtotal * 0.18 : toNumber(form.igv);
-  const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + igv;
+  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.18 : toNumber(form.iva);
+  const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + iva;
 
   const groupedLines = useMemo(() => {
     const map = new Map<string, { accountCode: string; accountName: string; costCenter: string; amount: number; taxTreatment: string }>();
@@ -482,16 +481,16 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         taxTreatment: line.taxTreatment,
       })),
       {
-        accountCode: '40111',
-        accountName: 'IGV crédito fiscal',
+        accountCode: '240805',
+        accountName: 'IVA crédito fiscal',
         costCenter: '-',
-        debit: money(igv),
+        debit: money(iva),
         credit: '0.00',
         lineType: 'TAX' as AccountingLineType,
         taxTreatment: 'Crédito fiscal condicionado a comprobante válido, causalidad, fehaciencia y anotación oportuna',
       },
       {
-        accountCode: '4212',
+        accountCode: '220505',
         accountName: 'Cuentas por pagar comerciales',
         costCenter: '-',
         debit: '0.00',
@@ -500,7 +499,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         taxTreatment: 'Obligación comercial por comprobante de compra',
       },
     ].filter((line) => toNumber(line.debit) !== 0 || toNumber(line.credit) !== 0);
-  }, [explicitAccountLines, groupedLines, igv, total]);
+  }, [explicitAccountLines, groupedLines, iva, total]);
 
   const accountsToUpsert = useMemo(() => {
     const map = new Map<string, PurchaseSubmitPayload['accountsToUpsert'][number]>();
@@ -512,21 +511,21 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         accountClass: accountClassName(line.accountCode),
         nature: accountNature(line.accountCode),
         taxTreatment: line.taxTreatment,
-        requiresReview: line.accountCode === '659101' && line.lineType !== 'ROUNDING',
+        requiresReview: line.accountCode === '519595' && line.lineType !== 'ROUNDING',
       });
     });
-    map.set('40111', {
-      accountCode: '40111',
-      accountName: 'IGV crédito fiscal',
-      accountClass: accountClassName('40111'),
+    map.set('240805', {
+      accountCode: '240805',
+      accountName: 'IVA crédito fiscal',
+      accountClass: accountClassName('240805'),
       nature: 'DEBIT',
       taxTreatment: 'Crédito fiscal condicionado a comprobante válido, fehaciencia, causalidad y anotación oportuna',
       requiresReview: false,
     });
-    map.set('4212', {
-      accountCode: '4212',
+    map.set('220505', {
+      accountCode: '220505',
       accountName: 'Cuentas por pagar comerciales',
-      accountClass: accountClassName('4212'),
+      accountClass: accountClassName('220505'),
       nature: 'CREDIT',
       taxTreatment: 'Obligación comercial por comprobante pendiente de pago',
       requiresReview: false,
@@ -551,8 +550,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const updateField = (key: keyof PurchaseFormData, value: string) => {
     const next = { ...form, [key]: value };
 
-    if (key === 'subtotal' && isAutoIgv) {
-      next.igv = money(toNumber(value) * 0.18);
+    if (key === 'subtotal' && isAutoIva) {
+      next.iva = money(toNumber(value) * 0.18);
     }
 
     if (key === 'costCenter') {
@@ -612,7 +611,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
                   : 'EXPENSE_OR_ASSET';
           next.taxable = next.lineType === 'EXPENSE_OR_ASSET';
           next.requiresSupport = c.requiresReview;
-          next.igvAmount = next.taxable ? next.igvAmount : '0.00';
+          next.ivaAmount = next.taxable ? next.ivaAmount : '0.00';
           // Distribuir al centro de costo correcto según el tipo de gasto (OBLIGATORIO)
           next.costCenter = next.lineType === 'PRIOR_BALANCE' || next.lineType === 'ADVANCE_PAYMENT'
             ? '-'
@@ -630,7 +629,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const applyGeminiPayload = (payload: GeminiPurchaseResponse) => {
     const nextSerie = payload.serie || form.serie || '';
     const nextNumber = payload.number || form.number || '';
-    const nextSupplierRuc = payload.supplier_ruc || form.supplierRuc || '';
+    const nextSupplierRuc = payload.supplier_nit || form.supplierNit || '';
     const nextSupplierName = payload.supplier_name || supplierName || '';
     const nextCostCenter = normalizeCostCenter(payload.cost_center || form.costCenter || DEFAULT_COST_CENTER);
 
@@ -665,7 +664,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         lineType: detectedLineType as AccountingLineType,
       })
         ? false
-        : Boolean(requiresSupport || aiConfidence < 0.8 || (accountCode === '659101' && detectedLineType !== 'ROUNDING'));
+        : Boolean(requiresSupport || aiConfidence < 0.8 || (accountCode === '519595' && detectedLineType !== 'ROUNDING'));
 
       return {
         id: newId(),
@@ -685,7 +684,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         aiConfidence,
         requiresReview,
         taxable: Boolean(raw.taxable ?? detectedLineType === 'EXPENSE_OR_ASSET'),
-        igvAmount: money(toNumber(raw.igv_amount || 0)),
+        ivaAmount: money(toNumber(raw.iva_amount || 0)),
         totalLine: money(toNumber(raw.total_line || lineSubtotal)),
         lineType: detectedLineType as AccountingLineType,
         requiresSupport,
@@ -725,14 +724,14 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       ...form,
       serie: nextSerie,
       number: nextNumber,
-      supplierRuc: nextSupplierRuc,
+      supplierNit: nextSupplierRuc,
       subtotal: money(toNumber(payload.subtotal ?? mappedItems.reduce((a, i) => a + toNumber(i.lineSubtotal), 0))),
-      igv: money(toNumber(payload.igv ?? mappedItems.reduce((a, i) => a + toNumber(i.igvAmount), 0))),
-      expenseAccount: normalizeAccount(String(payload.expense_account || mappedItems[0]?.accountCode || form.expenseAccount || '659101')),
+      iva: money(toNumber(payload.iva ?? mappedItems.reduce((a, i) => a + toNumber(i.ivaAmount), 0))),
+      expenseAccount: normalizeAccount(String(payload.expense_account || mappedItems[0]?.accountCode || form.expenseAccount || '519595')),
       costCenter: nextCostCenter,
     });
 
-    setIsAutoIgv(false);
+    setIsAutoIva(false);
     setStatus('Factura leída con Gemini. El total del comprobante manda; revise cuenta, centro de costo y conciliación antes de guardar.');
   };
 
@@ -766,7 +765,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       const formData = new FormData();
       formData.append('file', file);
 
-      const response = await fetch(`${API_BASE}/purchases/process-ia`, {
+      const response = await fetch(`${API_BASE}/purchase$process-ia`, {
         method: 'POST',
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -788,28 +787,28 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     }
   };
 
-  const validateRucExternally = async () => {
-    if (!/^\d{11}$/.test(form.supplierRuc)) {
-      setRucState('invalid');
-      setRucMessage('RUC inválido: debe tener 11 dígitos.');
+  const validateNitExternally = async () => {
+    if (!/^\d{11}$/.test(form.supplierNit)) {
+      setNitState('invalid');
+      setNitMessage('NIT inválido: debe tener 11 dígitos.');
       return;
     }
-    setRucState('validating');
-    setRucMessage('Consultando servicio externo...');
+    setNitState('validating');
+    setNitMessage('Consultando servicio externo...');
     try {
-      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/ruc?numero=${form.supplierRuc}`);
+      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/nit?numero=${form.supplierNit}`);
       if (response.ok) {
         const data = await response.json();
         setSupplierName(data.razonSocial || data.nombre || supplierName);
-        setRucState('valid');
-        setRucMessage('RUC validado. Razón social cargada si el servicio la devolvió.');
+        setNitState('valid');
+        setNitMessage('NIT validado. Razón social cargada si el servicio la devolvió.');
         return;
       }
-      setRucState('unknown');
-      setRucMessage('DIAN externo no disponible. Continuar con validación manual.');
+      setNitState('unknown');
+      setNitMessage('DIAN externo no disponible. Continuar con validación manual.');
     } catch {
-      setRucState('unknown');
-      setRucMessage('No se pudo validar externamente. Verifica red/CORS.');
+      setNitState('unknown');
+      setNitMessage('No se pudo validar externamente. Verifica red/CORS.');
     }
   };
 
@@ -827,7 +826,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     if (!form.serie.trim()) return 'Falta serie.';
     if (!form.number.trim()) return 'Falta número.';
     if (!issueDate.trim()) return 'Falta fecha.';
-    if (!/^\d{11}$/.test(form.supplierRuc)) return 'RUC proveedor inválido.';
+    if (!/^\d{11}$/.test(form.supplierNit)) return 'NIT proveedor inválido.';
     if (!supplierName.trim()) return 'Falta razón social proveedor.';
     if (items.length === 0) return 'Agrega al menos un item.';
     if (total <= 0) return 'Total inválido.';
@@ -868,7 +867,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     setAiLegalWarnings([]);
     setAiAccountingWarnings([]);
     if (fileInputRef.current) fileInputRef.current.value = '';
-    onFormChange({ ...form, serie: '', number: '', supplierRuc: '', subtotal: '0.00', igv: '0.00', expenseAccount: '', costCenter: DEFAULT_COST_CENTER });
+    onFormChange({ ...form, serie: '', number: '', supplierNit: '', subtotal: '0.00', iva: '0.00', expenseAccount: '', costCenter: DEFAULT_COST_CENTER });
   };
 
   const handleSubmit = async () => {
@@ -882,8 +881,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     const nextForm: PurchaseFormData = {
       ...form,
       subtotal: money(subtotal),
-      igv: money(igv),
-      expenseAccount: firstLine?.accountCode || normalizeAccount(form.expenseAccount) || '659101',
+      iva: money(iva),
+      expenseAccount: firstLine?.accountCode || normalizeAccount(form.expenseAccount) || '519595',
       costCenter: firstLine?.costCenter || normalizeCostCenter(form.costCenter),
     };
 
@@ -902,7 +901,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       aiConfidence: item.aiConfidence,
       requiresReview: item.requiresReview,
       taxable: item.taxable,
-      igvAmount: item.igvAmount,
+      ivaAmount: item.ivaAmount,
       totalLine: item.totalLine,
       lineType: item.lineType,
       requiresSupport: item.requiresSupport,
@@ -914,7 +913,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       issueDate,
       paymentType: form.paymentType ?? 'CONTADO',
       subtotal: money(subtotal),
-      igv: money(igv),
+      iva: money(iva),
       total: money(total),
       items: normalizedItems,
       accountLines: accountingLines.map((line) => ({
@@ -995,7 +994,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
             style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #d1d5db', fontSize: 13, background: '#fff', cursor: 'pointer', width: '100%' }}
           >
             <option value="CONTADO">Al Contado (efectivo/transferencia/banco)</option>
-            <option value="CREDITO">Al Crédito (cuenta por pagar 4212)</option>
+            <option value="CREDITO">Al Crédito (cuenta por pagar 220505)</option>
           </select>
         </Field>
         {(form.paymentType ?? 'CONTADO') === 'CREDITO' && (
@@ -1029,12 +1028,12 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       </div>
 
       <div className="pro-form-grid customer">
-        <Field label="RUC proveedor"><Input value={form.supplierRuc} onChange={(_, d) => updateField('supplierRuc', d.value)} contentAfter={<Search24Regular />} /></Field>
+        <Field label="NIT proveedor"><Input value={form.supplierNit} onChange={(_, d) => updateField('supplierNit', d.value)} contentAfter={<Search24Regular />} /></Field>
         <Field label="Razón social proveedor"><Input value={supplierName} onChange={(_, d) => setSupplierName(d.value)} /></Field>
       </div>
 
       <div className="pro-validation-row">
-        <Button appearance="secondary" onClick={validateRucExternally}>Validar RUC Externo</Button>
+        <Button appearance="secondary" onClick={validateNitExternally}>Validar NIT Externo</Button>
         <MessageBar intent={rucState === 'valid' ? 'success' : rucState === 'invalid' ? 'error' : 'info'}><MessageBarBody>{rucMessage}</MessageBarBody></MessageBar>
       </div>
 
@@ -1051,7 +1050,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       {aiTotalReadFromDocument && (
         <MessageBar intent={aiReconciliationStatus === 'OK' ? 'success' : 'warning'}>
           <MessageBarBody>
-            Total leído del comprobante: S/ {aiTotalReadFromDocument}
+            Total leído del comprobante: $ {aiTotalReadFromDocument}
             {aiReconciliationStatus ? ` | Conciliación: ${aiReconciliationStatus}` : ''}
             {aiReconciliationDifference && aiReconciliationDifference !== '0.00' ? ` | Diferencia: ${aiReconciliationDifference}` : ''}
           </MessageBarBody>
@@ -1117,19 +1116,19 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         <Field label="Cuenta fallback"><Input value={form.expenseAccount} onChange={(_, d) => updateField('expenseAccount', d.value)} /></Field>
         <Field label="Centro costo general"><Input value={form.costCenter} onChange={(_, d) => updateField('costCenter', d.value)} /></Field>
         <Field label="Subtotal"><Input value={money(subtotal)} disabled /></Field>
-        <Field label="IGV"><Input value={money(igv)} disabled={isAutoIgv} onChange={(_, d) => updateField('igv', d.value)} /></Field>
+        <Field label="IVA"><Input value={money(iva)} disabled={isAutoIva} onChange={(_, d) => updateField('iva', d.value)} /></Field>
       </div>
 
       <label className="pro-checkline">
-        <input type="checkbox" checked={isAutoIgv} onChange={(e) => setIsAutoIgv(e.target.checked)} />
-        IGV auto-calculado 18%
+        <input type="checkbox" checked={isAutoIva} onChange={(e) => setIsAutoIva(e.target.checked)} />
+        IVA auto-calculado 19%
       </label>
 
       <div className="pro-total-banner">
         <span>Total a pagar</span>
-        <strong>S/ {money(total)}</strong>
+        <strong>$ {money(total)}</strong>
       </div>
-      {aiTotalReadFromDocument && <Text size={200}>Total del comprobante leído por IA: S/ {aiTotalReadFromDocument}</Text>}
+      {aiTotalReadFromDocument && <Text size={200}>Total del comprobante leído por IA: $ {aiTotalReadFromDocument}</Text>}
 
       {status && <MessageBar intent={status.includes('No se pudo') || status.includes('Falta') || status.includes('requiere') ? 'error' : 'success'}><MessageBarBody>{status}</MessageBarBody></MessageBar>}
 
@@ -1172,5 +1171,13 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
 };
 
 export default PurchaseFormEnterprise;
+
+
+
+
+
+
+
+
 
 

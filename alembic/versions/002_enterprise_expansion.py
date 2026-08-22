@@ -13,7 +13,7 @@ def upgrade():
 def downgrade():
     op.execute("DROP TABLE IF EXISTS integration_messages CASCADE")
     op.execute("DROP TABLE IF EXISTS integration_connectors CASCADE")
-    op.execute("DROP TABLE IF EXISTS sunat_submissions CASCADE")
+    op.execute("DROP TABLE IF EXISTS dian_submissions CASCADE")
     op.execute("DROP TABLE IF EXISTS tax_determinations CASCADE")
     op.execute("DROP TABLE IF EXISTS annual_closing_runs CASCADE")
     op.execute("DROP TABLE IF EXISTS provisions CASCADE")

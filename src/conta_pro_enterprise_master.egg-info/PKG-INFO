@@ -1,6 +1,6 @@
 Metadata-Version: 2.4
 Name: conta-pro-enterprise-master
-Version: 1.0.0
+Version: 1.0.1
 Requires-Python: >=3.11
 Requires-Dist: fastapi>=0.110.0
 Requires-Dist: uvicorn[standard]>=0.27.0
@@ -18,8 +18,6 @@ Requires-Dist: httpx>=0.27.0
 Requires-Dist: opencv-python-headless>=4.10.0.84
 Requires-Dist: pillow>=10.4.0
 Requires-Dist: pytesseract>=0.3.13
-Requires-Dist: PyMuPDF>=1.24.0
-Requires-Dist: pdf2image>=1.16.0
 Requires-Dist: python-multipart>=0.0.9
 Requires-Dist: lxml>=5.1.0
 Requires-Dist: zeep>=4.3.1

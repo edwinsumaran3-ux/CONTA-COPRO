@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
 import { Bot24Regular, ShieldCheckmark24Regular } from '@fluentui/react-icons';
 
@@ -11,9 +11,9 @@ type ModificationPanelProps = {
   series: string;
   number: string;
   issueDate?: string;
-  partnerRuc: string;
+  partnerNit: string;
   subtotal: string;
-  igv: string;
+  iva: string;
   onClose: () => void;
   onStatus: (message: string) => void;
 };
@@ -46,17 +46,17 @@ export const DocumentModificationPanel = ({
   series,
   number,
   issueDate,
-  partnerRuc,
+  partnerNit,
   subtotal,
-  igv,
+  iva,
   onClose,
   onStatus,
 }: ModificationPanelProps) => {
-  const [motivo, setMotivo] = useState('ERROR_RUC');
+  const [motivo, setMotivo] = useState('ERROR_NIT');
   const [justificacion, setJustificacion] = useState('');
-  const [proposedRuc, setProposedRuc] = useState(partnerRuc);
+  const [proposedRuc, setProposedRuc] = useState(partnerNit);
   const [proposedSubtotal, setProposedSubtotal] = useState(subtotal);
-  const [proposedIgv, setProposedIgv] = useState(igv);
+  const [proposedIgv, setProposedIgv] = useState(iva);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
 
@@ -73,8 +73,8 @@ export const DocumentModificationPanel = ({
 
     setIsSubmitting(true);
     try {
-      const partnerKey = direction === 'AR' ? 'customer_ruc' : 'supplier_ruc';
-      const response = await fetch(`${API_BASE}/ledger/documents/modification/validate`, {
+      const partnerKey = direction === 'AR' ? 'customer_nit' : 'supplier_nit';
+      const response = await fetch(`${API_BASE}/ledger/document$modification/validate`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,
@@ -89,7 +89,7 @@ export const DocumentModificationPanel = ({
           motivo,
           justificacion,
           datos_nuevos: {
-            partner_ruc: proposedRuc,
+            partner_nit: proposedRuc,
             [partnerKey]: proposedRuc,
             taxable_amount: proposedSubtotal,
             tax_amount: proposedIgv,
@@ -131,13 +131,13 @@ export const DocumentModificationPanel = ({
 
       <Field label="Motivo de modificacion">
         <select value={motivo} onChange={(event) => setMotivo(event.target.value)} style={{ minHeight: 32, border: '1px solid #cbd5e1', borderRadius: 4, padding: '0 8px' }}>
-          <option value="ERROR_RUC">Error en el RUC: requiere anulacion y nueva emision</option>
+          <option value="ERROR_NIT">Error en el NIT: requiere anulacion y nueva emision</option>
           <option value="ERROR_DESCRIPCION_MONTOS">Error en la descripcion o montos</option>
           <option value="DEVOLUCION_TOTAL_PARCIAL">Devolucion total o parcial</option>
         </select>
       </Field>
 
-      <Field label={direction === 'AR' ? 'Nuevo RUC cliente' : 'Nuevo RUC proveedor'}>
+      <Field label={direction === 'AR' ? 'Nuevo NIT cliente' : 'Nuevo NIT proveedor'}>
         <Input value={proposedRuc} onChange={(_, data) => setProposedRuc(data.value)} />
       </Field>
 
@@ -145,7 +145,7 @@ export const DocumentModificationPanel = ({
         <Field label="Subtotal propuesto">
           <Input value={proposedSubtotal} onChange={(_, data) => setProposedSubtotal(data.value)} />
         </Field>
-        <Field label="IGV propuesto">
+        <Field label="IVA propuesto">
           <Input value={proposedIgv} onChange={(_, data) => setProposedIgv(data.value)} />
         </Field>
       </div>
@@ -185,3 +185,4 @@ export const DocumentModificationPanel = ({
     </div>
   );
 };
+

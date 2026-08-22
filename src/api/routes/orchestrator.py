@@ -16,7 +16,7 @@ router = APIRouter(prefix="/orchestrator", tags=["Sales Orchestrator"])
 
 
 class InvoicePayload(BaseModel):
-    ruc: str | None = None
+    nit: str | None = None
     total: float
     serie: str | None = None
     items: list[dict] = Field(default_factory=list)
@@ -27,19 +27,19 @@ class SyncSaleRequest(BaseModel):
     payload: InvoicePayload
     create_missing_products: bool = True
     post_ledger: bool = True
-    sign_sunat: bool = True
+    sign_dian: bool = True
 
 
 def _split_serie_number(raw_serie: str | None) -> tuple[str, str]:
     if not raw_serie:
-        return "F001", str(int(date.today().strftime("%d%m%y")))
+        return "SETP", str(int(date.today().strftime("%d%m%y")))
 
     normalized = raw_serie.strip().upper()
     if "-" in normalized:
         serie, number = normalized.split("-", 1)
-        return (serie or "F001", number or "1")
+        return (serie or "SETP", number or "1")
 
-    return normalized[:4] or "F001", normalized[4:] or "1"
+    return normalized[:4] or "SETP", normalized[4:] or "1"
 
 
 @router.post("/sync-sale")
@@ -53,8 +53,9 @@ async def sync_sale(payload: SyncSaleRequest, request: Request, ctx=Depends(get_
 
     today = date.today()
     serie, number = _split_serie_number(payload.payload.serie)
-    subtotal = (total / Decimal("1.18")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-    igv = (total - subtotal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    # Tarifa general de IVA en Colombia: 19% (art. 468 Estatuto Tributario).
+    subtotal = (total / Decimal("1.19")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+    iva = (total - subtotal).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
 
     created_products: list[dict] = []
     if payload.create_missing_products:
@@ -73,12 +74,12 @@ async def sync_sale(payload: SyncSaleRequest, request: Request, ctx=Depends(get_
             "doc_type": "01",
             "serie": serie,
             "number": number,
-            "customer_ruc": payload.payload.ruc,
+            "customer_nit": payload.payload.nit,
             "subtotal": subtotal,
-            "igv": igv,
+            "iva": iva,
             "total": total,
-            "currency": "PEN",
-            "cost_center": "LIM-COM",
+            "currency": "COP",
+            "cost_center": "COM",
             "invoice_id": str(uuid4()),
             "trace_id": ctx["trace_id"],
             "user_id": ctx["user_id"],
@@ -105,30 +106,30 @@ async def sync_sale(payload: SyncSaleRequest, request: Request, ctx=Depends(get_
             "total_credit": str(entry.total_credit),
         }
 
-    sunat_result: dict | None = None
-    if payload.sign_sunat:
+    dian_result: dict | None = None
+    if payload.sign_dian:
         if ledger_result is None:
-            sunat_result = {
+            dian_result = {
                 "status": "SKIPPED",
                 "reason": "post_ledger=false. No existe comprobante contable para firmar.",
             }
         else:
-            sunat_result = {
+            dian_result = {
                 "status": "QUEUED",
-                "topic": "sunat.invoice.post",
-                "message": "Documento enviado a cola de integracion SUNAT.",
+                "topic": "dian.invoice.post",
+                "message": "Documento enviado a cola de integracion DIAN.",
             }
 
     return {
         "tenant_id": payload.tenant_id,
         "synced": True,
         "invoice": {
-            "ruc": payload.payload.ruc,
+            "nit": payload.payload.nit,
             "serie": serie,
             "number": number,
             "total": str(total),
             "subtotal": str(subtotal),
-            "igv": str(igv),
+            "iva": str(iva),
         },
         "products": {
             "auto_create_enabled": payload.create_missing_products,
@@ -137,5 +138,5 @@ async def sync_sale(payload: SyncSaleRequest, request: Request, ctx=Depends(get_
             "created_or_verified": created_products,
         },
         "ledger": ledger_result,
-        "sunat": sunat_result,
+        "dian": dian_result,
     }

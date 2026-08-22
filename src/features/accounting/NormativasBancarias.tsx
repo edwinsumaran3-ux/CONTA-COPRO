@@ -1,4 +1,4 @@
-/**
+﻿/**
  * NormativasBancarias — Normativas bancarias y tributarias colombianas vigentes
  * GMF 4x1000 · PUC Colombia · Asientos DIAN · Bancos Colombia
  * Basado en: Estatuto Tributario, Circular Básica Contable SFC, Decreto 2420/2015
@@ -107,7 +107,7 @@ const ASIENTOS_PUC = [
   },
   {
     id: 'nomina',
-    titulo: 'Nómina Colombia — AFP, EPS, ARL, CCF, SENA, ICBF',
+    titulo: 'Nómina Colombia — FONDO_PENSION, EPS, ARL, CCF, SENA, ICBF',
     descripcion: 'Pago de nómina con todos los aportes parafiscales colombianos',
     normativa: 'Ley 100/1993 · CST · Ley 21/1982 · Decreto 1072/2015',
     lineas: [
@@ -115,9 +115,9 @@ const ASIENTOS_PUC = [
       { cuenta: '2610', nombre: 'Cesantías consolidadas (prov.)', debito: '—', credito: '1/12 salario', nota: 'Consignar a fondo antes 14 feb' },
       { cuenta: '2615', nombre: 'Intereses sobre cesantías (prov.)', debito: '—', credito: '12% anual cesantías', nota: 'Pago directo enero' },
       { cuenta: '2620', nombre: 'Prima de servicios (prov.)', debito: '—', credito: '1/24 salario/mes', nota: 'Jun y Dic' },
-      { cuenta: '2625', nombre: 'Vacaciones (prov.)', debito: '—', credito: '1/24 salario/mes', nota: '15 días hábiles/año' },
+      { cuenta: '2625', nombre: 'Vacaciones (prov.)', debito: '—', credito: '1/24 salario/mes', nota: '15 días hábile$año' },
       { cuenta: '2365', nombre: 'ReteFuente rentas laborales', debito: '—', credito: 'Según tablas DIAN', nota: 'Art. 383 ET' },
-      { cuenta: '2405', nombre: 'AFP Pensiones x pagar (16%)', debito: '—', credito: '4% empleado + 12% empresa', nota: 'Vía PILA mensual' },
+      { cuenta: '2405', nombre: 'FONDO_PENSION Pensiones x pagar (16%)', debito: '—', credito: '4% empleado + 12% empresa', nota: 'Vía PILA mensual' },
       { cuenta: '2406', nombre: 'EPS Salud x pagar (12.5%)', debito: '—', credito: '4% empleado + 8.5% empresa', nota: 'Vía PILA mensual' },
       { cuenta: '1110', nombre: 'Bancos (neto pagado empleado)', debito: '—', credito: 'Neto = Bruto - Deducciones', nota: 'Nequi, Daviplata, transferencia' },
     ],
@@ -299,7 +299,7 @@ export const NormativasBancarias: React.FC = () => {
                   { cuenta: '1110', nombre: 'Bancos (débito automático GMF)', debe: '—', haber: '$ 4.000', nota: 'El banco descuenta automáticamente' },
                 ]},
                 { titulo: 'Pago nómina $ 5.000.000 — GMF sobre transferencia', lineas: [
-                  { cuenta: '2610/2620', nombre: 'Cesantías/Prima/Deducciones', debe: '$ 5.000.000', haber: '—', nota: 'Total nómina bruta' },
+                  { cuenta: '2610/2620', nombre: 'Cesantía$Prima/Deducciones', debe: '$ 5.000.000', haber: '—', nota: 'Total nómina bruta' },
                   { cuenta: '1110', nombre: 'Bancos (neto pagado)', debe: '—', haber: '$ 4.980.000', nota: 'Neto pagado a empleado' },
                   { cuenta: '519595', nombre: 'Gasto GMF 4x1000', debe: '$ 20.000', haber: '—', nota: '0.4% × $5.000.000' },
                   { cuenta: '1110', nombre: 'Bancos (débito GMF)', debe: '—', haber: '$ 20.000', nota: 'Automático banco' },
@@ -432,3 +432,4 @@ export const NormativasBancarias: React.FC = () => {
 };
 
 export default NormativasBancarias;
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 
 export type AccountingMovement = {
   id: string;
@@ -40,7 +40,7 @@ type AccountingLivePanelProps = {
 };
 
 const money = (value: number) =>
-  `S/ ${value.toLocaleString('es-PE', {
+  `$ ${value.toLocaleString('es-PE', {
     minimumFractionDigits: 2,
     maximumFractionDigits: 2,
   })}`;
@@ -156,7 +156,7 @@ export default function AccountingLivePanel({
         <div className="sap-actions">
           <input
             className="sap-search"
-            placeholder="Buscar cuenta, glosa, RUC, hash..."
+            placeholder="Buscar cuenta, glosa, NIT, hash..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
@@ -312,3 +312,4 @@ export default function AccountingLivePanel({
     </section>
   );
 }
+

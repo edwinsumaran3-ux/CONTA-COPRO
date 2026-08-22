@@ -18,40 +18,40 @@ from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer, Table, Tabl
 
 CV_EXTRACTION_PROMPT = (
     "Actua como un Especialista en Seleccion de Personal. Extrae del archivo adjunto los siguientes campos: "
-    "Nombres, Apellidos, DNI (valida que tenga 8 digitos), Fecha de nacimiento, Direccion, Telefono, Correo, "
-    "Profesion, Estudios, Experiencia, Sistema pensionario, cuenta bancaria/CCI y evidencias documentarias. "
-    "Instruccion critica: Si encuentras discrepancias entre la direccion del CV y los datos de Reniec, genera una "
+    "Nombres, Apellidos, CEDULA (valida que tenga entre 5 y 10 digitos), Fecha de nacimiento, Direccion, Telefono, Correo, "
+    "Profesion, Estudios, Experiencia, Sistema pensionario, cuenta bancaria y evidencias documentarias. "
+    "Instruccion critica: Si encuentras discrepancias entre la direccion del CV y los datos de la Registraduria, genera una "
     "alerta de 'Validacion de Domicilio'. Mapea cada dato a su celda correspondiente en el formulario Registro_Personal_V1 "
-    "y llena la base de requisitos: DNI, foto, ficha personal, hoja de vida documentada, estudios, certificados laborales, "
-    "antecedentes policiales, penales, judiciales, declaracion de domicilio, AFP/ONP y cuenta bancaria."
+    "y llena la base de requisitos: CEDULA, foto, ficha personal, hoja de vida documentada, estudios, certificados laborales, "
+    "antecedentes policiales, penales, judiciales, declaracion de domicilio, fondo de pensiones y cuenta bancaria."
 )
 
 
 LABOR_LEGAL_LIBRARY = [
     {
-        "source_id": "TUO_DL_728",
-        "title": "TUO del D.L. 728 - Ley de Productividad y Competitividad Laboral",
-        "url": "https://www.gob.pe/institucion/congreso-de-la-republica/normas-legales/703476-728",
+        "source_id": "CST",
+        "title": "Codigo Sustantivo del Trabajo (CST) - Colombia",
+        "url": "https://www.mintrabajo.gov.co/normatividad/codigo-sustantivo-del-trabajo",
     },
     {
-        "source_id": "LEY_JORNADA_SOBRETIEMPO",
-        "title": "Ley de Jornada de Trabajo, Horario y Trabajo en Sobretiempo",
-        "url": "https://www.gob.pe/",
+        "source_id": "LEY_2101_2021_JORNADA",
+        "title": "Ley 2101 de 2021 - Reduccion de la Jornada Laboral (Colombia)",
+        "url": "https://www.funcionpublica.gov.co/eva/gestornormativo/norma.php?i=166993",
     },
     {
-        "source_id": "DS_005_2012_TR_SST",
-        "title": "Reglamento de Seguridad y Salud en el Trabajo - D.S. 005-2012-TR",
-        "url": "https://www.gob.pe/institucion/presidencia/normas-legales/462577-005-2012-tr",
+        "source_id": "DECRETO_1072_2015_SST",
+        "title": "Decreto 1072 de 2015 - Decreto Unico Reglamentario Sector Trabajo (SST, Colombia)",
+        "url": "https://www.mintrabajo.gov.co/",
     },
     {
-        "source_id": "LEY_29733_DATOS_PERSONALES",
-        "title": "Ley 29733 - Ley de Proteccion de Datos Personales",
-        "url": "https://www.gob.pe/institucion/anpd/normas-legales/2018427-29733-2011",
+        "source_id": "LEY_1581_2012_DATOS_PERSONALES",
+        "title": "Ley 1581 de 2012 - Proteccion de Datos Personales (Colombia)",
+        "url": "https://www.sic.gov.co/normativa/ley-1581-de-2012",
     },
     {
-        "source_id": "MTPE_MODELOS_CONTRATO",
-        "title": "Modelos de Contratos del MTPE",
-        "url": "https://www.gob.pe/mtpe",
+        "source_id": "Mintrabajo_MODELOS_CONTRATO",
+        "title": "Modelos de Contratos del Ministerio del Trabajo (Colombia)",
+        "url": "https://www.mintrabajo.gov.co/",
     },
 ]
 
@@ -60,7 +60,7 @@ LABOR_LEGAL_LIBRARY = [
 class WorkerDraft:
     nombres: str = ""
     apellidos: str = ""
-    dni: str = ""
+    cedula: str = ""
     fecha_nacimiento: str | None = None
     direccion_domicilio: str = ""
     telefono: str = ""
@@ -81,7 +81,7 @@ class WorkerDraft:
         return {
             "nombres": self.nombres,
             "apellidos": self.apellidos,
-            "dni": self.dni,
+            "cedula": self.cedula,
             "fecha_nacimiento": self.fecha_nacimiento,
             "direccion_domicilio": self.direccion_domicilio,
             "telefono": self.telefono,
@@ -117,10 +117,10 @@ class CvExtractionService:
             warnings.append("No se pudo extraer texto OCR; complete o corrija el formulario manualmente.")
         return text, warnings
 
-    def parse_cv(self, text: str, *, reniec_address: str | None = None) -> WorkerDraft:
+    def parse_cv(self, text: str, *, registraduria_address: str | None = None) -> WorkerDraft:
         cleaned = " ".join(text.replace("\n", " ").split())
         draft = WorkerDraft()
-        draft.dni = self._first_match(cleaned, r"\b(\d{8})\b")
+        draft.cedula = self._first_match(cleaned, r"\b(\d{8})\b")
         draft.email = self._first_match(cleaned, r"([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})")
         draft.telefono = self._first_match(cleaned, r"(?:\+?51\s*)?(\d{9})\b")
         draft.fecha_nacimiento = self._normalize_date(self._first_match(cleaned, r"(\d{1,2}[/-]\d{1,2}[/-]\d{4})")) or None
@@ -135,31 +135,31 @@ class CvExtractionService:
         draft.habilidades_clave = self._extract_skills(cleaned)
         draft.nombres, draft.apellidos = self._extract_names(cleaned)
 
-        if draft.dni and not re.fullmatch(r"\d{8}", draft.dni):
-            draft.alerts.append("DNI invalido: debe tener 8 digitos.")
-        if not draft.dni:
-            draft.alerts.append("DNI no detectado en el CV.")
-        if reniec_address and draft.direccion_domicilio and self._normalize_address(reniec_address) != self._normalize_address(draft.direccion_domicilio):
-            draft.alerts.append("Validacion de Domicilio: la direccion del CV difiere de RENIEC.")
+        if draft.cedula and not re.fullmatch(r"\d{8}", draft.cedula):
+            draft.alerts.append("CEDULA invalido: debe tener 8 digitos.")
+        if not draft.cedula:
+            draft.alerts.append("CEDULA no detectado en el CV.")
+        if registraduria_address and draft.direccion_domicilio and self._normalize_address(registraduria_address) != self._normalize_address(draft.direccion_domicilio):
+            draft.alerts.append("Validacion de Domicilio: la direccion del CV difiere de REGISTRADURIA.")
 
         draft.requirements = self._build_requirements(cleaned, draft)
         return draft
 
-    def parse_cv_batch(self, text: str, *, reniec_address: str | None = None) -> list[dict]:
+    def parse_cv_batch(self, text: str, *, registraduria_address: str | None = None) -> list[dict]:
         chunks = self._split_candidate_chunks(text)
         if not chunks:
             chunks = [text]
 
         result: list[dict] = []
-        seen_dni: set[str] = set()
+        seen_cedula: set[str] = set()
         for index, chunk in enumerate(chunks, start=1):
-            draft = self.parse_cv(chunk, reniec_address=reniec_address)
+            draft = self.parse_cv(chunk, registraduria_address=registraduria_address)
             draft_data = draft.as_dict()
-            dni = str(draft_data.get("dni") or "").strip()
-            if dni and dni in seen_dni:
+            cedula = str(draft_data.get("cedula") or "").strip()
+            if cedula and cedula in seen_cedula:
                 continue
-            if dni:
-                seen_dni.add(dni)
+            if cedula:
+                seen_cedula.add(cedula)
 
             worker_code = new_worker_code()
             puesto_sugerido = draft_data.get("cargo_postulado") or draft_data.get("profesion") or "Por definir"
@@ -201,7 +201,7 @@ class CvExtractionService:
         if not normalized:
             return []
 
-        # First pass: split by pages and aggregate pages until we detect a new DNI anchor.
+        # First pass: split by pages and aggregate pages until we detect a new CEDULA anchor.
         pages = [page.strip() for page in normalized.split("[PAGE_BREAK]") if page.strip()]
         if len(pages) <= 1:
             return self._split_by_dni_windows(normalized)
@@ -209,8 +209,8 @@ class CvExtractionService:
         chunks: list[str] = []
         current = ""
         for page in pages:
-            page_has_dni = bool(re.search(r"\b\d{8}\b", page))
-            if current and page_has_dni:
+            page_has_cedula = bool(re.search(r"\b\d{8}\b", page))
+            if current and page_has_cedula:
                 chunks.append(current.strip())
                 current = page
             else:
@@ -281,7 +281,7 @@ class CvExtractionService:
 
     @staticmethod
     def _money(text: str) -> Decimal:
-        match = re.search(r"(?:S/|sueldo(?:\s+pedido)?|remuneracion)\s*[:=]?\s*([0-9]+(?:[.,][0-9]{2})?)", text, flags=re.IGNORECASE)
+        match = re.search(r"(?:$ |sueldo(?:\s+pedido)?|remuneracion)\s*[:=]?\s*([0-9]+(?:[.,][0-9]{2})?)", text, flags=re.IGNORECASE)
         if not match:
             return Decimal("0.00")
         return Decimal(match.group(1).replace(",", ".")).quantize(Decimal("0.01"))
@@ -289,7 +289,7 @@ class CvExtractionService:
     @staticmethod
     def _extract_address(text: str) -> str:
         match = re.search(
-            r"(?:vive en|direccion|domicilio)\s*[:=]?\s*(.+?)(?=\s+(?:telefono|celular|correo|email|dni|estudios|formacion|educacion|experiencia|afp|onp|cci|cuenta|habilidades)\b|[.;]|$)",
+            r"(?:vive en|direccion|domicilio)\s*[:=]?\s*(.+?)(?=\s+(?:telefono|celular|correo|email|cedula|estudios|formacion|educacion|experiencia|fondo_pension|colpensiones|cci|cuenta|habilidades)\b|[.;]|$)",
             text,
             flags=re.IGNORECASE,
         )
@@ -301,13 +301,13 @@ class CvExtractionService:
         if not match:
             return ""
         raw = match.group(0)
-        cleaned = re.split(r"\b(telefono|correo|email|dni|direccion|experiencia)\b", raw, maxsplit=1, flags=re.IGNORECASE)[0]
+        cleaned = re.split(r"\b(telefono|correo|email|cedula|direccion|experiencia)\b", raw, maxsplit=1, flags=re.IGNORECASE)[0]
         return cleaned.strip(" ,.;:-").title()
 
     @staticmethod
     def _extract_experience(text: str) -> str:
         match = re.search(
-            r"((?:\d+\s+anos|senior|junior|experiencia).+?)(?=\s+(?:estudios|formacion|educacion|afp|onp|cci|cuenta|telefono|correo|email|dni|direccion|domicilio)\b|[.;]|$)",
+            r"((?:\d+\s+anos|senior|junior|experiencia).+?)(?=\s+(?:estudios|formacion|educacion|fondo_pension|colpensiones|cci|cuenta|telefono|correo|email|cedula|direccion|domicilio)\b|[.;]|$)",
             text,
             flags=re.IGNORECASE,
         )
@@ -316,7 +316,7 @@ class CvExtractionService:
     @staticmethod
     def _extract_studies(text: str) -> str:
         patterns = [
-            r"(?:estudios|formacion academica|educacion)\s*[:=]?\s*(.+?)(?=\s+(?:experiencia|telefono|correo|email|dni|direccion|domicilio|afp|onp|cci|cuenta|habilidades)\b|[.;]|$)",
+            r"(?:estudios|formacion academica|educacion)\s*[:=]?\s*(.+?)(?=\s+(?:experiencia|telefono|correo|email|cedula|direccion|domicilio|fondo_pension|colpensiones|cci|cuenta|habilidades)\b|[.;]|$)",
             r"\b(universidad|instituto|bachiller|titulado|licenciado|tecnico|diploma|certificado)\b[^.;]*",
         ]
         first = re.search(patterns[0], text, flags=re.IGNORECASE)
@@ -325,7 +325,7 @@ class CvExtractionService:
         second = re.search(patterns[1], text, flags=re.IGNORECASE)
         if second:
             raw = re.split(
-                r"\b(experiencia|telefono|correo|email|dni|direccion|domicilio|afp|onp|cci|cuenta|habilidades)\b",
+                r"\b(experiencia|telefono|correo|email|cedula|direccion|domicilio|fondo_pension|colpensiones|cci|cuenta|habilidades)\b",
                 second.group(0),
                 maxsplit=1,
                 flags=re.IGNORECASE,
@@ -335,15 +335,15 @@ class CvExtractionService:
 
     @staticmethod
     def _extract_pension_system(text: str) -> str:
-        match = re.search(r"\b(AFP|ONP|Prima AFP|Integra AFP|Habitat AFP|Profuturo AFP)\b", text, flags=re.IGNORECASE)
+        match = re.search(r"\b(FONDO_PENSION|COLPENSIONES|Prima FONDO_PENSION|Integra FONDO_PENSION|Habitat FONDO_PENSION|Profuturo FONDO_PENSION)\b", text, flags=re.IGNORECASE)
         if not match:
             return ""
         value = match.group(1).upper()
-        return "ONP" if "ONP" in value else "AFP"
+        return "COLPENSIONES" if "COLPENSIONES" in value else "FONDO_PENSION"
 
     @staticmethod
     def _extract_bank_data(text: str) -> tuple[str, str]:
-        cci = CvExtractionService._first_match(text, r"\bCCI\s*[:=]?\s*(\d{20})\b")
+        cci = CvExtractionService._first_match(text, r"\bcuenta\s+(?:bancaria|ahorros|corriente|sueldo)\s*[:=]?\s*(\d{10,20})\b")
         account = CvExtractionService._first_match(text, r"(?:cuenta(?:\s+sueldo|\s+bancaria)?|haberes)\s*[:=]?\s*(\d{10,20})\b")
         if cci and not account:
             account = cci[:14]
@@ -369,7 +369,7 @@ class CvExtractionService:
         if not match:
             return "", ""
         raw_name = re.split(
-            r"\b(DNI|Documento|Telefono|Celular|Correo|Email|Direccion|Domicilio)\b",
+            r"\b(CEDULA|Documento|Telefono|Celular|Correo|Email|Direccion|Domicilio)\b",
             match.group(1),
             maxsplit=1,
             flags=re.IGNORECASE,
@@ -402,8 +402,8 @@ class CvExtractionService:
         return [
             item(
                 "copia_dni_vigente",
-                "OBSERVADO" if draft.dni else "PENDIENTE",
-                f"DNI detectado en CV: {draft.dni}" if draft.dni else "No se detecto numero de DNI en el CV.",
+                "OBSERVADO" if draft.cedula else "PENDIENTE",
+                f"CEDULA detectado en CV: {draft.cedula}" if draft.cedula else "No se detecto numero de CEDULA en el CV.",
             ),
             item(
                 "foto_tamano_carne",
@@ -412,8 +412,8 @@ class CvExtractionService:
             ),
             item(
                 "ficha_datos_personales",
-                "APROBADO" if full_name and draft.dni and (draft.telefono or draft.email) else "OBSERVADO",
-                f"Datos detectados: {full_name or 'sin nombre'}, DNI {draft.dni or 'sin DNI'}, telefono/correo {draft.telefono or draft.email or 'pendiente'}.",
+                "APROBADO" if full_name and draft.cedula and (draft.telefono or draft.email) else "OBSERVADO",
+                f"Datos detectados: {full_name or 'sin nombre'}, CEDULA {draft.cedula or 'sin CEDULA'}, telefono/correo {draft.telefono or draft.email or 'pendiente'}.",
             ),
             item(
                 "hoja_vida_documentada",
@@ -451,14 +451,14 @@ class CvExtractionService:
                 draft.direccion_domicilio or "No se detecto domicilio para declaracion jurada.",
             ),
             item(
-                "ficha_afp_onp",
+                "ficha_pension",
                 "OBSERVADO" if draft.pension_system else "PENDIENTE",
-                f"Sistema pensionario detectado: {draft.pension_system}" if draft.pension_system else "No se detecto AFP/ONP.",
+                f"Sistema pensionario detectado: {draft.pension_system}" if draft.pension_system else "No se detecto FONDO_PENSION/COLPENSIONES.",
             ),
             item(
                 "cuenta_bancaria_haberes",
-                "OBSERVADO" if draft.cuenta_bancaria or draft.cci else "PENDIENTE",
-                f"Cuenta/CCI detectada: {draft.cci or draft.cuenta_bancaria}" if draft.cuenta_bancaria or draft.cci else "No se detecto cuenta bancaria de haberes.",
+                "OBSERVADO" if draft.cuenta_bancaria else "PENDIENTE",
+                f"Cuenta/cuenta bancaria detectada: {draft.cuenta_bancaria}" if draft.cuenta_bancaria else "No se detecto cuenta bancaria de haberes.",
             ),
         ]
 
@@ -486,19 +486,19 @@ class LaborContractGenerator:
         return f"""
 CONTRATO DE TRABAJO - {tipo_contrato.upper()}
 
-Conste por el presente documento el contrato de trabajo que celebran LA EMPRESA y {full_name}, identificado(a) con DNI {worker.get('dni', '')}, con domicilio en {worker.get('direccion_domicilio', '')}.
+Conste por el presente documento el contrato de trabajo que celebran LA EMPRESA y {full_name}, identificado(a) con CEDULA {worker.get('cedula', '')}, con domicilio en {worker.get('direccion_domicilio', '')}.
 
 VIGENCIA.
 {contract_window}
 
 PRIMERA: PUESTO Y REMUNERACION.
-EL TRABAJADOR prestara servicios como {cargo}, percibiendo una remuneracion mensual de S/ {sueldo}, sujeta a los descuentos y aportes de ley.
+EL TRABAJADOR prestara servicios como {cargo}, percibiendo una remuneracion mensual de $ {sueldo}, sujeta a los descuentos y aportes de ley.
 
 SEGUNDA: SUBORDINACION Y FACULTAD DIRECTRIZ.
-Las partes reconocen que la prestacion se realiza bajo subordinacion conforme al articulo 9 del D.L. 728, quedando EL EMPLEADOR facultado a normar, fiscalizar y sancionar razonablemente la labor.
+Las partes reconocen que la prestacion se realiza bajo subordinacion conforme al articulo 23 del Codigo Sustantivo del Trabajo, quedando EL EMPLEADOR facultado a normar, fiscalizar y sancionar razonablemente la labor.
 
 TERCERA: PERIODO DE PRUEBA.
-Se pacta periodo de prueba conforme al articulo 10 del D.L. 728, salvo que por ley o convenio corresponda un plazo distinto.
+Se pacta periodo de prueba conforme al articulo 10 del Codigo Sustantivo del Trabajo, salvo que por ley o convenio corresponda un plazo distinto.
 
 CUARTA: JORNADA Y SOBRETIEMPO.
 La jornada ordinaria no excedera los maximos legales aplicables. El sobretiempo requerira autorizacion y sera compensado o pagado conforme a la Ley de Jornada de Trabajo, Horario y Trabajo en Sobretiempo.
@@ -547,7 +547,7 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
         story = [
             Paragraph("CONTRATO LABORAL - CONTA_PRO ENTERPRISE", styles["LegalTitle"]),
             Table(
-                [["Base legal", "D.L. 728, Ley de Jornada, SST, Ley 29733"], ["Fecha", date.today().isoformat()]],
+                [["Base legal", "Codigo Sustantivo del Trabajo, Ley de Jornada, SST, Ley 29733"], ["Fecha", date.today().isoformat()]],
                 colWidths=[4 * cm, 11 * cm],
                 style=TableStyle([
                     ("GRID", (0, 0), (-1, -1), 0.3, colors.HexColor("#b7c7d9")),
@@ -593,18 +593,18 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
         legal_context: list[dict] | None = None,
     ) -> tuple[str, str]:
         full_name = f"{worker.get('nombres', '')} {worker.get('apellidos', '')}".strip().strip() or "trabajador"
-        dni = str(worker.get("dni") or "sin-dni")
+        cedula = str(worker.get("cedula") or "sin-cedula")
         legal_context = legal_context or []
         contract_terms = contract_terms or {}
         due_text = self._accounting_alerts_text(worker, tipo_contrato, contract_terms)
 
         files: dict[str, bytes] = {
-            f"Contrato_{dni}.pdf": base64.b64decode(contract_pdf_base64.encode("ascii")),
+            f"Contrato_{cedula}.pdf": base64.b64decode(contract_pdf_base64.encode("ascii")),
             "01_Cargo_Entrega_RIT.pdf": self._annex_pdf(
                 "Cargo de Entrega del Reglamento Interno de Trabajo",
                 [
                     f"Trabajador: {full_name}",
-                    f"DNI: {dni}",
+                    f"CEDULA: {cedula}",
                     "Se deja constancia de la entrega del Reglamento Interno de Trabajo (RIT).",
                     "El trabajador declara haber recibido, leido y comprendido el documento.",
                 ],
@@ -618,11 +618,11 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
                 ],
             ),
             "03_Boletin_Sistema_Pensionario.pdf": self._annex_pdf(
-                "Boletin Informativo Sistema Pensionario (AFP/ONP)",
+                "Boletin Informativo Sistema Pensionario (FONDO_PENSION/COLPENSIONES)",
                 [
                     f"Trabajador: {full_name}",
-                    f"DNI: {dni}",
-                    "Se informa al trabajador sobre los sistemas pensionarios AFP y ONP.",
+                    f"CEDULA: {cedula}",
+                    "Se informa al trabajador sobre los sistemas pensionarios FONDO_PENSION y COLPENSIONES.",
                     "El trabajador declara haber sido orientado sobre plazos y procedimiento de afiliacion.",
                 ],
             ),
@@ -640,7 +640,7 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
             for filename, content in files.items():
                 archive.writestr(filename, content)
 
-        return f"paquete-contratacion-{dni}.zip", base64.b64encode(zip_buffer.getvalue()).decode("ascii")
+        return f"paquete-contratacion-{cedula}.zip", base64.b64encode(zip_buffer.getvalue()).decode("ascii")
 
     @staticmethod
     def _dynamic_clauses(cargo: str) -> str:
@@ -667,7 +667,7 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
             )
         if sueldo_value > self.UIT_REFERENCE * Decimal("2"):
             clauses.append(
-                "Al superar 2 UIT de remuneracion mensual, se incorpora clausula de responsabilidad solidaria y deber reforzado de cumplimiento."
+                "Al superar 2 UVT de remuneracion mensual, se incorpora clausula de responsabilidad solidaria y deber reforzado de cumplimiento."
             )
         if not clauses:
             clauses.append("No se activaron clausulas condicionales especiales para este perfil.")
@@ -739,7 +739,7 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
 
     @staticmethod
     def _accounting_alerts_text(worker: dict, tipo_contrato: str, contract_terms: dict) -> str:
-        dni = worker.get("dni") or "SIN-DNI"
+        cedula = worker.get("cedula") or "SIN-CEDULA"
         name = f"{worker.get('nombres', '')} {worker.get('apellidos', '')}".strip() or "TRABAJADOR"
         start = contract_terms.get("start_date") or "NO DEFINIDA"
         end = contract_terms.get("end_date") or "INDETERMINADO"
@@ -747,11 +747,11 @@ DECIMA PRIMERA: CONTEXTO LEGAL RAG CONSULTADO.
         return (
             "ALERTAS PARA CONTABILIDAD Y PLANILLAS\n"
             f"Trabajador: {name}\n"
-            f"DNI: {dni}\n"
+            f"CEDULA: {cedula}\n"
             f"Tipo contrato: {tipo_contrato}\n"
             f"Inicio: {start}\n"
             f"Fin: {end}\n"
-            f"Alerta T-Registro: registrar alta en SUNAT antes de {due}.\n"
+            f"Alerta afiliacion: registrar al trabajador en EPS/AFP/ARL y reportar en nomina electronica DIAN antes de {due}.\n"
             "Alerta vencimiento: programar revision 15 dias antes del vencimiento si es plazo fijo.\n"
         )
 

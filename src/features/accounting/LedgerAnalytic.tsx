@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+﻿import React, { useEffect, useMemo, useState } from 'react';
 
 type LedgerLine = {
   entry_id: string;
@@ -107,7 +107,7 @@ export const LedgerAnalytic = ({
           <div className="text-right">
             <p className="text-[10px] uppercase font-bold text-slate-400">Saldo Acumulado</p>
             <h3 className={`text-2xl font-mono font-bold ${runningBalance >= 0 ? 'text-green-400' : 'text-red-400'}`}>
-              S/ {Math.abs(runningBalance).toLocaleString('es-PE', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}
+              $ {Math.abs(runningBalance).toLocaleString('es-PE', { maximumFractionDigits: 2, minimumFractionDigits: 2 })}
             </h3>
           </div>
         </div>
@@ -178,3 +178,5 @@ export const LedgerAnalytic = ({
     </div>
   );
 };
+
+

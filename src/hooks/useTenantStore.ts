@@ -3,7 +3,7 @@ import type { Rubro } from '../config/itemCatalog';
 
 export type Company = {
   id: string;
-  ruc: string;
+  nit: string;
   businessName: string;
   rubro: Rubro;
   rubros: Rubro[];
@@ -23,7 +23,7 @@ const STORAGE_KEY = 'conta_pro_companies';
 
 const PLACEHOLDER: Company = {
   id: 'tenant-placeholder',
-  ruc: '',
+  nit: '',
   businessName: 'Sin empresa activa',
   rubro: 'GE',
   rubros: ['GE'],

@@ -1,4 +1,4 @@
-import React from 'react';
+﻿import React from 'react';
 import { PanelSection } from './PanelSection';
 import { PanelsGrid } from './PanelsGrid';
 import { Info24Regular, Warning24Regular, CheckmarkCircle24Regular, DocumentText24Regular, Settings24Regular, Pulse24Regular } from '@fluentui/react-icons';
@@ -28,7 +28,7 @@ export const DashboardPageLayout = () => {
             { label: 'Caja', value: '—', icon: '💰' },
             { label: 'CXC', value: '—', icon: '📊' },
             { label: 'CXP', value: '—', icon: '💳' },
-            { label: 'IGV', value: '—', icon: '🧾' },
+            { label: 'IVA', value: '—', icon: '🧾' },
           ].map((metric) => (
             <div key={metric.label} className="panel-card">
               <div className="panel-body">
@@ -46,10 +46,10 @@ export const DashboardPageLayout = () => {
         <PanelsGrid columns={2} gap="md">
           {/* Panel 1: Libros Electronicos */}
           <PanelSection
-            title="Libros Electronicos - PLE 5.1/5.2"
+            title="Libros Electronicos - DIAN 5.1/5.2"
             subtitle="Periodo: Mayo 2026"
             icon={<DocumentText24Regular />}
-            action={<button className="btn-fluent-secondary text-xs">Generar PLE</button>}
+            action={<button className="btn-fluent-secondary text-xs">Generar DIAN</button>}
           >
             <div className="space-y-3">
               <div className="flex items-center justify-between p-3 rounded-lg border border-slate-200 hover:bg-slate-50">
@@ -69,9 +69,9 @@ export const DashboardPageLayout = () => {
             </div>
           </PanelSection>
 
-          {/* Panel 2: SUNAT Monitor */}
+          {/* Panel 2: DIAN Monitor */}
           <PanelSection
-            title="Monitor de Envio SUNAT"
+            title="Monitor de Envio DIAN"
             subtitle="Estado de las comunicaciones"
             icon={<Pulse24Regular />}
             variant="warning"
@@ -109,13 +109,13 @@ export const DashboardPageLayout = () => {
                 <div className="alert-icon">⚠️</div>
                 <div className="alert-text">
                   <h4>Riesgo Fiscal Alto</h4>
-                  <p>3 Proveedores No Habidos detectados - S/ 14,200.50</p>
+                  <p>3 Proveedores No Habidos detectados - $ 14,200.50</p>
                 </div>
               </div>
               <div className="alert alert-warning">
                 <div className="alert-icon">⚡</div>
                 <div className="alert-text">
-                  <h4>Detracciones Pendientes</h4>
+                  <h4>Retenciones Pendientes</h4>
                   <p>12 Facturas sin constancia de depósito</p>
                 </div>
               </div>
@@ -136,7 +136,7 @@ export const DashboardPageLayout = () => {
                 </div>
                 <div className="stat-item">
                   <span className="stat-value">1.20</span>
-                  <span className="stat-label">Factor IGV</span>
+                  <span className="stat-label">Factor IVA</span>
                 </div>
                 <div className="stat-item">
                   <span className="stat-value">2026-05-01</span>
@@ -188,3 +188,4 @@ export const DashboardPageLayout = () => {
     </div>
   );
 };
+

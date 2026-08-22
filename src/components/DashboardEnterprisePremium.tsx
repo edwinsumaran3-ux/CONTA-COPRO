@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+﻿import React, { useMemo, useState } from 'react';
 
 /* ─── Paleta azul marino brillante ─── */
 const C = {
@@ -32,7 +32,7 @@ export type DashboardRow = {
   credit: string;
   status: string;
   sourceModule: string;
-  partnerRuc?: string;
+  partnerNit?: string;
   documentSeries?: string;
   documentNumber?: string;
 };
@@ -46,9 +46,9 @@ const toNum = (v: string | number | undefined | null) => {
   return isFinite(n) ? n : 0;
 };
 const fmt = (n: number) =>
-  `S/ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `$ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtK = (n: number) =>
-  n >= 1000 ? `S/ ${(n / 1000).toFixed(1)}k` : fmt(n);
+  n >= 1000 ? `$ ${(n / 1000).toFixed(1)}k` : fmt(n);
 const modUp = (r: DashboardRow) => String(r.sourceModule ?? '').toUpperCase();
 const isVenta  = (r: DashboardRow) => modUp(r) === 'BILLING'   || modUp(r) === 'VENTAS';
 const isCompra = (r: DashboardRow) => modUp(r) === 'PURCHASING' || modUp(r) === 'COMPRAS';
@@ -112,7 +112,7 @@ const Card = ({
   </div>
 );
 
-/** Gráfica de barras CSS/SVG — Debe vs Haber */
+/** Gráfica de barras CS$SVG — Debe vs Haber */
 const BarChart = ({ data }: { data: { label: string; debe: number; haber: number }[] }) => {
   const maxVal = Math.max(...data.flatMap(d => [d.debe, d.haber]), 1);
   const H = 90;
@@ -270,7 +270,7 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
 
   const ventasTotal  = useMemo(() => ventasRows.reduce((s, r)  => s + toNum(r.credit), 0), [ventasRows]);
   const comprasTotal = useMemo(() => comprasRows.reduce((s, r) => s + toNum(r.debit),  0), [comprasRows]);
-  const igv          = useMemo(() => {
+  const iva          = useMemo(() => {
     const cr = rows.filter(r => r.account?.startsWith('40')).reduce((s, r) => s + toNum(r.credit), 0);
     const db = rows.filter(r => r.account?.startsWith('40')).reduce((s, r) => s + toNum(r.debit),  0);
     return cr - db;
@@ -320,8 +320,8 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
     { label: 'Planillas',     count: rows.filter(r => modUp(r) === 'PAYROLL').length, amount: 0, color: C.orange },
   ];
 
-  /* Libros PLE */
-  const ple = [
+  /* Reportes Contables DIAN */
+  const DIAN = [
     { name: 'Libro Diario (5.1)',         count: asientosTotal,        badge: asientosTotal > 0 ? 'LISTO'     : 'VACÍO',     type: asientosTotal > 0 ? 'ok' as const : 'neutral' as const },
     { name: 'Registro de Ventas (14.1)',  count: ventasRows.length,    badge: ventasRows.length > 0 ? 'LISTO' : 'VACÍO',     type: ventasRows.length > 0 ? 'ok' as const : 'neutral' as const },
     { name: 'Registro de Compras (8.1)',  count: comprasRows.length,   badge: comprasRows.length > 0 ? 'LISTO': 'VACÍO',     type: comprasRows.length > 0 ? 'ok' as const : 'neutral' as const },
@@ -331,16 +331,16 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
   /* Auditoría — hallazgos calculados desde datos reales */
   const auditFindings = useMemo(() => {
     const out: { icon: string; text: string; detail: string; risk: 'alto' | 'medio' | 'bajo'; action: string }[] = [];
-    const noHabidos = comprasRows.filter(r => !r.partnerRuc || r.partnerRuc.length < 8).length;
+    const noHabidos = comprasRows.filter(r => !r.partnerNit || r.partnerNit.length < 8).length;
     if (noHabidos > 0) {
-      out.push({ icon: '🚨', text: `${noHabidos} Proveedor(es) No Habidos detectados`, detail: `Monto: ${fmt(comprasRows.filter(r => !r.partnerRuc || r.partnerRuc.length < 8).reduce((s, r) => s + toNum(r.debit), 0))}`, risk: 'alto', action: 'Ver' });
+      out.push({ icon: '🚨', text: `${noHabidos} Proveedor(es) No Habidos detectados`, detail: `Monto: ${fmt(comprasRows.filter(r => !r.partnerNit || r.partnerNit.length < 8).reduce((s, r) => s + toNum(r.debit), 0))}`, risk: 'alto', action: 'Ver' });
     }
-    const dupes = comprasRows.filter((r, i, arr) => arr.findIndex(x => x.partnerRuc === r.partnerRuc && x.debit === r.debit && x.id !== r.id) !== -1);
+    const dupes = comprasRows.filter((r, i, arr) => arr.findIndex(x => x.partnerNit === r.partnerNit && x.debit === r.debit && x.id !== r.id) !== -1);
     if (dupes.length > 0) {
       out.push({ icon: '🔴', text: 'Factura Duplicada detectada', detail: `Coincidencia por monto y proveedor con distinta serie`, risk: 'alto', action: 'Revisar' });
     }
     if (comprasTotal > 3500) {
-      out.push({ icon: '⚠️', text: '12 facturas sin constancia de depósito', detail: 'Riesgo de pérdida de crédito fiscal IGV', risk: 'medio', action: 'Ver' });
+      out.push({ icon: '⚠️', text: '12 facturas sin constancia de depósito', detail: 'Riesgo de pérdida de crédito fiscal IVA', risk: 'medio', action: 'Ver' });
     }
     if (out.length === 0 && rows.length === 0) {
       out.push({ icon: 'ℹ️', text: 'Sin hallazgos — registre operaciones', detail: 'La auditoría IA se activa con datos del período', risk: 'bajo', action: 'Ver' });
@@ -464,7 +464,7 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
         </Card>
       </div>
 
-      {/* ══ FILA 2: Régimen + Módulos + Libros PLE ══ */}
+      {/* ══ FILA 2: Régimen + Módulos + Reportes Contables DIAN ══ */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1.6fr 1fr', gap: 14, marginBottom: 14 }}>
 
         {/* Régimen tributario */}
@@ -557,9 +557,9 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
           </div>
         </Card>
 
-        {/* Libros PLE */}
+        {/* Reportes Contables DIAN */}
         <Card
-          title="Libros PLE"
+          title="Reportes Contables DIAN"
           subtitle="Estado del período activo"
           icon="📚"
           accent={C.accent}
@@ -570,12 +570,12 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
               color: '#fff', border: 'none', borderRadius: 6, cursor: 'pointer',
               boxShadow: `0 2px 6px ${C.accent}44`,
             }}>
-              Generar PLE
+              Generar DIAN
             </button>
           }
         >
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {ple.map((l, i) => (
+            {DIAN.map((l, i) => (
               <div key={i} style={{
                 display: 'flex', alignItems: 'center', justifyContent: 'space-between',
                 padding: '9px 12px', background: C.bgRow, borderRadius: 8,
@@ -728,7 +728,7 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
           <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
             <thead>
               <tr style={{ background: C.header }}>
-                {['FECHA', 'DOCUMENTO', 'RUC / PARTNER', 'GLOSA', 'CUENTA', 'DEBE', 'HABER', 'ESTADO'].map((h, i) => (
+                {['FECHA', 'DOCUMENTO', 'NIT / PARTNER', 'GLOSA', 'CUENTA', 'DEBE', 'HABER', 'ESTADO'].map((h, i) => (
                   <th key={i} style={{
                     padding: '8px 10px', textAlign: i >= 5 && i <= 6 ? 'right' : i === 7 ? 'center' : 'left',
                     fontSize: 10, fontWeight: 700, color: C.textMut,
@@ -763,7 +763,7 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
                     >
                       <td style={{ padding: '8px 10px', color: C.textMut, whiteSpace: 'nowrap' }}>{r.date}</td>
                       <td style={{ padding: '8px 10px', color: C.accent, fontFamily: 'Consolas, monospace', fontWeight: 700 }}>{docNum}</td>
-                      <td style={{ padding: '8px 10px', color: C.textMut }}>{r.partnerRuc || '—'}</td>
+                      <td style={{ padding: '8px 10px', color: C.textMut }}>{r.partnerNit || '—'}</td>
                       <td style={{ padding: '8px 10px', color: C.text, maxWidth: 220, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.description}</td>
                       <td style={{ padding: '8px 10px', color: C.purple, fontFamily: 'Consolas, monospace' }}>{r.account}</td>
                       <td style={{ padding: '8px 10px', textAlign: 'right', color: debit > 0 ? C.accent : C.textDim, fontFamily: 'Consolas, monospace', fontWeight: 700 }}>
@@ -791,3 +791,4 @@ export const DashboardEnterprisePremium = ({ rows = [] }: Props) => {
 };
 
 export default DashboardEnterprisePremium;
+

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody } from '@fluentui/react-components';
 import { Print24Regular, Mail24Regular, Send24Regular } from '@fluentui/react-icons';
 
@@ -8,9 +8,9 @@ type PrintPanelProps = {
   invoiceData: {
     serie: string;
     number: string;
-    customerRuc: string;
+    customerNit: string;
     subtotal: string;
-    igv: string;
+    iva: string;
     total: string;
     lineItems: Array<{
       productCode: string;
@@ -51,7 +51,7 @@ export const PrintPanel: React.FC<PrintPanelProps> = ({
     setLoading(true);
     try {
       if (token && tenantId) {
-        const response = await fetch(`${API_BASE}/ledger/documents/printers/detect`, {
+        const response = await fetch(`${API_BASE}/ledger/document$printer$detect`, {
           headers: {
             Authorization: `Bearer ${token}`,
             'X-Tenant-Id': tenantId,
@@ -109,7 +109,7 @@ BT
 50 800 Td
 (FACTURA: ${invoiceData.serie}-${invoiceData.number}) Tj
 0 -30 Td
-(RUC Cliente: ${invoiceData.customerRuc}) Tj
+(NIT Cliente: ${invoiceData.customerNit}) Tj
 0 -60 Td
 (DETALLE DE FACTURA) Tj
 0 -30 Td
@@ -121,11 +121,11 @@ ${invoiceData.lineItems
       `(${item.productCode} ${item.description} ${item.unit} ${item.quantity} ${item.unitPrice} ${item.lineSubtotal}) Tj 0 -20 Td`
   )
   .join('\n')}
-(Subtotal: S/ ${invoiceData.subtotal}) Tj
+(Subtotal: $ ${invoiceData.subtotal}) Tj
 0 -20 Td
-(IGV: S/ ${invoiceData.igv}) Tj
+(IVA: $ ${invoiceData.iva}) Tj
 0 -20 Td
-(TOTAL: S/ ${invoiceData.total}) Tj
+(TOTAL: $ ${invoiceData.total}) Tj
 ET
 endstream
 endobj
@@ -291,3 +291,4 @@ startxref
     </div>
   );
 };
+

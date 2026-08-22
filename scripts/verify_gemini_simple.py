@@ -32,19 +32,19 @@ print(f"   ✅ GeminiClient inicializado: {client.model}")
 print("\n3. InvoiceGeminiExtractor:")
 try:
     from src.application.services.invoice_gemini_extractor import InvoiceGeminiExtractor
-    from src.application.services.sunat_realtime_verifier import SunatRealtimeVerifier
+    from src.application.services.colombia_realtime_verifier import ColombiaRealtimeVerifier
     
-    sunat_verifier = SunatRealtimeVerifier(
-        ruc_lookup_url="https://www.sunat.gob.pe/",
-        cpe_lookup_url="https://www.sunat.gob.pe/",
-        token=settings.sunat_lookup_token or "test",
+    dian_verifier = ColombiaRealtimeVerifier(
+        ruc_lookup_url="https://www.dian.gob.pe/",
+        cpe_lookup_url="https://www.dian.gob.pe/",
+        token=settings.dian_lookup_token or "test",
         timeout_seconds=10,
     )
     
     extractor = InvoiceGeminiExtractor(
         client,
-        sunat_verifier,
-        company_ruc=settings.sunat_ruc,
+        dian_verifier,
+        company_nit=settings.dian_nit,
     )
     print(f"   ✅ InvoiceGeminiExtractor listo")
     print(f"   ✅ Prompt method: {extractor._prompt.__name__}")
@@ -57,9 +57,9 @@ except Exception as e:
 print("\n4. Target Fields para extracción:")
 target_fields = [
     'serie', 'number', 'issueDate',
-    'supplierRuc', 'subtotal', 'igv',
+    'supplierNit', 'subtotal', 'iva',
     'expenseAccount', 'costCenter',
-    'transportistaRuc', 'transportistaRazonSocial'
+    'transportistaNit', 'transportistaRazonSocial'
 ]
 print(f"   ✅ Campos de destino: {', '.join(target_fields)}")
 

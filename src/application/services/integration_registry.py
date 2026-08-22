@@ -17,8 +17,8 @@ class ConnectorDefinition:
 class IntegrationRegistry:
     def list_connectors(self) -> list[ConnectorDefinition]:
         return [
-            ConnectorDefinition("SUNAT", "tax_authority", bool(settings.sunat_endpoint), ["SUNAT_ENDPOINT", "SUNAT_RUC", "SUNAT_SOL_USER", "SUNAT_SOL_PASSWORD", "P12_CERT_PATH"], ["UBL_2_1", "SOAP", "CDR", "SIRE", "PLE"]),
-            ConnectorDefinition("SUNAT_LOOKUP", "tax_authority", bool(settings.sunat_ruc_lookup_url or settings.sunat_cpe_lookup_url), ["SUNAT_RUC_LOOKUP_URL", "SUNAT_CPE_LOOKUP_URL"], ["ruc_status", "cpe_status", "guard_realtime"]),
+            ConnectorDefinition("DIAN", "tax_authority", bool(settings.dian_endpoint), ["DIAN_ENDPOINT", "DIAN_NIT", "DIAN_SOFTWARE_ID", "DIAN_SOFTWARE_PIN", "P12_CERT_PATH"], ["UBL_2_1", "SOAP", "CUD", "RADIAN", "FORMATO_DIAN"]),
+            ConnectorDefinition("DIAN_LOOKUP", "tax_authority", bool(settings.dian_nit_lookup_url or settings.dian_cufe_validation_url), ["DIAN_NIT_LOOKUP_URL", "DIAN_CUFE_VALIDATION_URL"], ["ruc_status", "cpe_status", "guard_realtime"]),
             ConnectorDefinition("BANKS", "treasury", bool(settings.bank_api_base_url), ["BANK_API_BASE_URL"], ["statements", "payments", "reconciliation"]),
             ConnectorDefinition("GEMINI", "ai", bool(settings.gemini_api_key), ["GEMINI_API_KEY"], ["embeddings", "rag", "audit_reasoning", "copilots"]),
             ConnectorDefinition("RAG_VECTOR", "ai_vector_store", settings.rag_vector_provider.lower() in {"pgvector", "chroma", "chromadb"}, ["RAG_VECTOR_PROVIDER"], ["legal_batch_ingest", "pgvector", "chromadb"]),
@@ -28,7 +28,7 @@ class IntegrationRegistry:
             ConnectorDefinition("SAP", "erp", bool(settings.sap_api_base_url), ["SAP_API_BASE_URL"], ["business_partner", "journal", "documents"]),
             ConnectorDefinition("EMAIL", "messaging", bool(settings.smtp_host), ["SMTP_HOST"], ["invoices", "alerts", "collections"]),
             ConnectorDefinition("WHATSAPP", "messaging", bool(settings.whatsapp_api_base_url), ["WHATSAPP_API_BASE_URL"], ["collections", "notifications"]),
-            ConnectorDefinition("S3", "object_storage", bool(settings.s3_bucket), ["S3_BUCKET"], ["xml", "cdr", "pdf", "audit_evidence"]),
+            ConnectorDefinition("S3", "object_storage", bool(settings.s3_bucket), ["S3_BUCKET"], ["xml", "cud", "pdf", "audit_evidence"]),
         ]
 
     def health(self) -> dict:

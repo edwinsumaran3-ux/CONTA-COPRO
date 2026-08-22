@@ -30,7 +30,7 @@ class AccountingLineModel(BaseModel):
 
 class ComplianceCheckModel(BaseModel):
     is_valid_document: bool = True
-    sunat_status: str | None = None
+    dian_status: str | None = None
     uses_banking_means: bool | None = None
     deductible_for_income_tax: bool | None = None
 

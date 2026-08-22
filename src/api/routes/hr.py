@@ -36,12 +36,12 @@ class WorkerCreatePayload(BaseModel):
     company_id: str | None = None
     nombres: str
     apellidos: str
-    dni: str = Field(min_length=8, max_length=8)
+    cedula: str = Field(min_length=6, max_length=10)
     fecha_nacimiento: date | None = None
     fecha_inicio_contrato: date | None = None
     fecha_fin_contrato: date | None = None
     direccion_domicilio: str | None = None
-    direccion_reniec: str | None = None
+    direccion_registraduria: str | None = None
     telefono: str | None = None
     email: str | None = None
     profesion: str | None = None
@@ -82,7 +82,7 @@ class PayrollJournalPostPayload(BaseModel):
 
 
 class IdentityValidationPayload(BaseModel):
-    dni: str = Field(min_length=8, max_length=8)
+    cedula: str = Field(min_length=6, max_length=10)
     nombres: str = ""
     apellidos: str = ""
 
@@ -135,7 +135,7 @@ async def seed_legal_library(ctx=Depends(require_roles("ADMIN", "ACCOUNTANT", "C
                 "Usar como contexto legal laboral para seleccion, tratamiento de CV, jornada, SST, "
                 "modalidades contractuales, subordinacion, periodo de prueba y proteccion de datos personales."
             ),
-            metadata={"url": item["url"], "domain": "laboral_peru"},
+            metadata={"url": item["url"], "domain": "laboral_colombia"},
         )
         for item in LABOR_LEGAL_LIBRARY
     ]
@@ -176,7 +176,7 @@ async def upload_legal_library_documents(
                 source_id=source_id[:120],
                 title=upload.filename or f"Documento legal {index}",
                 content=text,
-                metadata={"uploaded": True, "filename": upload.filename, "domain": "laboral_peru"},
+                metadata={"uploaded": True, "filename": upload.filename, "domain": "laboral_colombia"},
             )
         )
 
@@ -204,7 +204,7 @@ async def upload_legal_library_documents(
 
 @router.post("/cv/extract")
 async def extract_cv(
-    reniec_address: str | None = None,
+    registraduria_address: str | None = None,
     file: UploadFile = File(...),
     ctx=Depends(require_roles("ADMIN", "ACCOUNTANT", "CONTROLLER")),
 ):
@@ -233,7 +233,7 @@ async def extract_cv(
                     worker = {
                         "nombres": gemini_data.get("Nombres") or gemini_data.get("nombres") or "",
                         "apellidos": gemini_data.get("Apellidos") or gemini_data.get("apellidos") or "",
-                        "dni": gemini_data.get("DNI") or gemini_data.get("dni") or "",
+                        "cedula": gemini_data.get("CEDULA") or gemini_data.get("cedula") or "",
                         "fecha_nacimiento": gemini_data.get("Fecha de nacimiento") or gemini_data.get("fecha_nacimiento"),
                         "direccion_domicilio": gemini_data.get("Direccion") or gemini_data.get("direccion_domicilio") or "",
                         "telefono": gemini_data.get("Telefono") or gemini_data.get("telefono") or "",
@@ -243,9 +243,8 @@ async def extract_cv(
                         "estudios_realizados": gemini_data.get("Estudios") or gemini_data.get("estudios_realizados") or "",
                         "cargo_postulado": gemini_data.get("cargo_postulado") or gemini_data.get("Profesion") or "Por definir",
                         "sueldo_pactado": str(gemini_data.get("sueldo_pactado") or "0.00"),
-                        "pension_system": gemini_data.get("Sistema pensionario") or gemini_data.get("pension_system") or "AFP",
-                        "cuenta_bancaria": gemini_data.get("cuenta bancaria") or gemini_data.get("cuenta_bancaria") or "",
-                        "cci": gemini_data.get("CCI") or gemini_data.get("cci") or "",
+                        "pension_system": gemini_data.get("Sistema pensionario") or gemini_data.get("pension_system") or "FONDO_PENSION",
+                        "cuenta_bancaria": gemini_data.get("cuenta_bancaria") or "",
                         "habilidades_clave": gemini_data.get("habilidades_clave") or [],
                         "requirements": gemini_data.get("requirements") or [],
                         "alerts": gemini_data.get("alerts") or [],
@@ -271,8 +270,8 @@ async def extract_cv(
     service = CvExtractionService()
     text, local_warnings = service.extract_text(filename, mime_type, raw)
     warnings.extend(local_warnings)
-    workers_batch = service.parse_cv_batch(text, reniec_address=reniec_address)
-    primary = workers_batch[0]["worker"] if workers_batch else service.parse_cv(text, reniec_address=reniec_address).as_dict()
+    workers_batch = service.parse_cv_batch(text, registraduria_address=registraduria_address)
+    primary = workers_batch[0]["worker"] if workers_batch else service.parse_cv(text, registraduria_address=registraduria_address).as_dict()
     if len(workers_batch) > 1:
         warnings.append(f"Se detectaron {len(workers_batch)} candidatos en un solo archivo.")
     return {
@@ -289,14 +288,14 @@ async def extract_cv(
 
 @router.post("/cv/extract/batch")
 async def extract_cv_batch(
-    reniec_address: str | None = None,
+    registraduria_address: str | None = None,
     file: UploadFile = File(...),
     ctx=Depends(require_roles("ADMIN", "ACCOUNTANT", "CONTROLLER")),
 ):
     raw = await file.read()
     service = CvExtractionService()
     text, warnings = service.extract_text(file.filename or "cv", file.content_type, raw)
-    workers_batch = service.parse_cv_batch(text, reniec_address=reniec_address)
+    workers_batch = service.parse_cv_batch(text, registraduria_address=registraduria_address)
     return {
         "tenant_id": ctx["tenant_id"],
         "filename": file.filename,
@@ -309,40 +308,40 @@ async def extract_cv_batch(
 
 @router.post("/identity/validate")
 async def validate_identity(payload: IdentityValidationPayload, ctx=Depends(require_roles("ADMIN", "ACCOUNTANT", "CONTROLLER"))):
-    if not payload.dni.isdigit():
-        raise HTTPException(status_code=422, detail="DNI debe ser numerico")
+    if not payload.cedula.isdigit():
+        raise HTTPException(status_code=422, detail="CEDULA debe ser numerico")
 
     normalized_given = f"{payload.nombres} {payload.apellidos}".strip().lower()
     warnings: list[str] = []
     checks = {
-        "dni_format_ok": len(payload.dni) == 8,
+        "cedula_format_ok": 6 <= len(payload.cedula) <= 10,
         "name_matches_input": bool(normalized_given),
-        "reniec_checked": False,
+        "registraduria_checked": False,
         "antecedentes_checked": False,
         "critical_legal_alert": False,
     }
 
     # Optional external lookups when endpoints are configured.
     async with httpx.AsyncClient(timeout=8.0) as client:
-        if settings.sunat_ruc_lookup_url:
+        if settings.dian_nit_lookup_url:
             try:
-                reniec_resp = await client.get(settings.sunat_ruc_lookup_url, params={"dni": payload.dni})
-                checks["reniec_checked"] = reniec_resp.status_code < 400
-                if reniec_resp.status_code < 400:
-                    reniec_data = reniec_resp.json() if "application/json" in reniec_resp.headers.get("content-type", "") else {}
-                    remote_name = str(reniec_data.get("nombre") or reniec_data.get("razon_social") or "").strip().lower()
+                registraduria_resp = await client.get(settings.dian_nit_lookup_url, params={"cedula": payload.cedula})
+                checks["registraduria_checked"] = registraduria_resp.status_code < 400
+                if registraduria_resp.status_code < 400:
+                    registraduria_data = registraduria_resp.json() if "application/json" in registraduria_resp.headers.get("content-type", "") else {}
+                    remote_name = str(registraduria_data.get("nombre") or registraduria_data.get("razon_social") or "").strip().lower()
                     if remote_name and normalized_given and remote_name not in normalized_given and normalized_given not in remote_name:
                         warnings.append("Alerta: nombre ingresado no coincide con padron externo.")
                 else:
-                    warnings.append("No se pudo validar RENIEC/SUNAT en linea.")
+                    warnings.append("No se pudo validar REGISTRADURIA/DIAN en linea.")
             except Exception:
-                warnings.append("Servicio RENIEC/SUNAT no disponible, validar manualmente.")
+                warnings.append("Servicio REGISTRADURIA/DIAN no disponible, validar manualmente.")
         else:
-            warnings.append("Endpoint RENIEC/SUNAT no configurado; validacion automatica parcial.")
+            warnings.append("Endpoint REGISTRADURIA/DIAN no configurado; validacion automatica parcial.")
 
-        if settings.sunat_cpe_lookup_url:
+        if settings.dian_cufe_validation_url:
             try:
-                antecedentes_resp = await client.get(settings.sunat_cpe_lookup_url, params={"dni": payload.dni})
+                antecedentes_resp = await client.get(settings.dian_cufe_validation_url, params={"cedula": payload.cedula})
                 checks["antecedentes_checked"] = antecedentes_resp.status_code < 400
                 if antecedentes_resp.status_code < 400:
                     raw = antecedentes_resp.text.lower()
@@ -358,7 +357,7 @@ async def validate_identity(payload: IdentityValidationPayload, ctx=Depends(requ
 
     return {
         "tenant_id": ctx["tenant_id"],
-        "dni": payload.dni,
+        "cedula": payload.cedula,
         "status": "ALERT" if checks["critical_legal_alert"] else "OK",
         "checks": checks,
         "warnings": warnings,
@@ -369,8 +368,8 @@ async def validate_identity(payload: IdentityValidationPayload, ctx=Depends(requ
 async def create_worker(payload: WorkerCreatePayload, ctx=Depends(require_roles("ADMIN", "ACCOUNTANT", "CONTROLLER"))):
     if payload.tenant_id != ctx["tenant_id"]:
         raise HTTPException(status_code=403, detail="Tenant mismatch")
-    if not payload.dni.isdigit():
-        raise HTTPException(status_code=422, detail="DNI debe tener 8 digitos numericos")
+    if not payload.cedula.isdigit():
+        raise HTTPException(status_code=422, detail="CEDULA debe tener entre 6 y 10 digitos numericos")
 
     alerts = list(payload.cv_metadata.get("alerts", [])) if isinstance(payload.cv_metadata, dict) else []
     requirements = payload.cv_metadata.get("requirements", []) if isinstance(payload.cv_metadata, dict) else []
@@ -386,12 +385,12 @@ async def create_worker(payload: WorkerCreatePayload, ctx=Depends(require_roles(
             worker_code=new_worker_code(),
             nombres=payload.nombres,
             apellidos=payload.apellidos,
-            dni=payload.dni,
+            documento_identidad=payload.cedula,
             fecha_nacimiento=payload.fecha_nacimiento,
             fecha_inicio_contrato=payload.fecha_inicio_contrato,
             fecha_fin_contrato=payload.fecha_fin_contrato,
             direccion_domicilio=payload.direccion_domicilio,
-            direccion_reniec=payload.direccion_reniec,
+            direccion_registraduria=payload.direccion_registraduria,
             telefono=payload.telefono,
             email=payload.email,
             profesion=payload.profesion,
@@ -426,12 +425,12 @@ async def list_workers(limit: int = 100, ctx=Depends(require_roles("ADMIN", "ACC
                 "worker_code": row.worker_code,
                 "nombres": row.nombres,
                 "apellidos": row.apellidos,
-                "dni": row.dni,
+                "cedula": row.documento_identidad,
                 "fecha_nacimiento": row.fecha_nacimiento.isoformat() if row.fecha_nacimiento else None,
                 "fecha_inicio_contrato": row.fecha_inicio_contrato.isoformat() if row.fecha_inicio_contrato else None,
                 "fecha_fin_contrato": row.fecha_fin_contrato.isoformat() if row.fecha_fin_contrato else None,
                 "direccion_domicilio": row.direccion_domicilio,
-                "direccion_reniec": row.direccion_reniec,
+                "direccion_registraduria": row.direccion_registraduria,
                 "cargo_postulado": row.cargo_postulado,
                 "sueldo_pactado": str(row.sueldo_pactado),
                 "email": row.email,
@@ -511,73 +510,146 @@ async def post_payroll_journal(
             )
             await period_uow.commit()
 
+    # Sistema de seguridad social colombiano (Ley 100 de 1993):
+    #   Pension: 4% empleado + 12% empleador | EPS empleador: 8.5%
     gross = _money(sum((Decimal(str(worker.sueldo_pactado or 0)) for worker in workers), Decimal("0.00")))
-    pension = _money(sum(
-        (
-            Decimal(str(worker.sueldo_pactado or 0)) *
-            (Decimal("0.13") if str(worker.pension_system or "AFP").upper() == "ONP" else Decimal("0.1334"))
-        )
-        for worker in workers
-    ))
-    essalud = _money(gross * Decimal("0.09"))
-    net_payable = _money(gross - pension)
-    total_debit = _money(gross + essalud)
+    pension_empleado = _money(gross * Decimal("0.04"))
+    pension_empleador = _money(gross * Decimal("0.12"))
+    eps_empleador = _money(gross * Decimal("0.085"))
+    net_payable = _money(gross - pension_empleado)
+
+    # Provisiones de prestaciones sociales (CST art. 126 y ss.):
+    # cesantias 8.33% | intereses sobre cesantias 1% | prima 8.33% | vacaciones 4.17%
+    prov_cesantias = _money(gross * Decimal("0.0833"))
+    prov_int_cesantias = _money(gross * Decimal("0.01"))
+    prov_prima = _money(gross * Decimal("0.0833"))
+    prov_vacaciones = _money(gross * Decimal("0.0417"))
+    total_provisiones = _money(prov_cesantias + prov_int_cesantias + prov_prima + prov_vacaciones)
+
+    total_debit = _money(gross + pension_empleador + eps_empleador + total_provisiones)
 
     if total_debit <= 0:
         raise HTTPException(status_code=422, detail="La planilla no tiene importe contable")
 
+    # Cuentas PUC (Decreto 2650) para nomina colombiana.
     lines = [
         {
-            "account_code": "6211",
-            "account_name": "Sueldos y salarios",
+            "account_code": "510506",
+            "account_name": "Sueldos",
             "debit": gross,
             "credit": Decimal("0.00"),
             "cost_center": payload.cost_center,
         },
         {
-            "account_code": "6271",
-            "account_name": "Seguridad y previsión social - EsSalud empleador",
-            "debit": essalud,
+            "account_code": "510569",
+            "account_name": "Aportes a fondos de pensiones (empleador)",
+            "debit": pension_empleador,
             "credit": Decimal("0.00"),
             "cost_center": payload.cost_center,
         },
         {
-            "account_code": "4111",
-            "account_name": "Remuneraciones por pagar",
+            "account_code": "510568",
+            "account_name": "Aportes a EPS (empleador)",
+            "debit": eps_empleador,
+            "credit": Decimal("0.00"),
+            "cost_center": payload.cost_center,
+        },
+        {
+            "account_code": "250505",
+            "account_name": "Salarios por pagar",
             "debit": Decimal("0.00"),
             "credit": net_payable,
         },
         {
-            "account_code": "4032",
-            "account_name": "AFP / ONP por pagar",
+            "account_code": "237006",
+            "account_name": "Aportes a fondos de pensiones por pagar",
             "debit": Decimal("0.00"),
-            "credit": pension,
+            "credit": _money(pension_empleado + pension_empleador),
         },
         {
-            "account_code": "4031",
-            "account_name": "EsSalud por pagar",
+            "account_code": "237005",
+            "account_name": "Aportes a EPS por pagar",
             "debit": Decimal("0.00"),
-            "credit": essalud,
+            "credit": eps_empleador,
+        },
+        # --- Provisiones de prestaciones sociales (gasto clase 51 / pasivo clase 25) ---
+        {
+            "account_code": "510530",
+            "account_name": "Provision cesantias",
+            "debit": prov_cesantias,
+            "credit": Decimal("0.00"),
+            "cost_center": payload.cost_center,
+        },
+        {
+            "account_code": "251015",
+            "account_name": "Cesantias consolidadas",
+            "debit": Decimal("0.00"),
+            "credit": prov_cesantias,
+        },
+        {
+            "account_code": "510533",
+            "account_name": "Provision intereses sobre cesantias",
+            "debit": prov_int_cesantias,
+            "credit": Decimal("0.00"),
+            "cost_center": payload.cost_center,
+        },
+        {
+            "account_code": "251020",
+            "account_name": "Intereses sobre cesantias",
+            "debit": Decimal("0.00"),
+            "credit": prov_int_cesantias,
+        },
+        {
+            "account_code": "510536",
+            "account_name": "Provision prima de servicios",
+            "debit": prov_prima,
+            "credit": Decimal("0.00"),
+            "cost_center": payload.cost_center,
+        },
+        {
+            "account_code": "251010",
+            "account_name": "Primas de servicios",
+            "debit": Decimal("0.00"),
+            "credit": prov_prima,
+        },
+        {
+            "account_code": "510539",
+            "account_name": "Provision vacaciones",
+            "debit": prov_vacaciones,
+            "credit": Decimal("0.00"),
+            "cost_center": payload.cost_center,
+        },
+        {
+            "account_code": "251005",
+            "account_name": "Vacaciones consolidadas",
+            "debit": Decimal("0.00"),
+            "credit": prov_vacaciones,
         },
     ]
 
-    # Cuentas PCGE que genera planilla — upsert al plan contable antes de postear
+    # Cuentas PUC que genera planilla — upsert al plan contable antes de postear
     # Igual al patrón de post_purchase_invoice: garantiza que el libro diario
     # muestre las partidas aunque el usuario no haya cargado el plan contable manualmente.
     _PAYROLL_ACCOUNTS = [
-        {"code": "6211", "name": "Sueldos y salarios",                          "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
-        {"code": "6271", "name": "Seguridad y previsión social - EsSalud",      "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
-        {"code": "4111", "name": "Remuneraciones por pagar",                    "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4031", "name": "EsSalud por pagar",                           "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4032", "name": "AFP / ONP por pagar",                         "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4034", "name": "SCTR por pagar",                              "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4035", "name": "Renta de quinta categoría por pagar",         "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4114", "name": "Gratificaciones por pagar",                   "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4115", "name": "Vacaciones por pagar",                        "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "4116", "name": "CTS por pagar",                               "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
-        {"code": "6214", "name": "Gratificaciones",                             "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
-        {"code": "6215", "name": "Vacaciones",                                  "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
-        {"code": "6216", "name": "CTS",                                         "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510506", "name": "Sueldos",                                   "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510527", "name": "Auxilio de transporte",                     "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510530", "name": "Cesantias",                                 "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510533", "name": "Intereses sobre cesantias",                 "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510536", "name": "Prima de servicios",                        "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510539", "name": "Vacaciones",                                "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510568", "name": "Aportes a EPS",                             "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510569", "name": "Aportes a fondos de pensiones y/o cesantias", "class": "51", "statement": "PROFIT_LOSS", "nature": "DEBIT",  "cost_center": True},
+        {"code": "510570", "name": "Aportes a ARL",                             "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cost_center": True},
+        {"code": "510572", "name": "Aportes al ICBF, SENA y cajas de compensacion", "class": "51", "statement": "PROFIT_LOSS", "nature": "DEBIT", "cost_center": True},
+        {"code": "250505", "name": "Salarios por pagar",                        "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "251005", "name": "Vacaciones consolidadas",                   "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "251010", "name": "Primas de servicios",                       "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "251015", "name": "Cesantias consolidadas",                    "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "251020", "name": "Intereses sobre cesantias",                 "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "237005", "name": "Aportes a EPS por pagar",                   "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "237006", "name": "Aportes a fondos de pensiones por pagar",   "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "236520", "name": "ARL por pagar",                             "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
+        {"code": "236705", "name": "Retencion en la fuente por pagar",          "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cost_center": False},
     ]
     async with UnitOfWork(AsyncSessionLocal, payload.tenant_id) as uow_acct:
         repo_acct = LedgerRepository(uow_acct.session)
@@ -604,7 +676,7 @@ async def post_payroll_journal(
         "description": f"Planilla mensual {period_code}",
         "source_module": "PAYROLL",
         "source_id": source_id,
-        "currency": "PEN",
+        "currency": "COP",
         "user_id": ctx.get("user_id"),
         "trace_id": ctx["trace_id"],
         "ip_address": request.client.host if request.client else None,
@@ -626,23 +698,29 @@ async def post_payroll_journal(
 @router.post("/payroll/sync-chart-accounts")
 async def sync_payroll_chart_accounts(ctx=Depends(require_roles("ADMIN", "ACCOUNTANT", "CONTROLLER"))):
     """
-    Registra/actualiza en el plan contable TODAS las cuentas PCGE que usa planilla.
+    Registra/actualiza en el plan contable TODAS las cuentas PUC que usa planilla.
     Ejecutar una vez si los asientos de planilla no aparecen en el libro diario.
     """
     _PAYROLL_ACCOUNTS = [
-        {"code": "6211", "name": "Sueldos y salarios",                          "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
-        {"code": "6271", "name": "Seguridad y previsión social - EsSalud",      "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
-        {"code": "6214", "name": "Gratificaciones",                             "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
-        {"code": "6215", "name": "Vacaciones",                                  "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
-        {"code": "6216", "name": "CTS",                                         "class": "62", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
-        {"code": "4111", "name": "Remuneraciones por pagar",                    "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4114", "name": "Gratificaciones por pagar",                   "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4115", "name": "Vacaciones por pagar",                        "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4116", "name": "CTS por pagar",                               "class": "41", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4031", "name": "EsSalud por pagar",                           "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4032", "name": "AFP / ONP por pagar",                         "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4034", "name": "SCTR por pagar",                              "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
-        {"code": "4035", "name": "Renta de quinta categoría por pagar",         "class": "40", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "510506", "name": "Sueldos",                                   "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510527", "name": "Auxilio de transporte",                     "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510530", "name": "Cesantias",                                 "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510533", "name": "Intereses sobre cesantias",                 "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510536", "name": "Prima de servicios",                        "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510539", "name": "Vacaciones",                                "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510568", "name": "Aportes a EPS",                             "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510569", "name": "Aportes a fondos de pensiones y/o cesantias", "class": "51", "statement": "PROFIT_LOSS", "nature": "DEBIT",  "cc": True},
+        {"code": "510570", "name": "Aportes a ARL",                             "class": "51", "statement": "PROFIT_LOSS",   "nature": "DEBIT",  "cc": True},
+        {"code": "510572", "name": "Aportes al ICBF, SENA y cajas de compensacion", "class": "51", "statement": "PROFIT_LOSS", "nature": "DEBIT", "cc": True},
+        {"code": "250505", "name": "Salarios por pagar",                        "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "251005", "name": "Vacaciones consolidadas",                   "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "251010", "name": "Primas de servicios",                       "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "251015", "name": "Cesantias consolidadas",                    "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "251020", "name": "Intereses sobre cesantias",                 "class": "25", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "237005", "name": "Aportes a EPS por pagar",                   "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "237006", "name": "Aportes a fondos de pensiones por pagar",   "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "236520", "name": "ARL por pagar",                             "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
+        {"code": "236705", "name": "Retencion en la fuente por pagar",          "class": "23", "statement": "BALANCE_SHEET", "nature": "CREDIT", "cc": False},
     ]
     tenant_id = ctx["tenant_id"]
     async with UnitOfWork(AsyncSessionLocal, tenant_id) as uow:
@@ -686,7 +764,7 @@ async def generate_contract(payload: ContractGeneratePayload, ctx=Depends(requir
             "id": str(worker.id),
             "nombres": worker.nombres,
             "apellidos": worker.apellidos,
-            "dni": worker.dni,
+            "cedula": worker.documento_identidad,
             "direccion_domicilio": worker.direccion_domicilio,
             "cargo_postulado": worker.cargo_postulado,
             "sueldo_pactado": str(worker.sueldo_pactado),
@@ -700,8 +778,8 @@ async def generate_contract(payload: ContractGeneratePayload, ctx=Depends(requir
             embedding_client=HashEmbeddingClient(settings.rag_embedding_dimensions),
         )
         rag_query = (
-            f"Contrato laboral peru {payload.tipo_contrato} para cargo {worker.cargo_postulado} "
-            f"con DNI {worker.dni}. Clausulas de jornada, SST, datos personales y vigencia."
+            f"Contrato laboral Colombia {payload.tipo_contrato} para cargo {worker.cargo_postulado} "
+            f"con CEDULA {worker.documento_identidad}. Clausulas de jornada, SST, datos personales y vigencia."
         )
         rag_context = await rag_service.query(payload.tenant_id, rag_query, limit=6)
         legal_hits = rag_context.get("results", [])
@@ -711,7 +789,7 @@ async def generate_contract(payload: ContractGeneratePayload, ctx=Depends(requir
             "start_date": payload.start_date.isoformat() if payload.start_date else today.isoformat(),
             "end_date": payload.end_date.isoformat() if payload.end_date else None,
             "pension_system": payload.pension_system,
-            "t_registro_due": (today.toordinal() + 1),
+            "afiliacion_seguridad_social_due": (today.toordinal() + 1),
             "requirements": requirements,
             "requirement_summary": requirement_summary,
         }
@@ -737,7 +815,7 @@ async def generate_contract(payload: ContractGeneratePayload, ctx=Depends(requir
             contract_terms=contract_terms,
             legal_context=legal_hits,
         )
-        t_registro_due_date = date.fromordinal(today.toordinal() + 1).isoformat()
+        afiliacion_due_date = date.fromordinal(today.toordinal() + 1).isoformat()
 
         expiring_in_days = None
         if payload.end_date:
@@ -765,7 +843,7 @@ async def generate_contract(payload: ContractGeneratePayload, ctx=Depends(requir
                 "contract_start_date": contract_terms["start_date"],
                 "contract_end_date": contract_terms["end_date"],
                 "pension_system": contract_terms["pension_system"],
-                "t_registro_due": t_registro_due_date,
+                "afiliacion_seguridad_social_due": afiliacion_due_date,
                 "requirements": requirements,
                 "requirement_summary": requirement_summary,
                 "alerts": compliance_alerts,
@@ -776,18 +854,18 @@ async def generate_contract(payload: ContractGeneratePayload, ctx=Depends(requir
         )
         uow.session.add(contract)
         await uow.commit()
-        package_filename = f"paquete-contratacion-{worker.dni}.zip"
+        package_filename = f"paquete-contratacion-{worker.documento_identidad}.zip"
         return {
             "contract_id": str(contract.id),
             "status": contract.status,
-            "filename": f"contrato-{worker.dni}.pdf",
+            "filename": f"contrato-{worker.documento_identidad}.pdf",
             "mime_type": "application/pdf",
             "pdf_base64": contract.pdf_base64,
             "package_filename": package_filename,
             "package_zip_base64": package_zip_base64 if payload.include_annex_package else None,
             "legal_basis": contract.legal_basis,
             "signature_webhook": f"/api/v1/hr/contracts/{contract.id}/signature-webhook",
-            "t_registro_due": t_registro_due_date,
+            "afiliacion_seguridad_social_due": afiliacion_due_date,
             "compliance_alerts": compliance_alerts,
             "preview": contract.contract_text[:1200],
         }
@@ -806,8 +884,8 @@ async def signature_webhook(contract_id: str, payload: SignatureWebhookPayload, 
         legal_basis = dict(contract.legal_basis or {})
         legal_basis["signed_at"] = (payload.signed_at or date.today()).isoformat()
         legal_basis["signer_name"] = payload.signer_name
-        legal_basis["t_registro_action_required"] = True
-        legal_basis["t_registro_deadline_hours"] = 24
+        legal_basis["afiliacion_requerida"] = True
+        legal_basis["afiliacion_plazo_horas"] = 24
         contract.legal_basis = legal_basis
         contract.status = "SIGNED" if payload.signed else contract.status
 
@@ -815,9 +893,9 @@ async def signature_webhook(contract_id: str, payload: SignatureWebhookPayload, 
         return {
             "contract_id": str(contract.id),
             "status": contract.status,
-            "message": "Contrato firmado. Ejecutar alta en T-Registro dentro de 24 horas.",
-            "t_registro_required": True,
-            "t_registro_deadline_hours": 24,
+            "message": "Contrato firmado. Afiliar al trabajador a EPS/AFP/ARL y reportar en nomina electronica DIAN dentro de 24 horas.",
+            "afiliacion_required": True,
+            "afiliacion_plazo_horas": 24,
         }
 
 
@@ -850,7 +928,7 @@ async def expiring_contracts(days: int = 15, ctx=Depends(require_roles("ADMIN", 
                         "contract_id": str(contract.id),
                         "worker_id": str(worker.id),
                         "worker_name": f"{worker.nombres} {worker.apellidos}".strip(),
-                        "dni": worker.dni,
+                        "cedula": worker.documento_identidad,
                         "contract_type": contract.contract_type,
                         "status": contract.status,
                         "end_date": end_date.isoformat(),

@@ -25,6 +25,27 @@ class MatchResult:
 
 
 class TreasuryService:
+
+    @staticmethod
+    def tax_alerts_for_document(document) -> list[str]:
+        # Alertas tributarias por retenciones registradas en el documento (Colombia).
+        alerts: list[str] = []
+        rete_fuente = getattr(document, "rete_fuente_amount", None)
+        rete_iva = getattr(document, "rete_iva_amount", None)
+        rete_ica = getattr(document, "rete_ica_amount", None)
+        if rete_fuente:
+            alerts.append(
+                f"retencion en la fuente (rete_fuente) detectada por {rete_fuente} COP - verificar certificado y cuenta 236705"
+            )
+        if rete_iva:
+            alerts.append(
+                f"reteiva detectada por {rete_iva} COP - verificar cuentas 24084/135517"
+            )
+        if rete_ica:
+            alerts.append(
+                f"retencion de ICA (rete_ica) detectada por {rete_ica} COP - verificar municipio y cuenta 236805"
+            )
+        return alerts
     def __init__(self, uow_factory):
         self.uow_factory = uow_factory
 
@@ -34,7 +55,7 @@ class TreasuryService:
         *,
         treasury_account_id: str,
         csv_content: str,
-        default_currency: str = "PEN",
+        default_currency: str = "COP",
     ) -> ImportResult:
         imported = 0
         rejected = 0

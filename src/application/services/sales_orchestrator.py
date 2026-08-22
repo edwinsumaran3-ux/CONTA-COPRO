@@ -34,8 +34,8 @@ class SalesOrchestrator:
         if total <= 0:
             raise ValueError("No se pudo identificar el monto total de la factura")
 
-        igv = (total * Decimal("0.1525")).quantize(Decimal("0.01"))
-        subtotal = (total / Decimal("1.18")).quantize(Decimal("0.01"))
+        iva = (total * Decimal("0.19")).quantize(Decimal("0.01"))
+        subtotal = (total / Decimal("1.19")).quantize(Decimal("0.01"))
 
         asiento = {
             "tenant_id": tenant_id,
@@ -43,9 +43,9 @@ class SalesOrchestrator:
             "glosa": f"Venta IA: {serie_numero}",
             "source_module": "SALES_IA",
             "lines": [
-                {"cuenta": "1212", "debe": float(total), "haber": 0.0},
-                {"cuenta": "4011", "debe": 0.0, "haber": float(igv)},
-                {"cuenta": "7011", "debe": 0.0, "haber": float(subtotal)},
+                {"cuenta": "130505", "debe": float(total), "haber": 0.0},
+                {"cuenta": "2408", "debe": 0.0, "haber": float(iva)},
+                {"cuenta": "4135", "debe": 0.0, "haber": float(subtotal)},
             ],
         }
 

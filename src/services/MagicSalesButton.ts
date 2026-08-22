@@ -1,15 +1,15 @@
-const API_BASE = '/api/v1';
+﻿const API_BASE = '/api/v1';
 const TENANT_DEMO = localStorage.getItem('tenant_id') || '11111111-1111-1111-1111-111111111111';
 const USER_DEMO = localStorage.getItem('user_id') || '22222222-2222-2222-2222-222222222222';
 
 type ScanResultPayload = {
   scan_data?: {
-    ruc?: string;
+    nit?: string;
     total?: string | number;
     serie_numero?: string;
     items?: Array<Record<string, unknown>>;
   };
-  ruc?: string;
+  nit?: string;
   total?: string | number;
   serie?: string;
   items?: Array<Record<string, unknown>>;
@@ -57,7 +57,7 @@ const GeometryAI = {
     const formData = new FormData();
     formData.append('file', imageFile);
 
-    const response = await fetch(`${API_BASE}/sales/process-ia`, {
+    const response = await fetch(`${API_BASE}/sale$process-ia`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,
@@ -77,7 +77,7 @@ const GeometryAI = {
       raw: payload,
       find(label: string) {
         const key = String(label || '').toUpperCase();
-        if (key === 'RUC') return payload.scan_data?.ruc || payload.ruc || '';
+        if (key === 'NIT') return payload.scan_data?.nit || payload.nit || '';
         if (key === 'TOTAL') return payload.scan_data?.total || payload.total || '0';
         if (key === 'SERIE') return payload.scan_data?.serie_numero || payload.serie || '';
         return '';
@@ -95,7 +95,7 @@ export async function handleAIVisionProcess(imageFile: File, tenantId = TENANT_D
 
   // 2. Mapear los datos encontrados (Logica Contable)
   const invoicePayload = {
-    ruc: String(scanResult.find('RUC') || ''),
+    nit: String(scanResult.find('NIT') || ''),
     total: parseFloat(String(scanResult.find('TOTAL') || '0')),
     serie: String(scanResult.find('SERIE') || ''),
     items: scanResult.extractTable(),
@@ -109,7 +109,7 @@ export async function handleAIVisionProcess(imageFile: File, tenantId = TENANT_D
       payload: invoicePayload,
       create_missing_products: true,
       post_ledger: true,
-      sign_sunat: true,
+      sign_dian: true,
     },
     tenantId,
   );
@@ -118,4 +118,5 @@ export async function handleAIVisionProcess(imageFile: File, tenantId = TENANT_D
 }
 
 export default handleAIVisionProcess;
+
 

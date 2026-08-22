@@ -1,24 +1,26 @@
 """
 The Ledger Engine - Unit A: Classification & Journal Entry Agent
-Core contable: Genera asientos JSON validados contra PCGE
+Nucleo contable: genera asientos JSON validados contra el PUC
+(Plan Unico de Cuentas, Decreto 2650 de 1993).
 """
 
 from __future__ import annotations
 
 from decimal import Decimal
 from enum import Enum
-from typing import Literal
 
 from pydantic import BaseModel, Field
+
+# UVT vigente (actualizar cada ano segun decreto)
+UVT = Decimal("53506")
 
 
 class TransactionType(str, Enum):
     FACTURA = "FACTURA"
-    RECIBO_HONORARIOS = "RECIBO_HONORARIOS"
+    HONORARIOS = "HONORARIOS"
     NOTA_CREDITO = "NOTA_CREDITO"
     NOTA_DEBITO = "NOTA_DEBITO"
-    BOLETA = "BOLETA"
-    COMPROBANTE_PAGO = "COMPROBANTE_PAGO"
+    DOCUMENTO_EQUIVALENTE = "DOCUMENTO_EQUIVALENTE"
     TRANSFERENCIA_BANCARIA = "TRANSFERENCIA_BANCARIA"
     CHEQUE = "CHEQUE"
     EFECTIVO = "EFECTIVO"
@@ -26,111 +28,112 @@ class TransactionType(str, Enum):
     LIQUIDACION = "LIQUIDACION"
 
 
-class PCGEAccountClass(str, Enum):
-    """Plan Contable General Empresarial - Clases principales"""
-    ACTIVO_CIRCULANTE = "1"
-    ACTIVO_FIJO = "2"
-    PASIVO_CIRCULANTE = "4"
-    PATRIMONIO = "5"
-    GASTOS = "6"
-    INGRESOS = "7"
-    CUENTAS_ANALÍTICAS = "9"
+class PUCAccountClass(str, Enum):
+    """Clases principales del Plan Unico de Cuentas (Decreto 2650)."""
+    ACTIVO = "1"
+    PASIVO = "2"
+    PATRIMONIO = "3"
+    INGRESOS = "4"
+    GASTOS = "5"
+    COSTOS_VENTAS = "6"
+    COSTOS_PRODUCCION = "7"
 
 
 class JournalLine(BaseModel):
-    cuenta: str = Field(..., description="Código contable PCGE")
+    cuenta: str = Field(..., description="Codigo contable PUC")
     debe: Decimal = Field(Decimal("0.00"), ge=0)
     haber: Decimal = Field(Decimal("0.00"), ge=0)
     glosa: str = Field(default="", max_length=200)
     centro_costo: str | None = None
-    ruc_contraparte: str | None = None
+    nit_contraparte: str | None = None
 
 
 class AsientoContable(BaseModel):
-    """Asiento de destino automático para gastos clase 6"""
-    cuenta_origen: str = Field(..., description="Cuenta 6x del gasto")
-    cuenta_destino: str = Field(..., description="Cuenta 9x del centro de costo")
+    """Asiento de destino automatico para gastos clase 5/6."""
+    cuenta_origen: str = Field(..., description="Cuenta del gasto")
+    cuenta_destino: str = Field(..., description="Cuenta analitica del centro de costo")
     monto: Decimal
 
 
-class RetencionCuartaCategoria(BaseModel):
-    """Cálculo automático de retención 4ta categoría para honorarios"""
+class RetencionHonorarios(BaseModel):
+    """Retencion en la fuente sobre honorarios (art. 408 ET, literal b):
+    tarifa 10% aplicable a pagos iguales o superiores a 4 UVT."""
     monto_bruto: Decimal
-    tasa_retencion: Decimal = Decimal("0.08")
+    tasa_retencion: Decimal = Decimal("0.10")
     monto_retencion: Decimal
     monto_neto: Decimal
-    requiere_retension: bool = Field(default=False, description="True si supera monto legal")
+    requiere_retension: bool = Field(default=False, description="True si el pago alcanza 4 UVT")
 
 
 class ClassificationOutput(BaseModel):
-    """Output Unit A: Clasificación y generación de asiento"""
+    """Output Unit A: Clasificacion y generacion de asiento."""
     transaction_id: str
     tipo_documento: TransactionType
     monto_total: Decimal
-    igv_18_detectado: bool = False
-    igv_monto: Decimal = Decimal("0.00")
+    iva_detectado: bool = False
+    iva_monto: Decimal = Decimal("0.00")
     asiento_principal: list[JournalLine]
     asientos_destino: list[AsientoContable] = Field(default_factory=list)
-    retension_4ta_cat: RetencionCuartaCategoria | None = None
-    validaciones_pcge: list[str] = Field(default_factory=list)
+    retension_honorarios: RetencionHonorarios | None = None
+    validaciones_puc: list[str] = Field(default_factory=list)
     alertas: list[str] = Field(default_factory=list)
 
 
 class ClassificationAgent:
     """
-    Unit A: Agente de Clasificación y Asiento
-    
-    Instrucción de Oro: Todo gasto de cuenta 6 genera automáticamente:
-    - Destino a cuenta 9 (Centro de Costos)
-    - Línea en cuenta 79 (Cuentas de Orden)
-    
-    Validación: Factura → verificar IGV 18%
-                 Recibo Honorarios → calcular retención 4ta categoría 8%
+    Unit A: Agente de Clasificacion y Asiento.
+
+    Regla de oro: todo gasto de las clases 5/6 genera automaticamente su
+    destino analitico al centro de costo correspondiente.
+
+    Validaciones:
+      Factura de venta → verificar IVA 19% (art. 468 ET)
+      Honorarios → calcular retencion en la fuente 10% (art. 408 ET)
     """
 
     def classify_transaction(
         self,
         transaction_type: TransactionType,
         amount: Decimal,
-        igv_included: bool = True,
+        iva_included: bool = True,
         has_cost_center: bool = False,
         cost_center_code: str | None = None,
     ) -> ClassificationOutput:
-        """Clasifica transacción y genera asiento automático"""
+        """Clasifica la transaccion y genera el asiento automatico."""
 
-        igv_monto = Decimal("0.00")
-        igv_detectado = False
+        iva_monto = Decimal("0.00")
+        iva_detectado = False
 
-        if transaction_type == TransactionType.FACTURA and igv_included:
-            igv_detectado = True
-            # IGV = Monto * 0.1525 (equivalente a 18% sobre subtotal)
-            igv_monto = (amount * Decimal("0.1525")).quantize(Decimal("0.01"))
+        if transaction_type == TransactionType.FACTURA and iva_included:
+            iva_detectado = True
+            # IVA = Monto * 0.19 (tarifa general, art. 468 Estatuto Tributario)
+            iva_monto = (amount * Decimal("0.19")).quantize(Decimal("0.01"))
 
-        # Asiento principal según tipo
+        # Asiento principal segun tipo
         asiento_principal = self._generate_primary_entry(
             transaction_type=transaction_type,
             amount=amount,
-            igv_monto=igv_monto,
+            iva_monto=iva_monto,
             cost_center=cost_center_code,
         )
 
-        # Si es gasto, generar destino automático
+        # Si es gasto, generar destino analitico automatico
         asientos_destino: list[AsientoContable] = []
-        if transaction_type in {TransactionType.FACTURA, TransactionType.BOLETA}:
+        if transaction_type in {TransactionType.FACTURA, TransactionType.DOCUMENTO_EQUIVALENTE}:
             asientos_destino = self._generate_expense_destination_entries(
                 amount=amount,
                 cost_center=cost_center_code or "DEFAULT",
             )
 
-        # Si es Recibo de Honorarios, calcular retención 4ta categoría
+        # Honorarios: retencion en la fuente art. 408 ET
         retencion = None
-        if transaction_type == TransactionType.RECIBO_HONORARIOS:
-            retencion = self._calculate_fourth_category_withholding(amount)
+        if transaction_type == TransactionType.HONORARIOS:
+            retencion = self._calculate_retencion_honorarios(amount)
 
-        validaciones = self._validate_against_pcge(asiento_principal)
+        validaciones = self._validate_against_puc(asiento_principal)
         alertas = []
         if not has_cost_center and any(
-            line.cuenta.startswith("6") for line in asiento_principal
+            line.cuenta.startswith(("5", "6")) for line in asiento_principal
         ):
             alertas.append("Gasto registrado sin centro de costo asignado")
 
@@ -138,12 +141,12 @@ class ClassificationAgent:
             transaction_id=f"TXN-{int(amount)}-{transaction_type.value}",
             tipo_documento=transaction_type,
             monto_total=amount,
-            igv_18_detectado=igv_detectado,
-            igv_monto=igv_monto,
+            iva_detectado=iva_detectado,
+            iva_monto=iva_monto,
             asiento_principal=asiento_principal,
             asientos_destino=asientos_destino,
-            retension_4ta_cat=retencion,
-            validaciones_pcge=validaciones,
+            retension_honorarios=retencion,
+            validaciones_puc=validaciones,
             alertas=alertas,
         )
 
@@ -151,47 +154,47 @@ class ClassificationAgent:
         self,
         transaction_type: TransactionType,
         amount: Decimal,
-        igv_monto: Decimal,
+        iva_monto: Decimal,
         cost_center: str | None,
     ) -> list[JournalLine]:
-        """Genera líneas del asiento principal según tipo de transacción"""
+        """Genera las lineas del asiento principal segun el tipo de transaccion."""
 
         if transaction_type == TransactionType.FACTURA:
-            subtotal = amount - igv_monto if igv_monto else amount
+            subtotal = amount - iva_monto if iva_monto else amount
             return [
                 JournalLine(
-                    cuenta="60111",
+                    cuenta="143505",
                     debe=subtotal,
                     haber=Decimal("0.00"),
-                    glosa="Compra de mercadería",
+                    glosa="Compra de mercancias",
                     centro_costo=cost_center or "DEFAULT",
                 ),
                 JournalLine(
-                    cuenta="40111",
-                    debe=igv_monto,
+                    cuenta="240805",
+                    debe=iva_monto,
                     haber=Decimal("0.00"),
-                    glosa="IGV - Crédito Fiscal",
+                    glosa="IVA descontable - Credito fiscal",
                     centro_costo=cost_center,
                 ),
                 JournalLine(
-                    cuenta="42121",
+                    cuenta="220505",
                     debe=Decimal("0.00"),
                     haber=amount,
-                    glosa="Facturas por pagar emitidas",
+                    glosa="Proveedores nacionales - Facturas por pagar",
                 ),
             ]
 
-        elif transaction_type == TransactionType.RECIBO_HONORARIOS:
+        elif transaction_type == TransactionType.HONORARIOS:
             return [
                 JournalLine(
-                    cuenta="62312",
+                    cuenta="511005",
                     debe=amount,
                     haber=Decimal("0.00"),
-                    glosa="Honorarios profesionales",
+                    glosa="Honorarios / asesorias y consultoria",
                     centro_costo=cost_center or "ADMIN",
                 ),
                 JournalLine(
-                    cuenta="42112",
+                    cuenta="238005",
                     debe=Decimal("0.00"),
                     haber=amount,
                     glosa="Honorarios por pagar",
@@ -199,20 +202,20 @@ class ClassificationAgent:
             ]
 
         else:
-            # Caso genérico
+            # Caso generico
             return [
                 JournalLine(
-                    cuenta="61112",
+                    cuenta="519595",
                     debe=amount,
                     haber=Decimal("0.00"),
-                    glosa=f"Transacción {transaction_type.value}",
+                    glosa=f"Transaccion {transaction_type.value}",
                     centro_costo=cost_center,
                 ),
                 JournalLine(
-                    cuenta="42121",
+                    cuenta="238005",
                     debe=Decimal("0.00"),
                     haber=amount,
-                    glosa="Pasivo genérico",
+                    glosa="Pasivo generico",
                 ),
             ]
 
@@ -221,28 +224,28 @@ class ClassificationAgent:
         amount: Decimal,
         cost_center: str,
     ) -> list[AsientoContable]:
-        """Regla de Oro: Gasto clase 6 → Destino clase 9 + clase 79"""
+        """Regla de oro: gasto de operacion → destino analitico por centro de costo."""
         return [
             AsientoContable(
-                cuenta_origen="60111",
-                cuenta_destino="91001",
+                cuenta_origen="519595",
+                cuenta_destino=f"CC-{cost_center}",
                 monto=amount,
             ),
         ]
 
-    def _calculate_fourth_category_withholding(
+    def _calculate_retencion_honorarios(
         self,
         gross_amount: Decimal,
-    ) -> RetencionCuartaCategoria:
-        """Calcula retención 4ta categoría para honorarios"""
-        tasa = Decimal("0.08")
+    ) -> RetencionHonorarios:
+        """Retencion en la fuente sobre honorarios (art. 408 ET, literal b):
+        tarifa del 10%, aplicable cuando el pago es igual o superior a 4 UVT."""
+        tasa = Decimal("0.10")
         retencion = (gross_amount * tasa).quantize(Decimal("0.01"))
         neto = gross_amount - retencion
-        # Retención requerida si supera UIT (~5,000 PEN en 2026)
-        uit_2026 = Decimal("5350")
-        requiere = gross_amount >= uit_2026
+        umbral_4_uvt = 4 * UVT
+        requiere = gross_amount >= umbral_4_uvt
 
-        return RetencionCuartaCategoria(
+        return RetencionHonorarios(
             monto_bruto=gross_amount,
             tasa_retencion=tasa,
             monto_retencion=retencion,
@@ -250,8 +253,8 @@ class ClassificationAgent:
             requiere_retension=requiere,
         )
 
-    def _validate_against_pcge(self, lines: list[JournalLine]) -> list[str]:
-        """Valida asiento contra PCGE"""
+    def _validate_against_puc(self, lines: list[JournalLine]) -> list[str]:
+        """Valida el asiento contra el PUC (partida doble y centro de costo)."""
         validaciones = []
         total_debe = sum(line.debe for line in lines)
         total_haber = sum(line.haber for line in lines)
@@ -261,8 +264,8 @@ class ClassificationAgent:
                 f"ALERTA: Desbalance Debe={total_debe} vs Haber={total_haber}"
             )
 
-        class_6_lines = [line for line in lines if line.cuenta.startswith("6")]
-        if class_6_lines and not any(line.centro_costo for line in class_6_lines):
+        expense_lines = [line for line in lines if line.cuenta.startswith(("5", "6"))]
+        if expense_lines and not any(line.centro_costo for line in expense_lines):
             validaciones.append("ALERTA: Gastos sin centro de costo")
 
         return validaciones

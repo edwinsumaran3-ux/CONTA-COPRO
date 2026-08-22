@@ -2,7 +2,7 @@ from alembic import op
 from sqlalchemy import text
 
 revision = "005_hr_recruitment_ai"
-down_revision = "004_rag_sunat_treasury_indexes"
+down_revision = "004_rag_dian_treasury_indexes"
 branch_labels = None
 depends_on = None
 

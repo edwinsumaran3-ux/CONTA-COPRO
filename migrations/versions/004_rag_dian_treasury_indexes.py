@@ -1,7 +1,7 @@
 from alembic import op
 from sqlalchemy import text
 
-revision = "004_rag_sunat_treasury_indexes"
+revision = "004_rag_dian_treasury_indexes"
 down_revision = "003_inventory_kardex_core"
 branch_labels = None
 depends_on = None

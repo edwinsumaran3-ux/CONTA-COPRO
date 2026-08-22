@@ -12,15 +12,15 @@ import sqlalchemy as sa
 from sqlalchemy.dialects.postgresql import JSONB
 
 revision = "011_colombia_nomina"
-down_revision = "010_ledger_reinforced_schema"
+down_revision = "011_advanced_sql_engine"
 branch_labels = None
 depends_on = None
 
 
 def upgrade() -> None:
-    # 1. Ampliar Cédula de Ciudadanía: String(8) Peru → String(12) Colombia
+    # 1. Ampliar Cédula de Ciudadanía: String(8) Colombia → String(12) Colombia
     op.alter_column(
-        "hr_workers", "dni",
+        "hr_workers", "cedula",
         existing_type=sa.String(8),
         type_=sa.String(12),
         existing_nullable=False,
@@ -38,7 +38,7 @@ def upgrade() -> None:
     # 3. Actualizar índice único (si el constraint incluía longitud en algunos engines)
     try:
         op.drop_constraint("uq_hr_worker_dni", "hr_workers", type_="unique")
-        op.create_unique_constraint("uq_hr_worker_dni", "hr_workers", ["tenant_id", "dni"])
+        op.create_unique_constraint("uq_hr_worker_dni", "hr_workers", ["tenant_id", "cedula"])
     except Exception:
         pass
 
@@ -56,12 +56,12 @@ def upgrade() -> None:
         ("510521", "Gasto provisión prima de servicios",   "51", "PROFIT_LOSS",   "DEBIT"),
         ("510527", "Gasto provisión vacaciones",           "51", "PROFIT_LOSS",   "DEBIT"),
         ("510522", "Gasto EPS empleador 8.5%",             "51", "PROFIT_LOSS",   "DEBIT"),
-        ("510524", "Gasto AFP empleador 12%",              "51", "PROFIT_LOSS",   "DEBIT"),
+        ("510524", "Gasto FONDO_PENSION empleador 12%",              "51", "PROFIT_LOSS",   "DEBIT"),
         ("510523", "Gasto ARL (Decreto 1607/2002)",        "51", "PROFIT_LOSS",   "DEBIT"),
         ("510525", "Gasto CCF 4% (Ley 21/1982)",          "51", "PROFIT_LOSS",   "DEBIT"),
         ("510510", "Gasto SENA 2% (Ley 21/1982)",         "51", "PROFIT_LOSS",   "DEBIT"),
         ("510515", "Gasto ICBF 3% (Ley 21/1982)",         "51", "PROFIT_LOSS",   "DEBIT"),
-        ("2405",   "AFP pensiones por pagar",              "24", "BALANCE_SHEET", "CREDIT"),
+        ("2405",   "FONDO_PENSION pensiones por pagar",              "24", "BALANCE_SHEET", "CREDIT"),
         ("2406",   "EPS salud por pagar",                  "24", "BALANCE_SHEET", "CREDIT"),
         ("2407",   "ARL por pagar",                        "24", "BALANCE_SHEET", "CREDIT"),
         ("2408",   "Fondo solidaridad pensional",          "24", "BALANCE_SHEET", "CREDIT"),
@@ -91,7 +91,7 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     op.alter_column(
-        "hr_workers", "dni",
+        "hr_workers", "cedula",
         existing_type=sa.String(12),
         type_=sa.String(8),
         existing_nullable=False,

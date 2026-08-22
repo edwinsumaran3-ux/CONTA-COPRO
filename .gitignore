@@ -98,3 +98,9 @@ dist/
 .env
 .env.local
 .env.production
+
+# Entornos temporales y artefactos de migracion
+.venv_old/
+_nuevo_temp/
+*.zip
+salida_dian.txt

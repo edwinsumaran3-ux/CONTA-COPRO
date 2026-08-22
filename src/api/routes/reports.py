@@ -12,7 +12,7 @@ from src.api.dependencies import get_current_context
 from src.application.services.books_service import BooksService
 from src.application.services.financial_reporting_service import FinancialReportingService
 from src.application.services.report_export_service import ReportExportService
-from src.domain.models.accounting import SunatSubmission
+from src.domain.models.accounting import DianSubmission
 from src.infrastructure.db.session import AsyncSessionLocal
 from src.infrastructure.unit_of_work import UnitOfWork
 
@@ -229,17 +229,17 @@ async def books_packages(period: str | None = None, ctx=Depends(get_current_cont
     return rows
 
 
-@router.post("/books/packages/{package_id}/submit-sunat")
-async def books_submit_sunat(package_id: str, ctx=Depends(get_current_context)):
+@router.post("/books/packages/{package_id}/submit-dian")
+async def books_submit_dian(package_id: str, ctx=Depends(get_current_context)):
     package = BOOK_PACKAGES.get(package_id)
     if not package or package["tenant_id"] != ctx["tenant_id"]:
         raise HTTPException(status_code=404, detail="Package not found")
 
     async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
-        submission = SunatSubmission(
+        submission = DianSubmission(
             tenant_id=ctx["tenant_id"],
             submission_type="BOOKS_PACKAGE",
-            endpoint_type="SUNAT",
+            endpoint_type="DIAN",
             status="QUEUED",
             ticket=package_id,
             xml_hash=None,

@@ -15,22 +15,22 @@ _raw: list[dict] = json.loads(_JSON.read_text(encoding="utf-8"))
 # DERIVATION MAPS
 # ──────────────────────────────────────────────────────────────────────────────
 NAT_TO_GASTO: dict[str, str] = {
-    "SU": "6561", "CO": "6562", "EP": "6564", "LI": "6569",
-    "GA": "6569", "TI": "6561", "AG": "6569", "AL": "6569",
-    "HM": "6569", "FE": "6569",
-    "MP": "6021", "MC": "6021", "MF": "6021", "MM": "6022", "MA": "6031",
-    "ME": "6012", "MD": "6012",
-    "RM": "6531", "RE": "6531", "RN": "6531", "RI": "6531",
-    "MQ": "6813", "EQ": "6816", "VH": "6814", "MU": "6815",
-    "HT": "6817", "HE": "6817",
-    "EX": "6562", "QU": "6569", "EC": "6411", "CB": "6412",
+    "SU": "519505", "CO": "519515", "EP": "519595", "LI": "519505",
+    "GA": "519505", "TI": "519505", "AG": "519505", "AL": "519505",
+    "HM": "519595", "FE": "519595",
+    "MP": "710501", "MC": "710501", "MF": "710501", "MM": "710501", "MA": "710501",
+    "ME": "613505", "MD": "613505",
+    "RM": "514505", "RE": "514505", "RN": "514505", "RI": "514505",
+    "MQ": "516010", "EQ": "516015", "VH": "516025", "MU": "516015",
+    "HT": "516030", "HE": "516030",
+    "EX": "519515", "QU": "519595", "EC": "513530", "CB": "519515",
 }
 
 GASTO_OVERRIDES: dict[str, str] = {
-    "201": "6911", "202": "6912", "211": "6111",
-    "241": "6021", "242": "6022", "251": "6031",
-    "261": "6411", "262": "6412",
-    "333": "6813", "334": "6814", "335": "6815", "336": "6816", "337": "6817",
+    "1430": "613505",
+    "1405": "710501",
+    
+    "1516": "516010", "1528": "516025", "1524": "516015", "1560": "516030",
 }
 
 # Kept for backward compatibility
@@ -53,7 +53,7 @@ ALL_RUBROS = ["GE", "MI", "CO", "FA", "CM", "DI", "AG", "PE", "SA", "HO", "TR", 
 def _expand(raw: dict) -> dict:
     parts = raw["c"].split("-")
     cta, nat, tk = parts[0], parts[1], parts[4]
-    gasto = GASTO_OVERRIDES.get(cta) or NAT_TO_GASTO.get(nat, "6569")
+    gasto = GASTO_OVERRIDES.get(cta) or NAT_TO_GASTO.get(nat, "519595")
     rubros = ALL_RUBROS if raw.get("r") == "ALL" else raw.get("r", [parts[2]])
     return {
         "code": raw["c"],
@@ -147,15 +147,17 @@ def infer_nat_from_description(description: str, cta: str) -> str:
         return "MM"
     if any(k in desc for k in ["filtro", "llanta", "correa", "faja", "repuesto", "pieza", "pastilla"]):
         return "RM"
-    if cta.startswith("20") or cta.startswith("21"):
+    if cta.startswith("1430") or cta.startswith("1435"):
         return "ME"
-    if cta.startswith("24"):
+    if cta.startswith("1405"):
         return "MC"
-    if cta.startswith("25"):
+    if cta.startswith("1524"): return "EQ"
+    if cta.startswith("1560"): return "HT"
+    if cta.startswith("1435"):
         return "SU"
-    if cta.startswith("33"):
+    if cta.startswith("1516"):
         return "MQ"
-    if cta.startswith("34"):
+    if cta.startswith("1528"):
         return "VH"
     return "SU"
 

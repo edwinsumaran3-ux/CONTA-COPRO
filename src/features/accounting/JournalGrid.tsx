@@ -1,4 +1,4 @@
-import React, { useMemo, useRef, useState } from 'react';
+﻿import React, { useMemo, useRef, useState } from 'react';
 import { useVirtualizer } from '@tanstack/react-virtual';
 
 type JournalRow = {
@@ -9,7 +9,7 @@ type JournalRow = {
   total_debit: string;
   total_credit: string;
   row_hash: string;
-  sunat_status?: string;
+  dian_status?: string;
   auditTrail?: unknown[];
   documents?: unknown[];
 };
@@ -24,7 +24,7 @@ export const JournalGrid = ({ journalEntries = [] as JournalRow[] }) => {
   };
 
   const exportRows = () => {
-    const header = 'id,fecha,periodo,descripcion,debe,haber,hash,sunat_status';
+    const header = 'id,fecha,periodo,descripcion,debe,haber,hash,dian_status';
     const body = rows.map((row) => [
       row.id,
       row.entry_date,
@@ -33,7 +33,7 @@ export const JournalGrid = ({ journalEntries = [] as JournalRow[] }) => {
       row.total_debit,
       row.total_credit,
       row.row_hash,
-      row.sunat_status ?? 'PENDING',
+      row.dian_status ?? 'PENDING',
     ].join(','));
     const blob = new Blob([[header, ...body].join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
@@ -57,7 +57,7 @@ export const JournalGrid = ({ journalEntries = [] as JournalRow[] }) => {
         <div className="flex gap-1">
           <button className="px-2 py-1 border rounded" type="button" onClick={() => notify('Creacion de asiento manual en implementacion.')}>Nuevo asiento</button>
           <button className="px-2 py-1 border rounded" type="button" onClick={() => notify('Posteo manual de asientos en implementacion.')}>Postear</button>
-          <button className="px-2 py-1 border rounded" type="button" onClick={exportRows}>Exportar PLE/SIRE</button>
+          <button className="px-2 py-1 border rounded" type="button" onClick={exportRows}>Exportar DIAN/RADIAN</button>
           <button className="px-2 py-1 border rounded" type="button" onClick={() => notify('Escaneo de integridad lanzado (demo).')}>Escanear integridad</button>
         </div>
         <div className="text-neutral-500">Virtual scroll: {rows.length.toLocaleString()} registros</div>
@@ -66,7 +66,7 @@ export const JournalGrid = ({ journalEntries = [] as JournalRow[] }) => {
       <div className="grid grid-cols-[110px_80px_1fr_100px_100px_90px_160px] bg-neutral-200 border-b px-2 h-8 items-center font-bold">
         <span>Fecha</span><span>Periodo</span><span>Glosa</span>
         <span className="text-right">Debe</span><span className="text-right">Haber</span>
-        <span>SUNAT</span><span>Hash</span>
+        <span>DIAN</span><span>Hash</span>
       </div>
 
       <div className="flex-1 flex overflow-hidden">
@@ -81,7 +81,7 @@ export const JournalGrid = ({ journalEntries = [] as JournalRow[] }) => {
                   <span>{row.entry_date}</span><span>{row.period}</span><span className="truncate">{row.description}</span>
                   <span className="text-right tabular-nums">{row.total_debit}</span>
                   <span className="text-right tabular-nums">{row.total_credit}</span>
-                  <span>{row.sunat_status ?? 'PENDING'}</span>
+                  <span>{row.dian_status ?? 'PENDING'}</span>
                   <span className="font-mono truncate">{row.row_hash}</span>
                 </div>
               );
@@ -107,5 +107,6 @@ export const JournalGrid = ({ journalEntries = [] as JournalRow[] }) => {
     </div>
   );
 };
+
 
 

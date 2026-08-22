@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+﻿import React, { useEffect, useState } from 'react';
 import { MessageBar, MessageBarBody, Spinner } from '@fluentui/react-components';
 import { CloudArrowUp24Regular } from '@fluentui/react-icons';
 import { useAccounting } from '@/hooks/useAccounting';
@@ -168,3 +168,5 @@ export const SaleFormEnterprise = ({ onSucess }: SaleFormEnterpriseProps) => {
     </div>
   );
 };
+
+

@@ -5,7 +5,7 @@ export const EnterpriseShell = ({ children }: { children: React.ReactNode }) => 
     <div className="h-screen flex flex-col bg-[#faf9f8] text-neutral-900">
       <header className="h-12 bg-[#0f172a] text-white flex items-center justify-between px-4">
         <div className="font-bold tracking-wide">CONTA_PRO Enterprise</div>
-        <input className="w-[420px] px-3 py-1 rounded text-black" placeholder="Buscar RUC, asiento, factura, hash..." />
+        <input className="w-[420px] px-3 py-1 rounded text-black" placeholder="Buscar NIT, asiento, factura, hash..." />
         <div className="text-sm">Auditoría activa</div>
       </header>
       <div className="flex flex-1 overflow-hidden">

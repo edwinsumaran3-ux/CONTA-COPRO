@@ -162,7 +162,7 @@ async def _default_log_handler(event: OutboxEvent) -> None:
 
 def register_default_handlers(dispatcher: EventDispatcher) -> None:
     """Wire a no-op log handler for every known topic so events drain to SENT.
-    Real handlers (SUNAT, Slack, downstream services) can be registered later
+    Real handlers (DIAN, Slack, downstream services) can be registered later
     without changing the dispatcher.
     """
     from src.infrastructure.events.event_types import EventTopic

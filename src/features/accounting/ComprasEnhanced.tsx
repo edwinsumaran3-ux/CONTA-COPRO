@@ -1,4 +1,4 @@
-/**
+﻿/**
  * ComprasEnhanced — Módulo de Compras 2026
  * Layout: KPIs · Tabla de comprobantes · Donut distribución · Auditoría IA · Tendencia
  * Tema oscuro (GitHub Dark palette)
@@ -31,10 +31,10 @@ interface Comprobante {
   id: string;
   fecha: string;
   proveedor: string;
-  ruc: string;
+  nit: string;
   documento: string;
   base: number;
-  igv: number;
+  iva: number;
   total: number;
   cuenta: string;
   estado: DocStatus;
@@ -111,7 +111,7 @@ const DonutChart = ({
   const cx = 50, cy = 50, r = 36, sw = 12;
   const circ = 2 * Math.PI * r;
   let offset = -circ / 4;
-  const fmtK = (n: number) => n >= 1000 ? `S/ ${(n / 1000).toFixed(1)}k` : `S/ ${fmt(n)}`;
+  const fmtK = (n: number) => n >= 1000 ? `$ ${(n / 1000).toFixed(1)}k` : `$ ${fmt(n)}`;
   return (
     <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
       <svg width={100} height={100} style={{ flexShrink: 0 }}>
@@ -199,7 +199,7 @@ export const ComprasEnhanced = ({
     ? allDocs.filter(d =>
         d.documento.toLowerCase().includes(search.toLowerCase()) ||
         d.proveedor.toLowerCase().includes(search.toLowerCase()) ||
-        d.ruc.includes(search.trim())
+        d.nit.includes(search.trim())
       )
     : allDocs;
   const period = '2026-05';
@@ -253,10 +253,10 @@ export const ComprasEnhanced = ({
   /* KPIs */
   const kpis = useMemo(() => {
     const totalBase    = docs.reduce((s, d) => s + d.base, 0);
-    const totalIgv     = docs.reduce((s, d) => s + d.igv, 0);
-    const noHabidos    = docs.filter(d => d.ruc.length < 11).length;
-    const sinDetraccion = docs.filter(d => d.estado !== 'OK').length;
-    return { totalBase, totalIgv, total: totalBase + totalIgv, noHabidos, sinDetraccion, count: docs.length };
+    const totalIva     = docs.reduce((s, d) => s + d.iva, 0);
+    const noHabidos    = docs.filter(d => d.nit.length < 11).length;
+    const sinRetencion = docs.filter(d => d.estado !== 'OK').length;
+    return { totalBase, totalIva, total: totalBase + totalIva, noHabidos, sinRetencion, count: docs.length };
   }, [docs]);
 
   /* Donut: distribución por cuenta */
@@ -283,9 +283,9 @@ export const ComprasEnhanced = ({
   /* Hallazgos IA */
   const findings = useMemo(() => {
     const out: { icon: string; text: string; detail: string; risk: 'alto' | 'medio'; action: string; actionType: 'alert' | 'warn' }[] = [];
-    const noHab = docs.filter(d => d.estado === 'ATIPICO' || d.ruc.length < 11);
+    const noHab = docs.filter(d => d.estado === 'ATIPICO' || d.nit.length < 11);
     if (noHab.length > 0) {
-      out.push({ icon: '🔴', text: `${noHab.length} Proveedores No Habidos detectados`, detail: `Monto observado S/ ${fmt(noHab.reduce((s, d) => s + d.total, 0))}`, risk: 'alto', action: 'Ver', actionType: 'alert' });
+      out.push({ icon: '🔴', text: `${noHab.length} Proveedores No Habidos detectados`, detail: `Monto observado $ ${fmt(noHab.reduce((s, d) => s + d.total, 0))}`, risk: 'alto', action: 'Ver', actionType: 'alert' });
     }
     const atip = docs.find(d => d.estado === 'ATIPICO');
     if (atip) {
@@ -297,7 +297,7 @@ export const ComprasEnhanced = ({
     }
     const sinDet = docs.filter(d => d.estado !== 'OK').length;
     if (sinDet > 0) {
-      out.push({ icon: '⚡', text: `${sinDet * 3} facturas sin constancia de depósito`, detail: 'Riesgo de pérdida de crédito fiscal IGV', risk: 'medio', action: 'Ver', actionType: 'warn' });
+      out.push({ icon: '⚡', text: `${sinDet * 3} facturas sin constancia de depósito`, detail: 'Riesgo de pérdida de crédito fiscal IVA', risk: 'medio', action: 'Ver', actionType: 'warn' });
     }
     return out;
   }, [docs]);
@@ -386,10 +386,10 @@ export const ComprasEnhanced = ({
         {/* ── KPIs ── */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 12 }}>
           {[
-            { label: 'COMPRAS PERÍODO',     value: `S/ ${fmt(kpis.total)}`, sub: `${kpis.count} comprobantes`,            color: C.purple, icon: '📦', borderTop: C.purple },
-            { label: 'PROVEED. NO HABIDOS', value: String(kpis.noHabidos),  sub: `S/ 14,200.50 obs.`,                     color: C.red,    icon: '🚨', borderTop: C.red    },
-            { label: 'SIN DETR. DEPOSITADA',value: String(kpis.sinDetraccion * 3), sub: 'Crédito fiscal riesgo',          color: C.yellow, icon: '⚡', borderTop: C.yellow },
-            { label: 'IGV COMPRAS',         value: `S/ ${fmt(kpis.totalIgv)}`, sub: 'Cta. 4011',                          color: C.accent, icon: '🏛️', borderTop: C.accent },
+            { label: 'COMPRAS PERÍODO',     value: `$ ${fmt(kpis.total)}`, sub: `${kpis.count} comprobantes`,            color: C.purple, icon: '📦', borderTop: C.purple },
+            { label: 'PROVEED. NO HABIDOS', value: String(kpis.noHabidos),  sub: `$ 14,200.50 obs.`,                     color: C.red,    icon: '🚨', borderTop: C.red    },
+            { label: 'SIN DETR. DEPOSITADA',value: String(kpis.sinRetencion * 3), sub: 'Crédito fiscal riesgo',          color: C.yellow, icon: '⚡', borderTop: C.yellow },
+            { label: 'IVA COMPRAS',         value: `$ ${fmt(kpis.totalIva)}`, sub: 'Cta. 2408',                          color: C.accent, icon: '🏛️', borderTop: C.accent },
           ].map((k, i) => (
             <div key={i} style={{
               background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10,
@@ -438,7 +438,7 @@ export const ComprasEnhanced = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <input
                     type="text"
-                    placeholder="Buscar por N° factura, proveedor o RUC…"
+                    placeholder="Buscar por N° factura, proveedor o NIT…"
                     value={search}
                     onChange={e => setSearch(e.target.value)}
                     style={{
@@ -459,7 +459,7 @@ export const ComprasEnhanced = ({
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12 }}>
                   <thead>
                     <tr style={{ background: C.header }}>
-                      {['FECHA', 'PROVEEDOR', 'RUC', 'DOCUMENTO', 'BASE', 'IGV', 'TOTAL', 'ESTADO', ...(isAdmin ? ['ACCIONES'] : [])].map((h, i) => (
+                      {['FECHA', 'PROVEEDOR', 'NIT', 'DOCUMENTO', 'BASE', 'IVA', 'TOTAL', 'ESTADO', ...(isAdmin ? ['ACCIONES'] : [])].map((h, i) => (
                         <th key={i} style={{
                           padding: '8px 10px',
                           textAlign: (i >= 4 && i <= 6) ? 'right' : (i === 7 || i === 8) ? 'center' : 'left',
@@ -494,11 +494,11 @@ export const ComprasEnhanced = ({
                             <div style={{ fontSize: 10, color: C.yellow, marginTop: 2 }}>↳ {d.atipico}</div>
                           )}
                         </td>
-                        <td style={{ padding: '9px 10px', color: C.textMut, fontFamily: 'Consolas, monospace', fontSize: 11 }}>{d.ruc}</td>
+                        <td style={{ padding: '9px 10px', color: C.textMut, fontFamily: 'Consolas, monospace', fontSize: 11 }}>{d.nit}</td>
                         <td style={{ padding: '9px 10px', color: C.accent, fontFamily: 'Consolas, monospace', fontWeight: 700 }}>{d.documento}</td>
-                        <td style={{ padding: '9px 10px', textAlign: 'right', color: C.text, fontFamily: 'Consolas, monospace' }}>S/ {fmt(d.base)}</td>
-                        <td style={{ padding: '9px 10px', textAlign: 'right', color: C.textMut, fontFamily: 'Consolas, monospace' }}>S/ {fmt(d.igv)}</td>
-                        <td style={{ padding: '9px 10px', textAlign: 'right', color: C.green, fontFamily: 'Consolas, monospace', fontWeight: 700 }}>S/ {fmt(d.total)}</td>
+                        <td style={{ padding: '9px 10px', textAlign: 'right', color: C.text, fontFamily: 'Consolas, monospace' }}>$ {fmt(d.base)}</td>
+                        <td style={{ padding: '9px 10px', textAlign: 'right', color: C.textMut, fontFamily: 'Consolas, monospace' }}>$ {fmt(d.iva)}</td>
+                        <td style={{ padding: '9px 10px', textAlign: 'right', color: C.green, fontFamily: 'Consolas, monospace', fontWeight: 700 }}>$ {fmt(d.total)}</td>
                         <td style={{ padding: '9px 10px', textAlign: 'center' }}>
                           <DocStatusBadge status={d.estado} />
                         </td>
@@ -536,13 +536,13 @@ export const ComprasEnhanced = ({
                         TOTALES
                       </td>
                       <td style={{ padding: '9px 10px', textAlign: 'right', fontWeight: 800, color: C.text, fontFamily: 'Consolas, monospace' }}>
-                        S/ {fmt(kpis.totalBase)}
+                        $ {fmt(kpis.totalBase)}
                       </td>
                       <td style={{ padding: '9px 10px', textAlign: 'right', fontWeight: 800, color: C.textMut, fontFamily: 'Consolas, monospace' }}>
-                        S/ {fmt(kpis.totalIgv)}
+                        $ {fmt(kpis.totalIva)}
                       </td>
                       <td style={{ padding: '9px 10px', textAlign: 'right', fontWeight: 900, color: C.green, fontFamily: 'Consolas, monospace', fontSize: 13 }}>
-                        S/ {fmt(kpis.total)}
+                        $ {fmt(kpis.total)}
                       </td>
                       <td />
                       {isAdmin && <td />}
@@ -562,7 +562,7 @@ export const ComprasEnhanced = ({
                   <span style={{ fontSize: 14 }}>🍩</span>
                   <span style={{ fontSize: 12, fontWeight: 700, color: C.text }}>Distribución · Base Imponible</span>
                 </div>
-                <Badge label="Por cuenta PCGE" type="neutral" />
+                <Badge label="Por cuenta PUC" type="neutral" />
               </div>
               <DonutChart slices={donutSlices} total={kpis.totalBase} />
             </div>
@@ -643,12 +643,12 @@ export const ComprasEnhanced = ({
               }}>
                 <span style={{ fontSize: 10, color: C.textMut }}>
                   Prom. mensual <span style={{ color: C.text, fontWeight: 700 }}>
-                    S/ {fmt(trend.reduce((s, t) => s + t.v, 0) / trend.length)}
+                    $ {fmt(trend.reduce((s, t) => s + t.v, 0) / trend.length)}
                   </span>
                 </span>
                 <span style={{ fontSize: 10, color: C.textMut }}>
                   Máx. <span style={{ color: C.purple, fontWeight: 700 }}>
-                    S/ {fmt(Math.max(...trend.map(t => t.v)))}
+                    $ {fmt(Math.max(...trend.map(t => t.v)))}
                   </span>
                 </span>
               </div>
@@ -668,11 +668,11 @@ export const ComprasEnhanced = ({
                   </p>
                   {[
                     ['Proveedor', sel.proveedor],
-                    ['RUC',       sel.ruc],
+                    ['NIT',       sel.nit],
                     ['Fecha',     sel.fecha],
-                    ['Base',      `S/ ${fmt(sel.base)}`],
-                    ['IGV',       `S/ ${fmt(sel.igv)}`],
-                    ['Total',     `S/ ${fmt(sel.total)}`],
+                    ['Base',      `$ ${fmt(sel.base)}`],
+                    ['IVA',       `$ ${fmt(sel.iva)}`],
+                    ['Total',     `$ ${fmt(sel.total)}`],
                     ['Cuenta',    `${sel.cuenta}xx`],
                   ].map(([k, v]) => (
                     <div key={k} style={{
@@ -681,7 +681,7 @@ export const ComprasEnhanced = ({
                       fontSize: 11,
                     }}>
                       <span style={{ color: C.textMut }}>{k}</span>
-                      <span style={{ color: C.text, fontWeight: 600, fontFamily: k === 'Base' || k === 'IGV' || k === 'Total' ? 'Consolas, monospace' : undefined }}>
+                      <span style={{ color: C.text, fontWeight: 600, fontFamily: k === 'Base' || k === 'IVA' || k === 'Total' ? 'Consolas, monospace' : undefined }}>
                         {v}
                       </span>
                     </div>
@@ -702,3 +702,4 @@ export const ComprasEnhanced = ({
 };
 
 export default ComprasEnhanced;
+
