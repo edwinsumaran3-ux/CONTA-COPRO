@@ -24,21 +24,21 @@ type WorkerForm = {
   regimen_laboral: string;
   area_centro_costo: string;
   estado_trabajador: 'ACTIVO' | 'CESADO' | 'SUSPENDIDO';
-  asignacion_familiar: string;
+  auxilio_transporte: string;
   horas_extras: string;
   bonificaciones: string;
   comisiones: string;
-  primas de servicios: string;
+  primas_servicios: string;
   cesantias: string;
   utilidades: string;
-  afp_onp_monto: string;
-  renta_quinta: string;
+  aporte_pension: string;
+  retefuente_nomina: string;
   adelantos: string;
   prestamos: string;
   faltas_tardanzas: string;
   aporte_salud: string;
-  sctr: string;
-  vida_ley: string;
+  fondo_solidaridad: string;
+  libranzas: string;
   dias_trabajados: string;
   vacaciones_pendientes: string;
 };
@@ -120,24 +120,24 @@ const emptyForm: WorkerForm = {
   sueldo_pactado: '0.00',
   pension_system: 'FONDO_PENSION',
   habilidades_clave: '',
-  regimen_laboral: '728',
+  regimen_laboral: 'CST',
   area_centro_costo: 'LIM-ADM',
   estado_trabajador: 'ACTIVO',
-  asignacion_familiar: '0.00',
+  auxilio_transporte: '0.00',
   horas_extras: '0.00',
   bonificaciones: '0.00',
   comisiones: '0.00',
-  primas de servicios: '0.00',
+  primas_servicios: '0.00',
   cesantias: '0.00',
   utilidades: '0.00',
-  afp_onp_monto: '0.00',
-  renta_quinta: '0.00',
+  aporte_pension: '0.00',
+  retefuente_nomina: '0.00',
   adelantos: '0.00',
   prestamos: '0.00',
   faltas_tardanzas: '0.00',
   aporte_salud: '0.00',
-  sctr: '0.00',
-  vida_ley: '0.00',
+  fondo_solidaridad: '0.00',
+  libranzas: '0.00',
   dias_trabajados: '30',
   vacaciones_pendientes: '0',
 };
@@ -161,7 +161,7 @@ const hiringRequirements: RequirementItem[] = [
   { id: 'antecedentes_penales', category: 'Legal', name: 'Antecedentes penales', note: 'Emision no mayor a 90 dias', required: true },
   { id: 'antecedentes_judiciales', category: 'Legal', name: 'Antecedentes judiciales', note: 'Segun politica del puesto', required: true },
   { id: 'declaracion_jurada_domicilio', category: 'Laboral', name: 'Declaracion jurada de domicilio', note: 'Direccion actual y trazabilidad REGISTRADURIA', required: true },
-  { id: 'ficha_pension', category: 'Laboral', name: 'Ficha de afiliacion a fondo de pensiones', note: 'Sistema pensionario y CUSPP si aplica', required: true },
+  { id: 'ficha_pension', category: 'Laboral', name: 'Ficha de afiliacion a fondo de pensiones', note: 'Sistema pensionario y numero de afiliacion al fondo si aplica', required: true },
   { id: 'cuenta_bancaria_haberes', category: 'Laboral', name: 'Cuenta bancaria de haberes', note: 'cuenta bancaria o cuenta sueldo validada', required: true },
 ];
 
@@ -341,8 +341,8 @@ const toPayrollNumber = (value: string | number | undefined | null) => {
   return Number.isFinite(parsed) ? parsed : 0;
 };
 
-const formatPEN = (value: number) =>
-  `$ ${value.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+const formatCOP = (value: number) =>
+  `$ ${value.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 const normalizeWorkerStatus = (value: unknown): WorkerForm['estado_trabajador'] => {
   const normalized = String(value ?? 'ACTIVO').toUpperCase();
@@ -542,24 +542,24 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
           sueldo_pactado: String(item.sueldo_pactado ?? '0.00'),
           pension_system: String(item.pension_system ?? 'FONDO_PENSION'),
           habilidades_clave: Array.isArray(item.habilidades_clave) ? (item.habilidades_clave as string[]).join(', ') : String(item.habilidades_clave ?? ''),
-          regimen_laboral: String(item.regimen_laboral ?? '728'),
+          regimen_laboral: String(item.regimen_laboral ?? 'CST'),
           area_centro_costo: String(item.area_centro_costo ?? 'LIM-ADM'),
           estado_trabajador: normalizeWorkerStatus(item.estado_trabajador),
-          asignacion_familiar: String(item.asignacion_familiar ?? '0.00'),
+          auxilio_transporte: String(item.auxilio_transporte ?? '0.00'),
           horas_extras: String(item.horas_extras ?? '0.00'),
           bonificaciones: String(item.bonificaciones ?? '0.00'),
           comisiones: String(item.comisiones ?? '0.00'),
-          primas de servicios: String(item.primas de servicios ?? '0.00'),
+          primas_servicios: String(item.primas_servicios ?? '0.00'),
           cesantias: String(item.cesantias ?? '0.00'),
           utilidades: String(item.utilidades ?? '0.00'),
-          afp_onp_monto: String(item.afp_onp_monto ?? '0.00'),
-          renta_quinta: String(item.renta_quinta ?? '0.00'),
+          aporte_pension: String(item.aporte_pension ?? '0.00'),
+          retefuente_nomina: String(item.retefuente_nomina ?? '0.00'),
           adelantos: String(item.adelantos ?? '0.00'),
           prestamos: String(item.prestamos ?? '0.00'),
           faltas_tardanzas: String(item.faltas_tardanzas ?? '0.00'),
           aporte_salud: String(item.aporte_salud ?? '0.00'),
-          sctr: String(item.sctr ?? '0.00'),
-          vida_ley: String(item.vida_ley ?? '0.00'),
+          fondo_solidaridad: String(item.fondo_solidaridad ?? '0.00'),
+          libranzas: String(item.libranzas ?? '0.00'),
           dias_trabajados: String(item.dias_trabajados ?? '30'),
           vacaciones_pendientes: String(item.vacaciones_pendientes ?? '0'),
           id: String(item.worker_id ?? item.id ?? crypto.randomUUID()),
@@ -624,8 +624,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
       // Auto-calculate derived financial fields from extracted salary
       const extractedSalary = Number.parseFloat(String(worker.sueldo_pactado || '0')) || 0;
       const extractedPension = String(worker.pension_system || 'FONDO_PENSION').toUpperCase();
-      const pensionRate = extractedPension === 'COLPENSIONES' ? 0.13 : 0.1334;
-      const autoEPS = extractedSalary > 0 ? (extractedSalary * 0.09).toFixed(2) : null;
+      const pensionRate = 0.04; // Aporte empleado 4% (Ley 100 de 1993)
+      const autoEPS = extractedSalary > 0 ? (extractedSalary * 0.04).toFixed(2) : null;
       const autoPension = extractedSalary > 0 ? (extractedSalary * pensionRate).toFixed(2) : null;
 
       const nextRequirements = buildRequirementRecordsFromExtraction(
@@ -661,7 +661,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
         habilidades_clave: Array.isArray(worker.habilidades_clave) ? worker.habilidades_clave.join(', ') : '',
         // Auto-calculated from extracted salary (pixel-to-field mapping)
         ...(autoEPS !== null ? { aporte_salud: autoEPS } : {}),
-        ...(autoPension !== null ? { afp_onp_monto: autoPension } : {}),
+        ...(autoPension !== null ? { aporte_pension: autoPension } : {}),
       }));
       setRequirementRecords(nextRequirements);
       const batchAlerts = batch.length > 1
@@ -944,15 +944,15 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
   const totals = useMemo(() => {
     const ingresos = 
       toPayrollNumber(form.sueldo_pactado) + 
-      toPayrollNumber(form.asignacion_familiar) + 
+      toPayrollNumber(form.auxilio_transporte) + 
       toPayrollNumber(form.horas_extras) + 
       toPayrollNumber(form.bonificaciones) +
       toPayrollNumber(form.comisiones) +
-      toPayrollNumber(form.primas de servicios);
+      toPayrollNumber(form.primas_servicios);
     
     const descuentos = 
-      toPayrollNumber(form.afp_onp_monto) + 
-      toPayrollNumber(form.renta_quinta) + 
+      toPayrollNumber(form.aporte_pension) + 
+      toPayrollNumber(form.retefuente_nomina) + 
       toPayrollNumber(form.adelantos) + 
       toPayrollNumber(form.prestamos) +
       toPayrollNumber(form.faltas_tardanzas);
@@ -1154,11 +1154,11 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
             <div className="hr-section-divider">Remuneraciones y beneficios</div>
             <div className="hr-form-grid">
               <Field label="Sueldo basico"><Input value={form.sueldo_pactado} onChange={(_, data) => updateField('sueldo_pactado', data.value)} /></Field>
-              <Field label="Asignacion familiar"><Input value={form.asignacion_familiar} onChange={(_, data) => updateField('asignacion_familiar', data.value)} /></Field>
+              <Field label="Auxilio de transporte"><Input value={form.auxilio_transporte} onChange={(_, data) => updateField('auxilio_transporte', data.value)} /></Field>
               <Field label="Horas extras"><Input value={form.horas_extras} onChange={(_, data) => updateField('horas_extras', data.value)} /></Field>
               <Field label="Bonificaciones"><Input value={form.bonificaciones} onChange={(_, data) => updateField('bonificaciones', data.value)} /></Field>
               <Field label="Comisiones"><Input value={form.comisiones} onChange={(_, data) => updateField('comisiones', data.value)} /></Field>
-              <Field label="Primas de servicios"><Input value={form.primas de servicios} onChange={(_, data) => updateField('primas de servicios', data.value)} /></Field>
+              <Field label="Primas de servicios"><Input value={form.primas_servicios} onChange={(_, data) => updateField(primas_servicios, data.value)} /></Field>
               <Field label="CESANTIAS"><Input value={form.cesantias} onChange={(_, data) => updateField('cesantias', data.value)} /></Field>
               <Field label="Utilidades"><Input value={form.utilidades} onChange={(_, data) => updateField('utilidades', data.value)} /></Field>
             </div>
@@ -1168,14 +1168,14 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
             <div className="hr-section-divider">Descuentos y aportes</div>
             <div className="hr-form-grid">
               <Field label="Sistema pensionario"><Input value={form.pension_system} onChange={(_, data) => updateField('pension_system', data.value)} /></Field>
-              <Field label="Monto FONDO_PENSION/COLPENSIONES"><Input value={form.afp_onp_monto} onChange={(_, data) => updateField('afp_onp_monto', data.value)} /></Field>
-              <Field label="Renta quinta"><Input value={form.renta_quinta} onChange={(_, data) => updateField('renta_quinta', data.value)} /></Field>
+              <Field label="Aporte a pension (empleado)"><Input value={form.aporte_pension} onChange={(_, data) => updateField('aporte_pension', data.value)} /></Field>
+              <Field label="Retefuente nomina"><Input value={form.retefuente_nomina} onChange={(_, data) => updateField('retefuente_nomina', data.value)} /></Field>
               <Field label="Adelantos"><Input value={form.adelantos} onChange={(_, data) => updateField('adelantos', data.value)} /></Field>
               <Field label="Prestamos"><Input value={form.prestamos} onChange={(_, data) => updateField('prestamos', data.value)} /></Field>
               <Field label="Faltas / tardanzas"><Input value={form.faltas_tardanzas} onChange={(_, data) => updateField('faltas_tardanzas', data.value)} /></Field>
               <Field label="EPS"><Input value={form.aporte_salud} onChange={(_, data) => updateField('aporte_salud', data.value)} /></Field>
-              <Field label="SCTR"><Input value={form.sctr} onChange={(_, data) => updateField('sctr', data.value)} /></Field>
-              <Field label="Vida Ley"><Input value={form.vida_ley} onChange={(_, data) => updateField('vida_ley', data.value)} /></Field>
+              <Field label="Fondo solidaridad pensional"><Input value={form.fondo_solidaridad} onChange={(_, data) => updateField('fondo_solidaridad', data.value)} /></Field>
+              <Field label="Libranzas"><Input value={form.libranzas} onChange={(_, data) => updateField('libranzas', data.value)} /></Field>
             </div>
           </div>
 
@@ -1627,11 +1627,11 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                   <span>📈</span> Ingresos
                 </h3>
                 <p><span>Sueldo básico</span><strong style={{ color: '#3fb950' }}>{formatCOP(toPayrollNumber(form.sueldo_pactado || selectedWorker?.sueldo_pactado))}</strong></p>
-                <p><span>Asignación familiar</span><strong>{formatCOP(toPayrollNumber(form.asignacion_familiar))}</strong></p>
+                <p><span>Auxilio de transporte</span><strong>{formatCOP(toPayrollNumber(form.auxilio_transporte))}</strong></p>
                 <p><span>Horas extras</span><strong>{formatCOP(toPayrollNumber(form.horas_extras))}</strong></p>
                 <p><span>Bonificaciones</span><strong>{formatCOP(toPayrollNumber(form.bonificaciones))}</strong></p>
                 <p><span>Comisiones</span><strong>{formatCOP(toPayrollNumber(form.comisiones))}</strong></p>
-                <p><span>Primas de servicios</span><strong>{formatCOP(toPayrollNumber(form.primas de servicios))}</strong></p>
+                <p><span>Primas de servicios</span><strong>{formatCOP(toPayrollNumber(form.primas_servicios))}</strong></p>
                 <footer style={{ background: 'rgba(63,185,80,0.1)', borderTop: '2px solid #3fb950' }}>
                   <span>Total ingresos</span>
                   <strong style={{ color: '#3fb950', fontSize: 15 }}>{formatCOP(totals.ingresos)}</strong>
@@ -1641,8 +1641,8 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
                 <h3 style={{ background: 'linear-gradient(90deg, #b91c1c, #dc2626)', display: 'flex', alignItems: 'center', gap: 6 }}>
                   <span>📉</span> Descuentos
                 </h3>
-                <p><span>FONDO_PENSION / COLPENSIONES</span><strong style={{ color: '#f85149' }}>{formatCOP(toPayrollNumber(form.afp_onp_monto))}</strong></p>
-                <p><span>Renta quinta</span><strong>{formatCOP(toPayrollNumber(form.renta_quinta))}</strong></p>
+                <p><span>FONDO_PENSION / COLPENSIONES</span><strong style={{ color: '#f85149' }}>{formatCOP(toPayrollNumber(form.aporte_pension))}</strong></p>
+                <p><span>Retefuente nomina</span><strong>{formatCOP(toPayrollNumber(form.retefuente_nomina))}</strong></p>
                 <p><span>Adelantos</span><strong>{formatCOP(toPayrollNumber(form.adelantos))}</strong></p>
                 <p><span>Préstamos</span><strong>{formatCOP(toPayrollNumber(form.prestamos))}</strong></p>
                 <p><span>Faltas / tardanzas</span><strong>{formatCOP(toPayrollNumber(form.faltas_tardanzas))}</strong></p>

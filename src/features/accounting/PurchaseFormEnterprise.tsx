@@ -334,15 +334,15 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
     return { accountCode: '519595', accountName: 'Moras, recargos e intereses por servicios', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Mora, penalidad o recargo separado del servicio principal. Deducibilidad e IVA sujetos a revisión.', aiConfidence: 0.86, aiReason: 'Mora, recargo o penalidad.', requiresReview: true };
   }
 
-  // Distribución obligatoria por tipo de gasto al centro de costo correcto (PUC PE)
-  if (/AGUA|ALCANTARILLADO|SEDAPAL|LUZ|ELECTRICIDAD|ENEL|LUZ DEL SUR|ENERGIA|GAS|INTERNET|TELEFON|CARGO FIJO/.test(text)) {
+  // Distribución obligatoria por tipo de gasto al centro de costo correcto (PUC CO)
+  if (/AGUA|ACUEDUCTO|ALCANTARILLADO|EPM|EMCALI|LUZ|ELECTRICIDAD|CODENSA|ENEL|ENERGIA|GAS|INTERNET|TELEFON|CARGO FIJO|CLARO|MOVISTAR|TIGO/.test(text)) {
     return { accountCode: '636101', accountName: 'Servicios básicos', costCenter: 'LIM-ADM', taxTreatment: 'IVA crédito fiscal si cumple causalidad, comprobante válido, fehaciencia y anotación oportuna', aiConfidence: 0.95, aiReason: 'Servicio básico identificado por proveedor/descripción.', requiresReview: false };
   }
   if (/ASESORIA|CONSULTORIA|CONSULTOR|SERVICIO PROFESIONAL|HONORARIO|AUDITORIA|LEGAL|CONTABLE/.test(text)) {
     return { accountCode: '632101', accountName: 'Asesoría y consultoría', costCenter: 'LIM-ADM', taxTreatment: 'Gasto deducible sujeto a causalidad, sustento, fehaciencia y bancarización si corresponde', aiConfidence: 0.91, aiReason: 'Servicio profesional o consultoría.', requiresReview: false };
   }
   if (/FLETE|TRANSPORTE|DELIVERY|COURIER|MOVILIDAD|TRASLADO|CARGA|ENVIO/.test(text)) {
-    return { accountCode: '624101', accountName: 'Transportes y fletes', costCenter: 'LOG-ALM', taxTreatment: 'Evaluar detracción si corresponde al servicio de transporte', aiConfidence: 0.9, aiReason: 'Gasto de transporte/flete.', requiresReview: false };
+    return { accountCode: '624101', accountName: 'Transportes y fletes', costCenter: 'LOG-ALM', taxTreatment: 'Evaluar retención en la fuente (art. 395 E.T.) si aplica al servicio de transporte', aiConfidence: 0.9, aiReason: 'Gasto de transporte/flete.', requiresReview: false };
   }
   if (/MANTENIMIENTO|REPARACION|SOPORTE|TECNICO|SERVICIO TECNICO/.test(text)) {
     return { accountCode: '634101', accountName: 'Mantenimiento y reparaciones', costCenter: 'LIM-ADM', taxTreatment: 'Gasto deducible si está vinculado a bienes del negocio y existe sustento', aiConfidence: 0.88, aiReason: 'Mantenimiento o reparación.', requiresReview: false };
@@ -350,11 +350,11 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
   if (/UTILES|SUMINISTRO|MATERIAL|LIMPIEZA|OFICINA|PAPEL|TONER|TINTA/.test(text)) {
     return { accountCode: '656101', accountName: 'Suministros diversos', costCenter: 'LIM-ADM', taxTreatment: 'Gasto operativo deducible si cumple causalidad y sustento', aiConfidence: 0.87, aiReason: 'Suministros de operación/oficina.', requiresReview: false };
   }
-  if (/PUBLICIDAD|MARKETING|ANUNCIO|CAMPAÑA|DISEÑO|REDE$ .test(text)) {
+  if (/PUBLICIDAD|MARKETING|ANUNCIO|CAMPAÑA|DISEÑO|REDES SOCIALES/.test(text)) {
     return { accountCode: '637101', accountName: 'Publicidad y marketing', costCenter: 'LIM-COM', taxTreatment: 'Deducible si acredita necesidad comercial, contrato/orden y sustento documental', aiConfidence: 0.88, aiReason: 'Publicidad o marketing.', requiresReview: false };
   }
   if (/ALQUILER|ARRENDAMIENTO|RENTA|LOCAL|OFICINA/.test(text)) {
-    return { accountCode: '635101', accountName: 'Alquileres', costCenter: 'LIM-ADM', taxTreatment: 'Revisar detracción, contrato y bancarización según corresponda', aiConfidence: 0.9, aiReason: 'Alquiler/arrendamiento.', requiresReview: false };
+    return { accountCode: '635101', accountName: 'Alquileres', costCenter: 'LIM-ADM', taxTreatment: 'Revisar retención de arrendamientos (art. 394 E.T.), contrato y bancarización según corresponda', aiConfidence: 0.9, aiReason: 'Alquiler/arrendamiento.', requiresReview: false };
   }
   if (/LAPTOP|COMPUTADORA|IMPRESORA|MAQUINA|EQUIPO|MOBILIARIO|ACTIVO|VEHICULO/.test(text)) {
     return { accountCode: '336101', accountName: 'Activo fijo - equipos diversos', costCenter: 'LIM-ADM', taxTreatment: 'No enviar directo a gasto; activar y depreciar si supera política de capitalización', aiConfidence: 0.82, aiReason: 'Posible activo fijo. Requiere revisión de capitalización.', requiresReview: true };

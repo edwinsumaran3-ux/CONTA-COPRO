@@ -4,6 +4,8 @@
   "private": true,
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
+    "postinstall": "node node_modules/esbuild/install.js || exit 0",
+    "prebuild": "node node_modules/esbuild/install.js || exit 0",
     "build": "vite build",
     "build:fast": "vite build",
     "preview": "vite preview --host 0.0.0.0 --port 4173"
