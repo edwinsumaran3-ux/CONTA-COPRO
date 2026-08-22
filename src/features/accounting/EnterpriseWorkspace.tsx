@@ -34,9 +34,9 @@ const SaleFormEnterprise     = lazy(() => import('./SaleFormEnterprise').then(m 
 const MassiveUpload          = lazy(() => import('./MassiveUpload').then(m => ({ default: m.MassiveUpload })));
 const PurchaseFormEnterprise = lazy(() => import('./PurchaseFormEnterprise').then(m => ({ default: m.PurchaseFormEnterprise })));
 const ApiConfigPanel         = lazy(() => import('../settings/ApiConfigPanel').then(m => ({ default: m.ApiConfigPanel })));
-const DianMonitor           = lazy(() => import('./DianMonitor').then(m => ({ default: m.DianMonitor })).then(m => ({ default: m.DianMonitor })));
-const DeclaracionMensual     = lazy(() => import('./DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })).then(m => ({ default: m.DeclaracionMensual })));
-const DIANPortalHub         = lazy(() => import('./DianPortalHub').then(m => ({ default: m.DianPortalHub })).then(m => ({ default: m.DIANPortalHub })));
+const DianMonitor           = lazy(() => import('./DianMonitor').then(m => ({ default: m.DianMonitor })));
+const DeclaracionMensual     = lazy(() => import('./DeclaracionMensual').then(m => ({ default: m.DeclaracionMensual })));
+const DIANPortalHub         = lazy(() => import('./DianPortalHub').then(m => ({ default: m.DianPortalHub })));
 const AuditHealthDashboard   = lazy(() => import('../audit/AuditHealthDashboard').then(m => ({ default: m.AuditHealthDashboard })));
 const ComprasEnhanced        = lazy(() => import('./ComprasEnhanced').then(m => ({ default: m.ComprasEnhanced })));
 const PayrollGrid            = lazy(() => import('../payroll/PayrollGrid').then(m => ({ default: m.PayrollGrid })));
@@ -102,6 +102,7 @@ type PurchaseForm = {
   iva: string;
   expenseAccount: string;
   costCenter: string;
+  paymentType: 'CONTADO' | 'CREDITO';
 };
 
 
@@ -218,7 +219,7 @@ const statusLabel = (status?: string) => {
 
 const formatMoney = (value: string | number | undefined | null) => {
   const amount = toNumber(value);
-  return amount.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return amount.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 };
 
 
@@ -407,7 +408,7 @@ const NegociosPanel = ({ onClose }: { onClose: () => void }) => {
             </div>
             <div>
               <label style={{ display:'block', fontSize:10, color:'#6e93b8', marginBottom:3, textTransform:'uppercase', letterSpacing:'0.06em' }}>Razón social</label>
-              <input value={nNombre} onChange={e => { setNNombre(e.target.value); setNErr(''); }} placeholder="EMPRESA SAC" style={inp2} />
+              <input value={nNombre} onChange={e => { setNNombre(e.target.value); setNErr(''); }} placeholder="EMPRESA SAS" style={inp2} />
             </div>
           </div>
           <div style={{ marginBottom:10 }}>
@@ -528,7 +529,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
 
       CONTA_PRO:
         'Bienvenido Edwin. Estás en modo administrador total de CONTA PRO. ' +
-        'Desde aquí controlas todos los clientes, validas los pagos por Yape y Plin, ' +
+        'Desde aquí controlas todos los clientes, validas los pagos por Nequi y DaviPlata, ' +
         'gestionas los códigos de acceso únicos y monitoras el consumo de inteligencia artificial. ' +
         'El sistema está operando correctamente.',
 
@@ -550,12 +551,12 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         const voice =
           voices.find(v => v.lang.startsWith('es') && /google/i.test(v.name) && /male|hombre|jorge|pablo|diego/i.test(v.name)) ||
           voices.find(v => v.lang.startsWith('es') && /google/i.test(v.name)) ||
-          voices.find(v => v.lang === 'es-PE') ||
+          voices.find(v => v.lang === 'es-CO') ||
           voices.find(v => v.lang.startsWith('es'));
 
         const utter = new SpeechSynthesisUtterance(text);
         if (voice) utter.voice = voice;
-        utter.lang   = 'es-PE';
+        utter.lang   = 'es-CO';
         utter.rate   = 0.91;
         utter.pitch  = 0.88;
         utter.volume = 0.82;
@@ -654,7 +655,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
 
     const sumCredit = (arr: JournalRow[]) => arr.reduce((s, r) => s + toNumber(r.credit), 0);
     const sumDebit = (arr: JournalRow[]) => arr.reduce((s, r) => s + toNumber(r.debit), 0);
-    const f = (v: number) => `$ ${v.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    const f = (v: number) => `$ ${v.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
     const empty = rows.length === 0;
 
     return [
@@ -1092,7 +1093,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       const subtotal = toNumber(salePayload.subtotal ?? formSource.subtotal);
       const iva = toNumber(salePayload.iva ?? formSource.iva);
       const total = toNumber(salePayload.total ?? subtotal + iva);
-      const entryDate = salePayload.issueDate || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+      const entryDate = salePayload.issueDate || new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
       const postingPeriod = periodFromIsoDate(entryDate);
 
       const payload = {
@@ -1184,7 +1185,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       const iva = toNumber(purchasePayload?.iva ?? formSource.iva);
       const total = toNumber(purchasePayload?.total ?? subtotal + iva);
       // Fecha de registro = HOY en hora Colombia (UTC-5), no UTC
-      const entryDate = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' });
+      const entryDate = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
       // Fecha de emisión del comprobante = la que leyó la IA o ingresó el usuario
       const issueDate = purchasePayload?.issueDate || entryDate;
       const postingPeriod = periodFromIsoDate(entryDate);

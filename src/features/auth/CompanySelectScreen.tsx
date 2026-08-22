@@ -204,7 +204,7 @@ export const CompanySelectScreen: React.FC<Props> = ({ userPlan, displayName, on
               <div>
                 <label style={{ display: 'block', fontSize: 10, color: C.muted, marginBottom: 5, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Razón social *</label>
                 <input value={nombre} onChange={e => { setNombre(e.target.value); setError(''); }}
-                  placeholder="EMPRESA SAC" style={inp} />
+                  placeholder="EMPRESA SAS" style={inp} />
               </div>
             </div>
             <div style={{ marginBottom: 16 }}>

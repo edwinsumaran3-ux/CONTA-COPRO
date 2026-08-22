@@ -267,7 +267,8 @@ class LedgerPostingService:
 
     _CONTADO_KEYWORDS = frozenset({
         "contado", "efectivo", "transferencia", "deposito", "cheque",
-        "tarjeta", "visa", "mastercard", "yape", "plin", "inmediato", "cash",
+        "tarjeta", "visa", "mastercard", "nequi", "daviplata", "pse",
+        "bre-b", "breb", "bancolombia", "davivienda", "inmediato", "cash",
     })
 
     def _detect_payment_type(self, purchase_data: dict) -> str:

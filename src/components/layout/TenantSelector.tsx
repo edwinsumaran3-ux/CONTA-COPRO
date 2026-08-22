@@ -104,7 +104,7 @@ export const TenantSelector = () => {
             </div>
             <div>
               <label style={{ fontSize: 10, color: '#7da3c4', display: 'block', marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Razón social</label>
-              <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="EMPRESA SAC" style={inp} />
+              <input value={nombre} onChange={e => setNombre(e.target.value)} placeholder="EMPRESA SAS" style={inp} />
             </div>
             <div>
               <label style={{ fontSize: 10, color: '#7da3c4', display: 'block', marginBottom: 3, textTransform: 'uppercase', letterSpacing: '0.06em' }}>Rubro</label>

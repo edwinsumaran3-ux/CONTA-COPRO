@@ -155,13 +155,13 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
         documentos_base=[
             "NIC 18 / NIIF 15 (Ingresos)",
             "PUC (Notas de Crédito/Débito)",
-            "Reglamento de Comprobantes de Pago",
+            "Resolucion DIAN de Facturacion Electronica",
         ],
         validaciones_requeridas=[
             "documento_original_identificado",
             "nota_credito_debito_tipo_correcto",
             "revercion_mantiene_trazabilidad",
-            "igv_reversado_correctamente",
+            "iva_reversado_correctamente",
         ],
         cuenta_por_defecto=None,
     ),

@@ -326,12 +326,12 @@ const speakPlan = (planId: string) => {
     const voice =
       voices.find(v => v.lang.startsWith('es') && /google/i.test(v.name) && /male|hombre|jorge|pablo|diego/i.test(v.name)) ||
       voices.find(v => v.lang.startsWith('es') && /google/i.test(v.name)) ||
-      voices.find(v => v.lang === 'es-PE') ||
+      voices.find(v => v.lang === 'es-CO') ||
       voices.find(v => v.lang.startsWith('es'));
 
     const utter = new SpeechSynthesisUtterance(text);
     if (voice) utter.voice = voice;
-    utter.lang   = 'es-PE';
+    utter.lang   = 'es-CO';
     utter.rate   = 0.91;
     utter.pitch  = 0.88;
     utter.volume = 0.85;
@@ -586,7 +586,7 @@ export const PlanSelectorModal: React.FC<Props> = ({ defaultType, onSelect, onCl
               <span key={i} style={{ fontSize: 11, color: C.dim }}>{f}</span>
             ))}
           </div>
-          <span style={{ fontSize: 11, color: C.dim }}>Pagos: Yape · Plin · Transferencia</span>
+          <span style={{ fontSize: 11, color: C.dim }}>Pagos: Nequi · DaviPlata · Transferencia</span>
         </div>
       </div>
     </>

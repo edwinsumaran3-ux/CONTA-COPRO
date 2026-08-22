@@ -1,7 +1,7 @@
 ﻿/**
  * OwnerDashboard — Panel exclusivo del dueño CONTA_PRO
  * Visible solo con plan CONTA_PRO (superadmin)
- * Secciones: KPIs · Pagos Yape/Plin · Clientes · Códigos únicos · Consumo IA · Alertas
+ * Secciones: KPIs · Pagos Nequi/DaviPlata · Clientes · Códigos únicos · Consumo IA · Alertas
  */
 import React, { useMemo, useState } from 'react';
 
@@ -37,7 +37,7 @@ interface PendingPayment {
   nit: string;
   plan: string;
   monto: number;
-  metodo: 'YAPE' | 'PLIN' | 'TRANSFERENCIA';
+  metodo: 'NEQUI' | 'DAVIPLATA' | 'TRANSFERENCIA';
   referencia: string;
   telefono: string;
   status: PaymentStatus;
@@ -89,8 +89,8 @@ const DEMO_CODIGOS: AccessCode[] = [];
 const DEMO_ALERTAS: Alert[] = [];
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
-const fmt = (n: number) => n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtInt = (n: number) => n.toLocaleString('es-PE');
+const fmt = (n: number) => n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtInt = (n: number) => n.toLocaleString('es-CO');
 
 const planColor = (plan: string): string => {
   if (plan.includes('MAESTRO')) return C.purple;
@@ -117,8 +117,8 @@ const Badge = ({ label, color }: { label: string; color: string }) => (
   }}>{label}</span>
 );
 
-const metodoBadge = (m: 'YAPE' | 'PLIN' | 'TRANSFERENCIA') => {
-  const map = { YAPE: '#7c3aed', PLIN: '#0ea5e9', TRANSFERENCIA: C.muted };
+const metodoBadge = (m: 'NEQUI' | 'DAVIPLATA' | 'TRANSFERENCIA') => {
+  const map = { NEQUI: '#c6007e', DAVIPLATA: '#e4002b', TRANSFERENCIA: C.muted };
   return <Badge label={m} color={map[m]} />;
 };
 
@@ -275,7 +275,7 @@ export const OwnerDashboard = () => {
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 12 }}>
               <KpiCard icon="👥" label="Total clientes" value={String(kpis.totalClientes)} sub={`${kpis.activos} activos · ${kpis.trials} en trial`} color={C.accent} />
               <KpiCard icon="💰" label="Ingresos del mes" value={`$ ${fmt(kpis.ingresosMes)}`} sub="Pagos aprobados" color={C.green} />
-              <KpiCard icon="⏳" label="Pagos pendientes" value={String(kpis.pendientes)} sub="Yape · Plin · Transferencia" color={C.yellow} alert={kpis.pendientes > 0} />
+              <KpiCard icon="⏳" label="Pagos pendientes" value={String(kpis.pendientes)} sub="Nequi · DaviPlata · Transferencia" color={C.yellow} alert={kpis.pendientes > 0} />
               <KpiCard icon="🤖" label="Docs IA procesados" value={fmtInt(kpis.totalDocsIA)} sub="Este mes · todos los clientes" color={C.purple} />
               <KpiCard icon="🚨" label="Alertas críticas" value={String(kpis.alertasAlto)} sub={`${kpis.codBloqueados} códigos bloqueados`} color={C.red} alert={kpis.alertasAlto > 0} />
             </div>
@@ -288,7 +288,7 @@ export const OwnerDashboard = () => {
                   { plan: 'Maestro Empresa', count: clientes.filter(c => c.plan === 'MAESTRO_EMPRESA').length, color: C.purple },
                   { plan: 'Pro Empresa',     count: clientes.filter(c => c.plan === 'PRO_EMPRESA').length,     color: C.blue   },
                   { plan: 'Plus Empresa',    count: clientes.filter(c => c.plan === 'PLUS_EMPRESA').length,    color: C.accent },
-                  { plan: 'Pro Contador',    count: clientes.filter(c => c.plan === 'PRO_CONTADOR').length,    color: C.indigo || C.blue },
+                  { plan: 'Pro Contador',    count: clientes.filter(c => c.plan === 'PRO_CONTADOR').length,    color: C.accent },
                   { plan: 'Plus Contador',   count: clientes.filter(c => c.plan === 'PLUS_CONTADOR').length,   color: C.muted  },
                 ].filter(p => p.count > 0).map((p, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
@@ -348,7 +348,7 @@ export const OwnerDashboard = () => {
         {tab === 'PAGOS' && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: C.text }}>💰 Validación de Pagos — Yape · Plin · Transferencia</h2>
+              <h2 style={{ margin: 0, fontSize: 15, fontWeight: 800, color: C.text }}>💰 Validación de Pagos — Nequi · DaviPlata · Transferencia</h2>
               <Badge label={`${pagos.filter(p => p.status === 'PENDIENTE').length} pendientes`} color={C.yellow} />
             </div>
 
@@ -401,8 +401,8 @@ export const OwnerDashboard = () => {
             {/* Instrucciones de validación */}
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
               {[
-                { icon: '💜', title: 'Yape', steps: ['Verificar número de teléfono', 'Confirmar monto exacto', 'Validar código de operación YP-XXXXXXXXX', 'Aprobar y generar código de acceso'] },
-                { icon: '💙', title: 'Plin', steps: ['Verificar número de teléfono', 'Confirmar monto exacto', 'Validar código de operación PL-XXXXXXXXX', 'Aprobar y generar código de acceso'] },
+                { icon: '💜', title: 'Nequi', steps: ['Verificar número de celular Nequi', 'Confirmar monto exacto', 'Validar código de operación NQ-XXXXXXXXX', 'Aprobar y generar código de acceso'] },
+                { icon: '❤️', title: 'DaviPlata', steps: ['Verificar número de celular DaviPlata', 'Confirmar monto exacto', 'Validar código de operación DP-XXXXXXXXX', 'Aprobar y generar código de acceso'] },
                 { icon: '🏦', title: 'Transferencia', steps: ['Verificar número de operación', 'Confirmar monto en cuenta bancaria', 'Validar fecha de abono', 'Aprobar y generar código de acceso'] },
               ].map((m, i) => (
                 <div key={i} style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 10, padding: 14 }}>
@@ -720,7 +720,7 @@ export const OwnerDashboard = () => {
                     clientes: clientes.filter(c => c.plan === 'PLUS_CONTADOR').length,
                   },
                   {
-                    id: 'PRO',    name: 'Pro', price: '$129', period: '/mes', icon: '🚀', color: C.indigo || C.blue,
+                    id: 'PRO',    name: 'Pro', price: '$129', period: '/mes', icon: '🚀', color: C.blue,
                     negocios: 15, ia: '100 uso$mes', modulos: ['Contabilidad completa', 'Ventas', 'Compras', 'OCR Gemini', 'IA 100 doc$mes', 'BI avanzado', 'Reportes'],
                     restricciones: ['Sin inventario', 'Sin planillas'],
                     clientes: clientes.filter(c => c.plan === 'PRO_CONTADOR').length,
@@ -855,7 +855,7 @@ export const OwnerDashboard = () => {
                 <Badge label="SOLO TÚ" color={C.purple} />
               </div>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 8 }}>
-                {['Todos los módulos activos', 'IA ilimitada', 'Todos los clientes visibles', 'Validación de pagos Yape/Plin', 'Gestión de códigos únicos', 'Alertas del sistema', 'Configuración global', 'Sin fecha de vencimiento'].map((f, i) => (
+                {['Todos los módulos activos', 'IA ilimitada', 'Todos los clientes visibles', 'Validación de pagos Nequi/DaviPlata', 'Gestión de códigos únicos', 'Alertas del sistema', 'Configuración global', 'Sin fecha de vencimiento'].map((f, i) => (
                   <div key={i} style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 11, color: C.muted }}>
                     <span style={{ color: C.purple, fontWeight: 700 }}>⭐</span> {f}
                   </div>
@@ -872,7 +872,7 @@ export const OwnerDashboard = () => {
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 14 }}>
               {[
                 { title: '💰 Precios de planes', items: ['Plus Empresa: $ 149/mes', 'Pro Empresa: $ 249/mes', 'Maestro Empresa: A tratar', 'Plus Contador: $ 69/mes', 'Pro Contador: $ 99/mes', 'Maestro+: A tratar'] },
-                { title: '📱 Medios de pago activos', items: ['✅ Yape (validación manual)', '✅ Plin (validación manual)', '✅ Transferencia BCP/Interbank', '⬜ Culqi (tarjeta — próximamente)', '⬜ Izipay (POS virtual — próximamente)'] },
+                { title: '📱 Medios de pago activos', items: ['✅ Nequi (validación manual)', '✅ DaviPlata (validación manual)', '✅ Transferencia Bancolombia/Davivienda y botón PSE', '⬜ Bre-B (pagos instantáneos — próximamente)', '⬜ Wompi/Bold (tarjeta y POS virtual — próximamente)'] },
                 { title: '🤖 Límites de IA por plan', items: ['Trial: 0 doc$mes', 'Plus Empresa: 100 doc$mes', 'Pro Empresa: 200 doc$mes', 'Plus Contador: 50 doc$mes', 'Pro Contador: 100 doc$mes', 'Maestro: Ilimitado'] },
                 { title: '🔑 Reglas de códigos únicos', items: ['1 código por cliente al activar plan', 'Código no puede ser reutilizado', 'Máximo 2 IPs distintas por código', 'Bloqueo automático a la 3ra IP distinta', 'Alerta al dueño por intento duplicado'] },
               ].map((s, i) => (

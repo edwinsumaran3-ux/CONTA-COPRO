@@ -233,30 +233,30 @@ const GLOBAL_CSS = `
  
 // ─── DATOS DEMO ───────────────────────────────────────────────────────────────
 const WAREHOUSES = [
-  { id: "WH-LIM-01", name: "Almacén Lima Central", site: "Lima", cap: 92, occ: 74, type: "Principal" },
-  { id: "WH-LIM-02", name: "Almacén Materiales Sur", site: "Lima", cap: 60, occ: 88, type: "Materiales" },
-  { id: "WH-CAL-01", name: "Almacén Callao Puerto", site: "Callao", cap: 120, occ: 45, type: "Importaciones" },
-  { id: "WH-MAN-01", name: "Almacén Mantto. Equipos", site: "Lima", cap: 40, occ: 61, type: "Mantenimiento" },
-  { id: "WH-OBR-05", name: "Sub-almacén Obra #5", site: "Ica", cap: 20, occ: 95, type: "Proyecto" },
+  { id: "WH-BOG-01", name: "Almacén Bogotá Central", site: "Bogotá", cap: 92, occ: 74, type: "Principal" },
+  { id: "WH-MED-02", name: "Almacén Materiales Sur", site: "Medellín", cap: 60, occ: 88, type: "Materiales" },
+  { id: "WH-CTG-01", name: "Almacén Cartagena Puerto", site: "Cartagena", cap: 120, occ: 45, type: "Importaciones" },
+  { id: "WH-MAN-01", name: "Almacén Mantto. Equipos", site: "Bogotá", cap: 40, occ: 61, type: "Mantenimiento" },
+  { id: "WH-OBR-05", name: "Sub-almacén Obra #5", site: "Cali", cap: 20, occ: 95, type: "Proyecto" },
 ];
  
 const INVENTORY = [
-  { id:"SKU-0001", sku:"CABLE-THW-12", desc:"Cable THW-12 AWG x m", cat:"Consumible", wh:"WH-LIM-01", stock:4820, reorder:1000, unit:"m",  cost:2.35, abc:"A", status:"OK",     loc:"A-01-R03-L2" },
-  { id:"SKU-0002", sku:"DISCO-CORTE-4", desc:"Disco corte 4.5\" metal", cat:"Consumible", wh:"WH-LIM-01", stock:148,  reorder:200,  unit:"und",cost:3.80, abc:"B", status:"BAJO",  loc:"B-02-R01-L1" },
-  { id:"SKU-0003", sku:"EPP-CASCO-A",  desc:"Casco seguridad clase A", cat:"EPP",       wh:"WH-LIM-02", stock:312,  reorder:100,  unit:"und",cost:18.5, abc:"B", status:"OK",     loc:"C-01-R02-L3" },
+  { id:"SKU-0001", sku:"CABLE-THW-12", desc:"Cable THW-12 AWG x m", cat:"Consumible", wh:"WH-BOG-01", stock:4820, reorder:1000, unit:"m",  cost:2.35, abc:"A", status:"OK",     loc:"A-01-R03-L2" },
+  { id:"SKU-0002", sku:"DISCO-CORTE-4", desc:"Disco corte 4.5\" metal", cat:"Consumible", wh:"WH-BOG-01", stock:148,  reorder:200,  unit:"und",cost:3.80, abc:"B", status:"BAJO",  loc:"B-02-R01-L1" },
+  { id:"SKU-0003", sku:"EPP-CASCO-A",  desc:"Casco seguridad clase A", cat:"EPP",       wh:"WH-MED-02", stock:312,  reorder:100,  unit:"und",cost:18.5, abc:"B", status:"OK",     loc:"C-01-R02-L3" },
   { id:"SKU-0004", sku:"ACEITE-HYD-46",desc:"Aceite hidráulico ISO 46", cat:"Repuesto",  wh:"WH-MAN-01", stock:85,   reorder:120,  unit:"lt", cost:12.0, abc:"A", status:"BAJO",  loc:"D-03-R01-L2" },
   { id:"SKU-0005", sku:"MOTOR-BOMBA-3", desc:"Motor bomba centrif. 3HP",cat:"Repuesto",  wh:"WH-MAN-01", stock:2,    reorder:3,    unit:"und",cost:1850, abc:"A", status:"CRÍTICO",loc:"D-01-R01-L1" },
-  { id:"SKU-0006", sku:"TUBO-SCH40-2",  desc:"Tubo SCH40 2\" x 6m",    cat:"Material",  wh:"WH-LIM-02", stock:930,  reorder:200,  unit:"und",cost:45.0, abc:"A", status:"OK",     loc:"E-02-R04-L1" },
+  { id:"SKU-0006", sku:"TUBO-SCH40-2",  desc:"Tubo SCH40 2\" x 6m",    cat:"Material",  wh:"WH-MED-02", stock:930,  reorder:200,  unit:"und",cost:45.0, abc:"A", status:"OK",     loc:"E-02-R04-L1" },
   { id:"SKU-0007", sku:"GUANTE-SOLDR",  desc:"Guante soldadura cuero",  cat:"EPP",       wh:"WH-OBR-05", stock:24,   reorder:30,   unit:"par",cost:8.50, abc:"C", status:"BAJO",  loc:"F-01-R01-L1" },
-  { id:"SKU-0008", sku:"SOLDADORA-SYN", desc:"Soldadora Synergic 350A", cat:"Herramienta",wh:"WH-LIM-01",stock:4,   reorder:1,    unit:"und",cost:4200, abc:"A", status:"OK",     loc:"A-02-R01-L1" },
-  { id:"SKU-0009", sku:"AMOLADORA-7",   desc:"Amoladora angular 7\"",   cat:"Herramienta",wh:"WH-LIM-01",stock:8,   reorder:2,    unit:"und",cost:380,  abc:"B", status:"OK",     loc:"A-02-R01-L2" },
+  { id:"SKU-0008", sku:"SOLDADORA-SYN", desc:"Soldadora Synergic 350A", cat:"Herramienta",wh:"WH-BOG-01",stock:4,   reorder:1,    unit:"und",cost:4200, abc:"A", status:"OK",     loc:"A-02-R01-L1" },
+  { id:"SKU-0009", sku:"AMOLADORA-7",   desc:"Amoladora angular 7\"",   cat:"Herramienta",wh:"WH-BOG-01",stock:8,   reorder:2,    unit:"und",cost:380,  abc:"B", status:"OK",     loc:"A-02-R01-L2" },
   { id:"SKU-0010", sku:"GRUA-HIDRAUL",  desc:"Grúa hidráulica 2T",      cat:"Activo",    wh:"WH-MAN-01", stock:1,   reorder:1,    unit:"und",cost:18500,abc:"A", status:"MANT",   loc:"PATIO-01" },
 ];
  
 const TOOL_TOKENS = [
-  { id:"TKN-2026-0041", sku:"AMOLADORA-7",   tool:"Amoladora 7\" #SN-0041", worker:"Carlos Ramos",   cc:"CC-OBRAS-ICA", issued:"2026-05-12", due:"2026-05-19", status:"OVERDUE",    hours:52, maxHours:80 },
+  { id:"TKN-2026-0041", sku:"AMOLADORA-7",   tool:"Amoladora 7\" #SN-0041", worker:"Carlos Ramos",   cc:"CC-OBRAS-CAL", issued:"2026-05-12", due:"2026-05-19", status:"OVERDUE",    hours:52, maxHours:80 },
   { id:"TKN-2026-0038", sku:"SOLDADORA-SYN", tool:"Soldadora 350A #SN-0022",worker:"Pedro Llanos",   cc:"CC-MANTTO",    issued:"2026-05-15", due:"2026-05-22", status:"DUE_SOON",   hours:38, maxHours:80 },
-  { id:"TKN-2026-0039", sku:"AMOLADORA-7",   tool:"Amoladora 7\" #SN-0039", worker:"Rosa Quispe",    cc:"CC-OBRAS-ICA", issued:"2026-05-16", due:"2026-05-23", status:"IN_CUSTODY",  hours:21, maxHours:80 },
+  { id:"TKN-2026-0039", sku:"AMOLADORA-7",   tool:"Amoladora 7\" #SN-0039", worker:"Rosa Quispe",    cc:"CC-OBRAS-CAL", issued:"2026-05-16", due:"2026-05-23", status:"IN_CUSTODY",  hours:21, maxHours:80 },
   { id:"TKN-2026-0040", sku:"TALADRO-32",    tool:"Taladro percutor 32mm",   worker:"Luis Torres",   cc:"CC-ELECTRO",   issued:"2026-05-17", due:"2026-05-24", status:"IN_CUSTODY",  hours:9,  maxHours:60 },
   { id:"TKN-2026-0042", sku:"GRUA-HIDRAUL",  tool:"Grúa hidráulica 2T",      worker:"Almacén",       cc:"-",            issued:"2026-05-10", due:"—",          status:"MAINTENANCE", hours:200,maxHours:200 },
 ];
@@ -288,13 +288,13 @@ const ASIGNACIONES_ACTIVAS = [
 ];
 
 const MOVEMENTS = [
-  { id:"MOV-001", date:"2026-05-18", type:"261_GOODS_ISSUE_WORK_ORDER", sku:"CABLE-THW-12", qty:250, wh:"WH-LIM-01→WH-OBR-05", cc:"CC-OBRAS-ICA", user:"almacenero1", cost:587.50 },
-  { id:"MOV-002", date:"2026-05-18", type:"901_TOOL_CHECKOUT",          sku:"AMOLADORA-7",  qty:1,   wh:"WH-LIM-01",            cc:"CC-ELECTRO",   user:"almacenero2", cost:380.00 },
-  { id:"MOV-003", date:"2026-05-17", type:"101_GOODS_RECEIPT_PO",       sku:"TUBO-SCH40-2", qty:180, wh:"WH-LIM-02",            cc:"-",            user:"jefe.almacen", cost:8100.00 },
-  { id:"MOV-004", date:"2026-05-17", type:"902_TOOL_RETURN",            sku:"TALADRO-32",   qty:1,   wh:"WH-LIM-01",            cc:"CC-ELECTRO",   user:"almacenero1", cost:0 },
+  { id:"MOV-001", date:"2026-05-18", type:"261_GOODS_ISSUE_WORK_ORDER", sku:"CABLE-THW-12", qty:250, wh:"WH-BOG-01→WH-OBR-05", cc:"CC-OBRAS-CAL", user:"almacenero1", cost:587.50 },
+  { id:"MOV-002", date:"2026-05-18", type:"901_TOOL_CHECKOUT",          sku:"AMOLADORA-7",  qty:1,   wh:"WH-BOG-01",            cc:"CC-ELECTRO",   user:"almacenero2", cost:380.00 },
+  { id:"MOV-003", date:"2026-05-17", type:"101_GOODS_RECEIPT_PO",       sku:"TUBO-SCH40-2", qty:180, wh:"WH-MED-02",            cc:"-",            user:"jefe.almacen", cost:8100.00 },
+  { id:"MOV-004", date:"2026-05-17", type:"902_TOOL_RETURN",            sku:"TALADRO-32",   qty:1,   wh:"WH-BOG-01",            cc:"CC-ELECTRO",   user:"almacenero1", cost:0 },
   { id:"MOV-005", date:"2026-05-16", type:"201_GOODS_ISSUE_COST_CENTER",sku:"ACEITE-HYD-46",qty:15,  wh:"WH-MAN-01",            cc:"CC-MANTTO",    user:"tecnico.mant", cost:180.00 },
-  { id:"MOV-006", date:"2026-05-16", type:"701_PHYSICAL_COUNT_GAIN",    sku:"EPP-CASCO-A",  qty:5,   wh:"WH-LIM-02",            cc:"-",            user:"auditor",     cost:92.50 },
-  { id:"MOV-007", date:"2026-05-15", type:"903_TOOL_DAMAGE",            sku:"AMOLADORA-7",  qty:1,   wh:"WH-LIM-01",            cc:"CC-MANTTO",    user:"tecnico.mant", cost:-380.0 },
+  { id:"MOV-006", date:"2026-05-16", type:"701_PHYSICAL_COUNT_GAIN",    sku:"EPP-CASCO-A",  qty:5,   wh:"WH-MED-02",            cc:"-",            user:"auditor",     cost:92.50 },
+  { id:"MOV-007", date:"2026-05-15", type:"903_TOOL_DAMAGE",            sku:"AMOLADORA-7",  qty:1,   wh:"WH-BOG-01",            cc:"CC-MANTTO",    user:"tecnico.mant", cost:-380.0 },
 ];
  
 const WORK_ORDERS = [
@@ -331,21 +331,21 @@ const CHART_COST = [
 ];
  
 const PENDING_APPROVALS = [
-  { id:"APR-081", type:"Orden Compra",    desc:"500 und Disco Corte 4.5\"", amount:1900, level:"L2", requestor:"Almacén Lima" },
+  { id:"APR-081", type:"Orden Compra",    desc:"500 und Disco Corte 4.5\"", amount:1900, level:"L2", requestor:"Almacén Bogotá" },
   { id:"APR-082", type:"Baja de Activo",  desc:"Amoladora AN-0041 dañada",  amount:380,  level:"L3", requestor:"Mantto" },
-  { id:"APR-083", type:"Transferencia",   desc:"200m Cable THW WH-LIM→ICA", amount:470,  level:"L1", requestor:"Obras Ica" },
+  { id:"APR-083", type:"Transferencia",   desc:"200m Cable THW WH-BOG→CAL", amount:470,  level:"L1", requestor:"Obras Cali" },
 ];
 
 const FULFILLMENT_REQUESTS = [
   {
     id:"WRQ-20260518-8A1D", type:"Abastecimiento obra", workerId:"TR-0441", worker:"Carlos Ramos",
-    area:"CC-OBRAS-ICA", warehouse:"WH-LIM-01", priority:"CRÍTICA", status:"PENDING_APPROVAL",
+    area:"CC-OBRAS-CAL", warehouse:"WH-BOG-01", priority:"CRÍTICA", status:"PENDING_APPROVAL",
     needAt:"2026-05-19 09:30", lines:4, requested:32, approved:0, checklist:1/4,
     notes:"Frente eléctrico nivel 2. Requiere cable, EPP y discos de corte."
   },
   {
     id:"WRQ-20260518-3F92", type:"Herramientas + EPP", workerId:"TR-0188", worker:"Rosa Quispe",
-    area:"CC-OBRAS-ICA", warehouse:"WH-LIM-01", priority:"ALTA", status:"READY",
+    area:"CC-OBRAS-CAL", warehouse:"WH-BOG-01", priority:"ALTA", status:"READY",
     needAt:"2026-05-19 10:00", lines:3, requested:6, approved:6, checklist:4/4,
     notes:"Entrega programada antes del arranque de cuadrilla metalmecánica."
   },
@@ -410,8 +410,8 @@ const OPERATIONAL_PROMPTS = [
 ];
 
 // ─── HELPERS ──────────────────────────────────────────────────────────────────
-const fmtMoney = (n) => `$ ${Number(n).toLocaleString("es-PE",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
-const fmtDate  = (s) => s ? new Date(s).toLocaleDateString("es-PE") : "—";
+const fmtMoney = (n) => `$ ${Number(n).toLocaleString("es-CO",{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+const fmtDate  = (s) => s ? new Date(s).toLocaleDateString("es-CO") : "—";
 const tokenStatusBadge = (s) => {
   if(s==="OVERDUE")    return <span className="badge badge-danger">VENCIDO</span>;
   if(s==="DUE_SOON")   return <span className="badge badge-warn">POR VENCER</span>;
@@ -475,7 +475,7 @@ export default function ApexLogixCore({
     qty:"",
     type:"261_GOODS_ISSUE_WORK_ORDER",
     cc:"",
-    wh:"WH-LIM-01",
+    wh:"WH-BOG-01",
     inventoryAccount:"2011",
     cogsAccount:"6911",
     adjustmentAccount:"7599",
@@ -514,7 +514,7 @@ export default function ApexLogixCore({
   const [evidenceFileBlob, setEvidenceFileBlob] = useState(null);
   const [pendingApprovals, setPendingApprovals] = useState(PENDING_APPROVALS);
   const [requestForm, setRequestForm] = useState({
-    type:"Abastecimiento obra", worker:"", workerId:"", area:"", warehouse:"WH-LIM-01",
+    type:"Abastecimiento obra", worker:"", workerId:"", area:"", warehouse:"WH-BOG-01",
     priority:"NORMAL", needAt:"2026-05-19 09:00", notes:"",
     lines:[{ sku:"", description:"", qty:"", uom:"UND" }]
   });
@@ -603,7 +603,7 @@ export default function ApexLogixCore({
         if (productsRes.ok) {
           const data = await productsRes.json();
           if (Array.isArray(data) && data.length) {
-            const fallbackWarehouse = normalizedWarehouses[0]?.id || "WH-LIM-01";
+            const fallbackWarehouse = normalizedWarehouses[0]?.id || "WH-BOG-01";
             setInventory(prev => {
               const merged = new Map(prev.map(item => [item.sku, item]));
               data.forEach((row, index) => {
@@ -771,7 +771,7 @@ export default function ApexLogixCore({
       qty:"",
       type:"261_GOODS_ISSUE_WORK_ORDER",
       cc:"",
-      wh:"WH-LIM-01",
+      wh:"WH-BOG-01",
       inventoryAccount:"2011",
       cogsAccount:"6911",
       adjustmentAccount:"7599",
@@ -873,7 +873,7 @@ export default function ApexLogixCore({
     }
     setShowRequestModal(false);
     setRequestForm({
-      type:"Abastecimiento obra", worker:"", workerId:"", area:"", warehouse:"WH-LIM-01",
+      type:"Abastecimiento obra", worker:"", workerId:"", area:"", warehouse:"WH-BOG-01",
       priority:"NORMAL", needAt:"2026-05-19 09:00", notes:"",
       lines:[{ sku:"", description:"", qty:"", uom:"UND" }]
     });
@@ -1291,7 +1291,7 @@ export default function ApexLogixCore({
               </div>
               <div className="form-field">
                 <label className="form-label">Centro de costo</label>
-                <input value={newMov.cc} onChange={e=>setNewMov(p=>({...p,cc:e.target.value}))} placeholder="CC-OBRAS-ICA"/>
+                <input value={newMov.cc} onChange={e=>setNewMov(p=>({...p,cc:e.target.value}))} placeholder="CC-OBRAS-CAL"/>
               </div>
               <div className="form-field">
                 <label className="form-label">Cuenta inventario</label>
@@ -1484,7 +1484,7 @@ export default function ApexLogixCore({
                 </div>
                 <div className="form-field">
                   <label className="form-label">Área / CC</label>
-                  <input value={requestForm.area} onChange={e=>setRequestForm(p=>({...p,area:e.target.value}))} placeholder="CC-OBRAS-ICA"/>
+                  <input value={requestForm.area} onChange={e=>setRequestForm(p=>({...p,area:e.target.value}))} placeholder="CC-OBRAS-CAL"/>
                 </div>
                 <div className="form-field">
                   <label className="form-label">Prioridad</label>
@@ -2127,7 +2127,7 @@ export default function ApexLogixCore({
               </div>
               <div className="form-field">
                 <label className="form-label">Centro de costo</label>
-                <input value={newToken.cc} onChange={e=>setNewToken(p=>({...p,cc:e.target.value}))} placeholder="CC-OBRAS-ICA"/>
+                <input value={newToken.cc} onChange={e=>setNewToken(p=>({...p,cc:e.target.value}))} placeholder="CC-OBRAS-CAL"/>
               </div>
               <div className="form-field">
                 <label className="form-label">Vigencia (días)</label>

@@ -58,7 +58,7 @@ interface ComprasEnhancedProps {
 
 /* ─── Helpers ─── */
 const fmt = (n: number) =>
-  n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /* ─── Sub-componentes ─── */
 

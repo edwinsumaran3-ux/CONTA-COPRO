@@ -82,24 +82,30 @@ export const useAccounting = () => {
     return response.json();
   }, [getToken]);
 
-  const validateRUC = useCallback(async (nit: string) => {
-    if (!/^\d{11}$/.test(nit)) {
-      return { valid: false, message: 'NIT invalido, debe incluir digito de verificacion.' };
+  // Validacion de NIT con algoritmo oficial del digito de verificacion DIAN (Colombia).
+  const validateNIT = useCallback(async (nit: string) => {
+    const digits = nit.replace(/\D/g, '');
+    if (digits.length < 6 || digits.length > 16) {
+      return { valid: false, message: 'NIT invalido, debe incluir el digito de verificacion.' };
     }
 
-    try {
-      const response = await fetch(`https://api.apis.net.pe/v2/dian/nit?numero=${nit}`);
-      if (response.ok) {
-        const payload = await response.json();
-        const razonSocial = payload.razonSocial || payload.nombre || 'Contribuyente validado';
-        return { valid: true, message: razonSocial };
-      }
-      return { valid: true, message: 'NIT validado localmente. Servicio externo no disponible.' };
-    } catch {
-      return { valid: true, message: 'NIT validado localmente. Sin conectividad a servicio externo.' };
+    const body = digits.slice(0, -1);
+    const dv = parseInt(digits.slice(-1), 10);
+    const weights = [3, 7, 13, 17, 19, 23, 29, 37, 41, 43, 47, 53, 59, 67, 71];
+    const reversed = body.split('').reverse().join('');
+    let sum = 0;
+    for (let i = 0; i < reversed.length && i < weights.length; i++) {
+      sum += parseInt(reversed[i], 10) * weights[i];
     }
+    const mod = sum % 11;
+    const expectedDv = mod > 1 ? 11 - mod : mod;
+
+    if (expectedDv === dv) {
+      return { valid: true, message: 'NIT valido. Digito de verificacion DIAN correcto.' };
+    }
+    return { valid: false, message: 'Digito de verificacion invalido segun el algoritmo DIAN.' };
   }, []);
 
-  return { postEntry, validateRUC };
+  return { postEntry, validateNIT };
 };
 

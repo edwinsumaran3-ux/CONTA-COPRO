@@ -45,9 +45,9 @@ type GuideForm = {
   pesoBrutoTotal: string;
   numeroBultos: string;
   partidaDireccion: string;
-  partidaUbigeo: string;
+  partidaDane: string;
   llegadaDireccion: string;
-  llegadaUbigeo: string;
+  llegadaDane: string;
   transportistaNit: string;
   transportistaRazonSocial: string;
   conductorCedula: string;
@@ -398,7 +398,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [supplierName, setSupplierName] = useState('');
-  const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }));
+  const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
   const [isAutoIva, setIsAutoIva] = useState(true);
   const [isPosting, setIsPosting] = useState(false);
   const [isReadingAi, setIsReadingAi] = useState(false);
@@ -428,9 +428,9 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     pesoBrutoTotal: '0.00',
     numeroBultos: '1',
     partidaDireccion: '',
-    partidaUbigeo: '150101',
+    partidaDane: '11001',
     llegadaDireccion: '',
-    llegadaUbigeo: '150101',
+    llegadaDane: '11001',
     transportistaNit: '',
     transportistaRazonSocial: '',
     conductorCedula: '',
@@ -853,7 +853,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const clearFormLabels = () => {
     setItems([]);
     setSupplierName('');
-    setIssueDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }));
+    setIssueDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
     setStatus('');
     setModifyReason('');
     setModifyDetail('');

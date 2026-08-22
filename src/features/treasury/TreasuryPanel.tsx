@@ -53,12 +53,12 @@ const MOVE_META: Record<string, { label: string; color: string; icon: string; si
 };
 
 const BANK_ICO: Record<string, string> = {
-  BCP: '🔵', BBVA: '🔷', SCOTIABANK: '🔴', INTERBANK: '🟢',
-  BANBIF: '🟡', PICHINCHA: '🟠', MIBANCO: '🟣', CAJA: '💵', EFECTIVO: '💵',
+  BANCOL: '🔵', BBVA: '🔷', DAVIVIENDA: '🔴', BOGOTA: '🟢',
+  AGRARIO: '🟡', POPULAR: '🟠', BANCOOME: '🟣', CAJA: '💵', EFECTIVO: '💵',
 };
 const BANK_LBL: Record<string, string> = {
-  BCP: 'BCP', BBVA: 'BBVA', SCOTIABANK: 'Scotiabank', INTERBANK: 'Interbank',
-  BANBIF: 'BanBif', PICHINCHA: 'Pichincha', MIBANCO: 'MiBanco', CAJA: 'Caja Chica', EFECTIVO: 'Efectivo',
+  BANCOL: 'Bancolombia', BBVA: 'BBVA', DAVIVIENDA: 'Davivienda', BOGOTA: 'Banco de Bogotá',
+  AGRARIO: 'Banco Agrario', POPULAR: 'Banco Popular', BANCOOME: 'Bancoome', CAJA: 'Caja Chica', EFECTIVO: 'Efectivo',
 };
 const RECON: Record<string, { color: string; label: string }> = {
   OPEN:       { color: C.yellow, label: 'Pendiente' },
@@ -69,7 +69,7 @@ const RECON: Record<string, { color: string; label: string }> = {
 
 // ─── Utils ────────────────────────────────────────────────────────────────────
 const fmt = (n: string | number) =>
-  Number(n).toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  Number(n).toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const today = () => new Date().toISOString().split('T')[0];
 const authH = (tok: string, tid: string) => ({
   Authorization: `Bearer ${tok}`, 'Content-Type': 'application/json', 'X-Tenant-Id': tid,
@@ -88,7 +88,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
   const [modalMv,    setModalMv]    = useState(false);
   const [flash,      setFlash]      = useState('');
 
-  const [newAcc, setNewAcc] = useState({ bank_code: 'BCP', account_number: '', currency: 'COP', ledger_account_code: '104' });
+  const [newAcc, setNewAcc] = useState({ bank_code: 'BANCOL', account_number: '', currency: 'COP', ledger_account_code: '104' });
   const [newMv,  setNewMv]  = useState({ treasury_account_id: '', movement_date: today(), movement_type: 'INCOME', amount: '', currency: 'COP', reference: '', partner_nit: '' });
 
   const H = authH(token, tenantId);
@@ -118,7 +118,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
   const doCreateAcc = async () => {
     if (!newAcc.account_number || !newAcc.ledger_account_code) { notify('Completa número de cuenta y código contable.'); return; }
     const r = await fetch(`${apiBase}/finance/treasury/accounts`, { method: 'POST', headers: H, body: JSON.stringify(newAcc) });
-    if (r.ok) { notify('Cuenta creada.'); setModalAcc(false); setNewAcc({ bank_code: 'BCP', account_number: '', currency: 'COP', ledger_account_code: '104' }); await Promise.all([loadAccounts(), loadSummary()]); }
+    if (r.ok) { notify('Cuenta creada.'); setModalAcc(false); setNewAcc({ bank_code: 'BANCOL', account_number: '', currency: 'COP', ledger_account_code: '104' }); await Promise.all([loadAccounts(), loadSummary()]); }
     else { const e = await r.json().catch(() => ({})); notify(`Error: ${e.detail ?? r.status}`); }
   };
 
@@ -418,7 +418,7 @@ export const TreasuryPanel: React.FC<Props> = ({ token, apiBase, tenantId }) => 
                             {acc.currency === 'COP' ? '$' : '$'} {fmt(bal)}
                           </div>
                           <div style={{ fontSize: 10, color: C.dim, marginTop: 6 }}>
-                            Creada: {new Date(acc.created_at).toLocaleDateString('es-PE')}
+                            Creada: {new Date(acc.created_at).toLocaleDateString('es-CO')}
                           </div>
                         </div>
                       );

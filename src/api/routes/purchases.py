@@ -14,21 +14,21 @@ from src.infrastructure.adapters.ai.vision_provider import get_vision_client, is
 
 router = APIRouter(prefix="/purchases", tags=["Purchases IA"])
 
-CENTRO_COSTO_DEFAULT = "LIM-ADM"
+CENTRO_COSTO_DEFAULT = "BOG-ADM"
 ROUNDING_EXPENSE_ACCOUNT = "519595"
 ROUNDING_INCOME_ACCOUNT = "429595"
 PRIOR_BALANCE_ACCOUNT = "238005"
 PAYABLE_ACCOUNT = "220505"
-IGV_CREDIT_ACCOUNT = "240805"
+IVA_CREDIT_ACCOUNT = "240805"
 AUTO_ROUNDING_TOLERANCE = Decimal("0.10")
 
 COST_CENTER_LIBRARY = {
-    "LIM-ADM": {
-        "name": "Administracion Lima",
+    "BOG-ADM": {
+        "name": "Administracion Bogota",
         "keywords": ["administracion", "oficina", "gerencia", "servicios publicos", "luz", "agua", "internet", "telefono"],
     },
-    "LIM-COM": {
-        "name": "Comercial Lima",
+    "BOG-COM": {
+        "name": "Comercial Bogota",
         "keywords": ["venta", "comercial", "marketing", "publicidad", "cliente", "campaña"],
     },
     "FIN-TES": {
@@ -68,11 +68,11 @@ PUC_RULE_LIBRARY = [
         "account_name": "Servicios basicos",
         "is_inventory": False,
         "keywords": [
-            "agua", "alcantarillado", "sedapal", "luz", "electricidad", "energia", "energia activa",
-            "hidrandina", "enel", "luz del sur", "gas", "internet", "telefono", "telefonia",
+            "agua", "alcantarillado", "acueducto", "luz", "electricidad", "energia", "energia activa",
+            "codensa", "enel colombia", "epm", "gas", "internet", "telefono", "telefonia",
             "cargo fijo", "alumbrado publico", "reconexion", "mantenimiento electrico"
         ],
-        "default_cost_center": "LIM-ADM",
+        "default_cost_center": "BOG-ADM",
         "tax_treatment": "IVA credito fiscal si cumple causalidad, comprobante valido, NIT valido y anotacion oportuna.",
         "deductibility": "DEDUCIBLE",
         "iva_credit": "SI",
@@ -83,7 +83,7 @@ PUC_RULE_LIBRARY = [
         "account_name": "Asesoria y consultoria",
         "is_inventory": False,
         "keywords": ["asesoria", "consultoria", "consultor", "legal", "contable", "auditoria", "honorario", "profesional"],
-        "default_cost_center": "LIM-ADM",
+        "default_cost_center": "BOG-ADM",
         "tax_treatment": "Gasto deducible sujeto a causalidad, fehaciencia, sustento documental y bancarizacion cuando corresponda.",
         "deductibility": "DEDUCIBLE",
         "iva_credit": "SI",
@@ -105,7 +105,7 @@ PUC_RULE_LIBRARY = [
         "account_name": "Mantenimiento y reparaciones (servicio)",
         "is_inventory": False,
         "keywords": ["mantenimiento", "reparacion", "soporte tecnico", "servicio tecnico"],
-        "default_cost_center": "LIM-ADM",
+        "default_cost_center": "BOG-ADM",
         "tax_treatment": "Gasto deducible si esta vinculado con bienes o actividades del negocio.",
         "deductibility": "DEDUCIBLE",
         "iva_credit": "SI",
@@ -116,7 +116,7 @@ PUC_RULE_LIBRARY = [
         "account_name": "Alquileres",
         "is_inventory": False,
         "keywords": ["alquiler", "arrendamiento", "renta", "local"],
-        "default_cost_center": "LIM-ADM",
+        "default_cost_center": "BOG-ADM",
         "tax_treatment": "Revisar contrato, comprobante, rete_fuente si corresponde y fehaciencia del uso del inmueble.",
         "deductibility": "DEDUCIBLE",
         "iva_credit": "SI",
@@ -127,7 +127,7 @@ PUC_RULE_LIBRARY = [
         "account_name": "Publicidad y marketing",
         "is_inventory": False,
         "keywords": ["publicidad", "marketing", "anuncio", "campaña", "redes", "diseño grafico"],
-        "default_cost_center": "LIM-COM",
+        "default_cost_center": "BOG-COM",
         "tax_treatment": "Deducible si acredita necesidad comercial, causalidad, fehaciencia y sustento documental.",
         "deductibility": "DEDUCIBLE",
         "iva_credit": "SI",
@@ -247,7 +247,7 @@ PUC_RULE_LIBRARY = [
             "telefono ip", "tablet", "celular corporativo",
             "refrigeradora", "aire acondicionado", "grupo electrogeno"
         ],
-        "default_cost_center": "LIM-ADM",
+        "default_cost_center": "BOG-ADM",
         "tax_treatment": "Activo fijo. Capitalizar si supera politica. Depreciar segun vida util. IVA sujeto a revision.",
         "deductibility": "REVISION",
         "iva_credit": "REVISION",
@@ -871,7 +871,7 @@ def _desc_upper(item: dict[str, Any]) -> str:
     return _norm_upper(item.get("description"))
 
 
-def _is_igv_item(item: dict[str, Any]) -> bool:
+def _is_iva_item(item: dict[str, Any]) -> bool:
     desc = _desc_upper(item)
     return any(token in desc for token in ["IVA", "I.G.V", "IMP. GRAL", "IMPUESTO GENERAL A LAS VENTAS"])
 
@@ -993,7 +993,7 @@ def _clean_public_receipt_items_and_amounts(
     explicit_rounding = _has_explicit_rounding_items(items)
 
     for item in items:
-        if _is_igv_item(item):
+        if _is_iva_item(item):
             reconciliation_notes.append(f"IVA eliminado del detalle y tratado solo como impuesto: {item.get('description')}.")
             continue
         if explicit_rounding and _is_fake_ocr_adjustment(item):
@@ -1144,8 +1144,8 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     if not supplier_nit:
         warnings.append(
             "⚠ IVA CRÉDITO FISCAL EN RIESGO: No se pudo identificar el NIT del proveedor. "
-            "Sin NIT valido con digito de verificacion no existe crédito fiscal según el Reglamento de "
-            "Comprobantes de Pago (Art. 19 LIGV). El asiento se genera como PROVISIONAL. "
+            "Sin NIT valido con digito de verificacion no existe crédito fiscal según el "
+            "Estatuto Tributario (Art. 485). El asiento se genera como PROVISIONAL. "
             "Completar manualmente antes del cierre mensual."
         )
         legal_warnings.append("SIN_NIT: crédito IVA no aplicable hasta verificación manual.")
@@ -1417,7 +1417,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
 
     if iva != 0:
         account_lines.append({
-            "account_code": IGV_CREDIT_ACCOUNT,
+            "account_code": IVA_CREDIT_ACCOUNT,
             "account_name": "IVA credito fiscal",
             "cost_center": "-",
             "debit": _money_str(iva),

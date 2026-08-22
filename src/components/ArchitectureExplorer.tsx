@@ -72,7 +72,7 @@ const ARCH_LAYERS: ArchLayer[] = [
       { id: 'workspace',    label: 'EnterpriseWorkspace', file: 'src/feature$accounting/EnterpriseWorkspace.tsx', detail: 'Hub principal: 13 módulos lazy, métricas en tiempo real, copiloto IA, nav rail con feature flags por plan.' },
       { id: 'journal_grid', label: 'JournalGrid',         file: 'src/feature$accounting/JournalGrid.tsx',         detail: 'Grid virtualizado para 3000+ filas. Agrupación por entryId, badges OK/DESC/CC, expansión de líneas.' },
       { id: 'dashboard',    label: 'DashboardEnterprise', file: 'src/component$DashboardEnterprise.tsx',          detail: 'Métricas ejecutivas: ventas, IVA neto, asientos del periodo, alertas DIAN, gráficos Recharts.' },
-      { id: 'side_panel',   label: 'SaleForm / PurchaseForm', file: 'src/feature$accounting/SaleFormEnterprise.tsx', detail: 'Formularios UBL 2.1 con IVA, detracción, mapeo automático de cuentas, validación antes de POST.' },
+      { id: 'side_panel',   label: 'SaleForm / PurchaseForm', file: 'src/feature$accounting/SaleFormEnterprise.tsx', detail: 'Formularios UBL 2.1 con IVA, retención, mapeo automático de cuentas, validación antes de POST.' },
       { id: 'zustand',      label: 'Zustand: useTenantStore', file: 'src/hooks/useTenantStore.ts',                detail: 'Estado global: empresa activa, companies[], cambio de tenant, persistencia en localStorage.' },
     ],
   },

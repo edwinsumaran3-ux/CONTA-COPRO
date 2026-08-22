@@ -32,9 +32,9 @@ type GuiaData = {
   pesoBrutoTotal: string;
   numeroBultos: string;
   partidaDireccion: string;
-  partidaUbigeo: string;
+  partidaDane: string;
   llegadaDireccion: string;
-  llegadaUbigeo: string;
+  llegadaDane: string;
   transportistaNit: string;
   transportistaRazonSocial: string;
   conductorCedula: string;
@@ -69,9 +69,9 @@ export const GuiaRemisionPanel: React.FC<GuiaRemisionPanelProps> = ({ token, ten
     pesoBrutoTotal: '0.00',
     numeroBultos: '1',
     partidaDireccion: 'ALMACEN PRINCIPAL',
-    partidaUbigeo: '150101',
+    partidaDane: '11001',
     llegadaDireccion: 'DIRECCION CLIENTE',
-    llegadaUbigeo: '150101',
+    llegadaDane: '11001',
     transportistaNit: '',
     transportistaRazonSocial: '',
     conductorCedula: '',
@@ -165,9 +165,9 @@ BT
 0 -20 Td
 (Placa: ${pdfEscape(data.placaVehiculo)}  Licencia: ${pdfEscape(data.conductorLicencia)}  CEDULA: ${pdfEscape(data.conductorCedula)}) Tj
 0 -20 Td
-(Punto Partida: ${pdfEscape(data.partidaDireccion)} UBIGEO ${pdfEscape(data.partidaUbigeo)}) Tj
+(Punto Partida: ${pdfEscape(data.partidaDireccion)} COD. DANE ${pdfEscape(data.partidaDane)}) Tj
 0 -20 Td
-(Punto Llegada: ${pdfEscape(data.llegadaDireccion)} UBIGEO ${pdfEscape(data.llegadaUbigeo)}) Tj
+(Punto Llegada: ${pdfEscape(data.llegadaDireccion)} COD. DANE ${pdfEscape(data.llegadaDane)}) Tj
 0 -25 Td
 (DETALLE DE BIENES) Tj
 0 -16 Td
@@ -245,9 +245,9 @@ startxref
           <Field label="NIT destinatario"><Input value={data.destinatarioNit} onChange={(_, d) => update('destinatarioNit', d.value)} disabled={!editable} /></Field>
 
           <Field label="Partida (direccion)"><Input value={data.partidaDireccion} onChange={(_, d) => update('partidaDireccion', d.value)} disabled={!editable} /></Field>
-          <Field label="Partida ubigeo"><Input value={data.partidaUbigeo} onChange={(_, d) => update('partidaUbigeo', d.value)} disabled={!editable} /></Field>
+          <Field label="Partida código DANE"><Input value={data.partidaDane} onChange={(_, d) => update('partidaDane', d.value)} disabled={!editable} /></Field>
           <Field label="Llegada (direccion)"><Input value={data.llegadaDireccion} onChange={(_, d) => update('llegadaDireccion', d.value)} disabled={!editable} /></Field>
-          <Field label="Llegada ubigeo"><Input value={data.llegadaUbigeo} onChange={(_, d) => update('llegadaUbigeo', d.value)} disabled={!editable} /></Field>
+          <Field label="Llegada código DANE"><Input value={data.llegadaDane} onChange={(_, d) => update('llegadaDane', d.value)} disabled={!editable} /></Field>
 
           <Field label="NIT transportista"><Input value={data.transportistaNit} onChange={(_, d) => update('transportistaNit', d.value)} disabled={!editable} /></Field>
           <Field label="Razon social transportista"><Input value={data.transportistaRazonSocial} onChange={(_, d) => update('transportistaRazonSocial', d.value)} disabled={!editable} /></Field>

@@ -2,11 +2,11 @@
 //  src/feature$billing/PlanComparisonPage.tsx
 //  Archivo NUEVO
 //
-//  Pantalla de selección de planes con checkout Culqi
+//  Pantalla de selección de planes con checkout Wompi
 //  Paleta: Midnight Pro (dark cian — igual que el dashboard)
 //
-//  Instalar Culqi script en index.html:
-//    <script src="https://checkout.culqi.com/j$v4"></script>
+//  Instalar Wompi script en index.html:
+//    <script src="https://checkout.wompi.com/j$v4"></script>
 // =============================================================================
 
 import React, { useState } from 'react';
@@ -137,25 +137,25 @@ export default function PlanComparisonPage() {
 
     setLoading(true);
     try {
-      // Culqi tokeniza la tarjeta en el frontend
-      // Documentación: https://docs.culqi.com/#/pago$tokens
-      const culqi = (window as any).Culqi;
-      if (!culqi) throw new Error('Culqi no está cargado');
+      // Wompi tokeniza la tarjeta en el frontend
+      // Documentación: https://docs.wompi.com/#/pago$tokens
+      const wompi = (window as any).Wompi;
+      if (!wompi) throw new Error('Wompi no está cargado');
 
-      culqi.publicKey = import.meta.env.VITE_CULQI_PUBLIC_KEY || 'pk_test_tu_llave_publica';
-      culqi.settings({
+      wompi.publicKey = import.meta.env.VITE_WOMPI_PUBLIC_KEY || 'pk_test_tu_llave_publica';
+      wompi.settings({
         title:   'ApexLogix Core',
         currency: 'COP',
         description: `Plan ${selectedPlan.name}`,
         amount:  price(selectedPlan) * 100, // en centavos
       });
 
-      // Culqi abre su propio modal de pago seguro
-      // Cuando el usuario completa, llama culqi.token (ver abajo)
-      culqi.open();
+      // Wompi abre su propio modal de pago seguro
+      // Cuando el usuario completa, llama wompi.token (ver abajo)
+      wompi.open();
 
-      // El token llega vía callback global window.culqi()
-      // Ver función culqiCallback más abajo
+      // El token llega vía callback global window.wompi()
+      // Ver función wompiCallback más abajo
 
     } catch (err: any) {
       setError(err.message || 'Error al procesar el pago');
@@ -163,16 +163,16 @@ export default function PlanComparisonPage() {
     }
   };
 
-  // Culqi llama esta función global cuando el usuario completa el pago
+  // Wompi llama esta función global cuando el usuario completa el pago
   // Agrégala en main.tsx o App.tsx:
   //
-  //   window.culqi = async () => {
-  //     const token = (window as any).Culqi.token;
+  //   window.wompi = async () => {
+  //     const token = (window as any).Wompi.token;
   //     if (token) {
   //       await fetch('/api/v1/billing/subscribe', {
   //         method: 'POST',
   //         headers: { 'Content-Type': 'application/json' },
-  //         body: JSON.stringify({ culqi_token: token.id, plan: selectedPlan }),
+  //         body: JSON.stringify({ wompi_token: token.id, plan: selectedPlan }),
   //       });
   //     }
   //   };
@@ -281,8 +281,8 @@ export default function PlanComparisonPage() {
           </div>
 
           {/* ── Footer ── */}
-          <div style={styles.culqiNote}>
-            🔒 Pagos seguros procesados por Culqi · Visa · Mastercard · Amex
+          <div style={styles.wompiNote}>
+            🔒 Pagos seguros procesados por Wompi · Visa · Mastercard · Amex
           </div>
         </>
       ) : (
@@ -312,7 +312,7 @@ export default function PlanComparisonPage() {
             <label style={styles.label}>Razón social</label>
             <input
               style={styles.input}
-              placeholder="Mi Empresa SAC"
+              placeholder="Mi Empresa SAS"
               value={form.razonSocial}
               onChange={e => handleField('razonSocial', e.target.value)}
             />
@@ -361,7 +361,7 @@ export default function PlanComparisonPage() {
               onClick={handlePay}
               disabled={loading}
             >
-              {loading ? 'Procesando...' : `Pagar con Culqi — activar plan`}
+              {loading ? 'Procesando...' : `Pagar con Wompi — activar plan`}
             </button>
 
             <div
@@ -372,7 +372,7 @@ export default function PlanComparisonPage() {
             </div>
 
             <div style={styles.secureRow}>
-              🔒 Conexión cifrada · Powered by Culqi
+              🔒 Conexión cifrada · Powered by Wompi
             </div>
           </div>
         </div>
@@ -409,7 +409,7 @@ const styles: Record<string, React.CSSProperties> = {
   featList:     { display: 'flex', flexDirection: 'column', gap: 6 },
   featItem:     { display: 'flex', alignItems: 'center', gap: 7 },
   planBtn:      { width: '100%', marginTop: 14, padding: '9px 0', borderRadius: 8, border: 'none', fontSize: 12, fontWeight: 500, cursor: 'pointer' },
-  culqiNote:    { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 11, color: '#475569' },
+  wompiNote:    { display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, fontSize: 11, color: '#475569' },
   checkoutWrap: { display: 'flex', justifyContent: 'center', padding: '20px 0' },
   checkoutCard: { background: '#0f1629', border: '0.5px solid #1e293b', borderRadius: 12, padding: 24, width: '100%', maxWidth: 380 },
   checkoutTitle:{ fontSize: 15, fontWeight: 500, color: '#e2e8f0', marginBottom: 4 },

@@ -46,7 +46,7 @@ const toNum = (v: string | number | undefined | null) => {
   return isFinite(n) ? n : 0;
 };
 const fmt = (n: number) =>
-  `$ ${n.toLocaleString('es-PE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+  `$ ${n.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const fmtK = (n: number) =>
   n >= 1000 ? `$ ${(n / 1000).toFixed(1)}k` : fmt(n);
 const modUp = (r: DashboardRow) => String(r.sourceModule ?? '').toUpperCase();

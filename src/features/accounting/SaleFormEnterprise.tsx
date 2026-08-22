@@ -46,9 +46,9 @@ type GuideForm = {
   pesoBrutoTotal: string;
   numeroBultos: string;
   partidaDireccion: string;
-  partidaUbigeo: string;
+  partidaDane: string;
   llegadaDireccion: string;
-  llegadaUbigeo: string;
+  llegadaDane: string;
   transportistaNit: string;
   transportistaRazonSocial: string;
   conductorCedula: string;
@@ -141,9 +141,9 @@ export type SaleSubmitPayload = {
     pesoBrutoTotal: string;
     numeroBultos: string;
     partidaDireccion: string;
-    partidaUbigeo: string;
+    partidaDane: string;
     llegadaDireccion: string;
-    llegadaUbigeo: string;
+    llegadaDane: string;
     transportistaNit: string;
     transportistaRazonSocial: string;
     conductorCedula: string;
@@ -405,7 +405,7 @@ const classifySaleItem = (description: string, customerName = '') => {
     return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios', taxTreatment: 'Ingreso por prestación de servicios gravado con IVA si corresponde; reconocer según devengo.', aiConfidence: 0.94, aiReason: 'Venta de servicios identificada.', requiresReview: false };
   }
   if (/ALQUILER|ARRENDAMIENTO|RENTA/.test(text)) {
-    return { accountCode: '704102', accountName: 'Ingresos por alquileres / arrendamientos', taxTreatment: 'Ingreso por arrendamiento. Revisar contrato, devengo, IVA y detracción si corresponde.', aiConfidence: 0.90, aiReason: 'Arrendamiento/alquiler detectado.', requiresReview: false };
+    return { accountCode: '704102', accountName: 'Ingresos por alquileres / arrendamientos', taxTreatment: 'Ingreso por arrendamiento. Revisar contrato, devengo, IVA y retención en la fuente si corresponde.', aiConfidence: 0.90, aiReason: 'Arrendamiento/alquiler detectado.', requiresReview: false };
   }
   if (/INTERES|INTERÉS|MORA|PENALIDAD|RECARGO/.test(text)) {
     return { accountCode: '772101', accountName: 'Ingresos financieros / intereses', taxTreatment: 'Interés, mora o penalidad. Revisar afectación tributaria y sustento contractual.', aiConfidence: 0.84, aiReason: 'Interé$mora/penalidad detectada.', requiresReview: true };
@@ -440,7 +440,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<SaleItem[]>([]);
   const [customerName, setCustomerName] = useState('');
-  const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }));
+  const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
   const [isAutoIva, setIsAutoIva] = useState(true);
   const [isPosting, setIsPosting] = useState(false);
   const [isReadingAi, setIsReadingAi] = useState(false);
@@ -470,9 +470,9 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     pesoBrutoTotal: '0.00',
     numeroBultos: '1',
     partidaDireccion: '',
-    partidaUbigeo: '150101',
+    partidaDane: '11001',
     llegadaDireccion: '',
-    llegadaUbigeo: '150101',
+    llegadaDane: '11001',
     transportistaNit: '',
     transportistaRazonSocial: '',
     conductorCedula: '',
@@ -894,9 +894,9 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       if (!guide.pesoBrutoTotal.trim() || toNumber(guide.pesoBrutoTotal) <= 0) return 'Guía: falta peso bruto total válido.';
       if (!guide.numeroBultos.trim() || toNumber(guide.numeroBultos) <= 0) return 'Guía: falta número de bultos válido.';
       if (!guide.partidaDireccion.trim()) return 'Guía: falta dirección de partida.';
-      if (!guide.partidaUbigeo.trim()) return 'Guía: falta ubigeo de partida.';
+      if (!guide.partidaDane.trim()) return 'Guía: falta código DANE de partida.';
       if (!guide.llegadaDireccion.trim()) return 'Guía: falta dirección de llegada.';
-      if (!guide.llegadaUbigeo.trim()) return 'Guía: falta ubigeo de llegada.';
+      if (!guide.llegadaDane.trim()) return 'Guía: falta código DANE de llegada.';
 
       if (guide.modalidadTransporte.toUpperCase() === 'PUBLICO') {
         if (!/^\d{11}$/.test(guide.transportistaNit)) return 'Guía: NIT transportista inválido.';
@@ -931,7 +931,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const clearFormLabels = () => {
     setItems([]);
     setCustomerName('');
-    setIssueDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Lima' }));
+    setIssueDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
     setStatus('');
     setModifyReason('');
     setModifyDetail('');
@@ -1245,14 +1245,14 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
             <Field label="Dirección partida">
               <Input value={guide.partidaDireccion} onChange={(_, d) => setGuide((prev) => ({ ...prev, partidaDireccion: d.value }))} />
             </Field>
-            <Field label="Ubigeo partida">
-              <Input value={guide.partidaUbigeo} onChange={(_, d) => setGuide((prev) => ({ ...prev, partidaUbigeo: d.value }))} />
+            <Field label="Código DANE partida">
+              <Input value={guide.partidaDane} onChange={(_, d) => setGuide((prev) => ({ ...prev, partidaDane: d.value }))} />
             </Field>
             <Field label="Dirección llegada">
               <Input value={guide.llegadaDireccion} onChange={(_, d) => setGuide((prev) => ({ ...prev, llegadaDireccion: d.value }))} />
             </Field>
-            <Field label="Ubigeo llegada">
-              <Input value={guide.llegadaUbigeo} onChange={(_, d) => setGuide((prev) => ({ ...prev, llegadaUbigeo: d.value }))} />
+            <Field label="Código DANE llegada">
+              <Input value={guide.llegadaDane} onChange={(_, d) => setGuide((prev) => ({ ...prev, llegadaDane: d.value }))} />
             </Field>
           </div>
 
