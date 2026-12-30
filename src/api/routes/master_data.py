@@ -92,6 +92,10 @@ class SeedPucRequest(BaseModel):
     legal_name: str = "Mi Empresa"
 
 
+def _seed_tenant_nit(nit: str, tenant_id: str) -> str:
+    return (nit or "").strip()[:11] or tenant_id.replace("-", "")[:11]
+
+
 @router.post("/chart-accounts/seed-puc")
 async def seed_puc_accounts(payload: SeedPucRequest = SeedPucRequest(), ctx=Depends(require_roles("ADMIN", "CONTROLLER", "ACCOUNTANT"))):
     """Carga el Plan Unico de Cuentas (PUC, Decreto 2650 de 1993) estandar
@@ -100,7 +104,7 @@ async def seed_puc_accounts(payload: SeedPucRequest = SeedPucRequest(), ctx=Depe
     Idempotente: si ya existen cuentas, las retorna sin reinsertar.
     """
     tenant_id = ctx["tenant_id"]
-    nit = (payload.nit or "").strip()[:15] or tenant_id.replace("-", "")[:15]
+    nit = _seed_tenant_nit(payload.nit, tenant_id)
     legal_name = (payload.legal_name or "Mi Empresa").strip()
 
     async with UnitOfWork(AsyncSessionLocal, tenant_id) as uow:
