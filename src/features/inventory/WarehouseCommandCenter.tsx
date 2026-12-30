@@ -11,6 +11,7 @@ import {
 } from '../../config/itemCatalog';
 import { useTenantStore } from '../../hooks/useTenantStore';
 import { getAuthToken } from '../../utils/authToken';
+import { hasFeature } from '../../config/planFeatures';
 
 // ============================================================
 // TIPOS
@@ -608,6 +609,7 @@ interface Props {
   apiBase?: string;
   token?: string;
   tenantId?: string;
+  plan?: string;
   onStatus?: (msg: string) => void;
   onJournalPosted?: () => void;
 }
@@ -619,12 +621,15 @@ const EMPTY_FORM: ItemFormData = {
   min_stock: '0', max_stock: '0', brand: '', specs: '', location: '', is_active: true,
 };
 
-export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = '', tenantId = '', onStatus, onJournalPosted }: Props) {
+export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = '', tenantId = '', plan = 'BASIC', onStatus, onJournalPosted }: Props) {
   const [items, setItems] = useState<WarehouseItem[]>(DEMO_ITEMS);
   const [movements, setMovements] = useState<Movement[]>(DEMO_MOVEMENTS);
   const [warehouses, setWarehouses] = useState<Warehouse[]>(DEMO_WAREHOUSES);
   const [pendingPurchases, setPendingPurchases] = useState<PendingPurchase[]>(DEMO_PENDING);
   const [loading, setLoading] = useState(false);
+  const [aiQuestion, setAiQuestion] = useState('Analiza el inventario y prioriza los productos que requieren reposición.');
+  const [aiResponse, setAiResponse] = useState('Consulta Gemini para analizar el inventario cargado.');
+  const [aiLoading, setAiLoading] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [checkedIds, setCheckedIds] = useState<Set<string>>(new Set());
   const [movTab, setMovTab] = useState<'ALL' | 'ENTRY' | 'EXIT'>('ALL');
@@ -664,6 +669,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
   const [acctData, setAcctData]       = useState<any>(null);
   const [acctLoading, setAcctLoading] = useState(false);
   const [acctExpanded, setAcctExpanded] = useState<Set<string>>(new Set());
+  const aiEnabled = hasFeature(plan, 'ai');
 
   const say = (msg: string) => onStatus?.(msg);
 
@@ -679,6 +685,75 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     if (!refreshed) throw new Error('Inicia sesión para consultar el almacén.');
     return refreshed;
   }, [apiBase, tenantId]);
+
+  const runInventoryCopilot = useCallback(async () => {
+    if (!hasFeature(plan, 'ai')) {
+      setAiResponse('El copiloto de inventario está disponible en planes que incluyen IA.');
+      return;
+    }
+    if (!token || !tenantId) {
+      setAiResponse('Inicia sesión para usar el copiloto de inventario.');
+      return;
+    }
+    if (!aiQuestion.trim()) {
+      setAiResponse('Escribe una pregunta para Gemini.');
+      return;
+    }
+
+    setAiLoading(true);
+    try {
+      const activeToken = await getFreshToken(token);
+      const response = await fetch(`${apiBase}/ai/inventory-copilot`, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${activeToken}`,
+          'X-Tenant-Id': tenantId,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          question: aiQuestion.trim(),
+          context: {
+            inventory: items.slice(0, 150).map(item => ({
+              sku: item.sku,
+              code: item.token_code,
+              name: item.name,
+              class: item.item_class,
+              area: item.area,
+              stock: item.balance_qty,
+              minimum: item.min_stock,
+              maximum: item.max_stock,
+              average_cost: item.balance_avg_cost,
+              active: item.is_active,
+            })),
+            recent_movements: movements.slice(0, 60).map(movement => ({
+              type: movement.movement_type,
+              quantity: movement.qty,
+              balance: movement.balance_qty,
+              reference: movement.movement_reference,
+              date: movement.created_at,
+            })),
+            warehouses: warehouses.map(warehouse => ({ code: warehouse.code, name: warehouse.name })),
+            pending_purchases: pendingPurchases.slice(0, 60).map(purchase => ({
+              reference: purchase.purchase_ref,
+              product: purchase.product_name,
+              quantity: purchase.qty,
+              total: purchase.total,
+              date: purchase.doc_date,
+            })),
+          },
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(result?.detail || `HTTP ${response.status}`);
+      }
+      setAiResponse(result.response || 'Gemini no devolvió texto.');
+    } catch (error) {
+      setAiResponse(`No se pudo consultar Gemini: ${error instanceof Error ? error.message : 'backend no disponible'}`);
+    } finally {
+      setAiLoading(false);
+    }
+  }, [apiBase, token, tenantId, plan, aiQuestion, items, movements, warehouses, pendingPurchases, getFreshToken]);
 
   // ── fetch data ──────────────────────────────────────────────
   const loadData = useCallback(async () => {
@@ -1264,12 +1339,13 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             { id: 'adjustments', icon: '⚖',  label: 'Ajustes',             desc: 'Diferencias y ajustes' },
             { id: 'tokens',      icon: '🏷',  label: 'Códigos / Tokens',    desc: 'Gestión de códigos' },
             { id: 'reports',     icon: '📈',  label: 'Reportes',            desc: 'Valorización y stock' },
+            { id: 'ai',          icon: '🤖',  label: 'Copiloto IA',         desc: 'Análisis Gemini' },
             { id: 'by_account',  icon: '🔢',  label: 'Por Cuenta PUC',     desc: 'Rotación y valor por cuenta' },
             { id: 'tool_delivery', icon: '🔧',  label: 'Entrega Herram.',        desc: 'Asignar a trabajador/obra' },
             { id: 'tool_return',   icon: '↩',   label: 'Devolución Herram.',     desc: 'Retorno al almacén' },
             { id: 'dispatch',      icon: '📦',  label: 'Despacho Mercadería',    desc: 'Salidas para venta/prod.' },
             { id: 'catalog',       icon: '📗',  label: 'Catálogo PUC',          desc: 'Artículos por rubro/cuenta' },
-          ].map(item => (
+          ].filter(item => item.id !== 'ai' || aiEnabled).map(item => (
             <button key={item.id} onClick={() => setSubView(item.id)} style={{
               background: subView === item.id ? '#1f3a5f' : 'transparent',
               border: 'none', borderLeft: subView === item.id ? `3px solid ${C.accent}` : '3px solid transparent',
@@ -1353,6 +1429,28 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
         {/* ── ÁREA DE CONTENIDO PRINCIPAL ── */}
         <div style={{ display: 'flex', flex: 1, flexDirection: 'column', minWidth: 0, overflow: 'hidden' }}>
         {/* ── Sub-vistas alternativas ── */}
+        {subView === 'ai' && aiEnabled && (
+          <div style={{ flex: 1, overflowY: 'auto', padding: 20, maxWidth: 980 }}>
+            <h3 style={{ color: C.accent, margin: '0 0 8px', fontSize: 16 }}>🤖 Copiloto de inventario</h3>
+            <p style={{ color: C.textDim, fontSize: 12, margin: '0 0 16px' }}>
+              Gemini analizará existencias, movimientos recientes, almacenes y compras pendientes de este tenant.
+            </p>
+            <textarea
+              value={aiQuestion}
+              onChange={event => setAiQuestion(event.target.value)}
+              maxLength={4000}
+              rows={3}
+              placeholder="Pregunta sobre riesgos de stock, reposición o movimientos..."
+              style={{ ...input(false), width: '100%', minHeight: 78, resize: 'vertical', marginBottom: 10 }}
+            />
+            <button type="button" style={{ ...btn('primary'), minWidth: 150 }} onClick={runInventoryCopilot} disabled={aiLoading}>
+              {aiLoading ? '⏳ Analizando...' : '✨ Analizar con Gemini'}
+            </button>
+            <div style={{ marginTop: 16, padding: 16, border: `1px solid ${C.border}`, borderRadius: 10, background: C.bgCard, color: C.text, whiteSpace: 'pre-wrap', lineHeight: 1.6, fontSize: 13 }}>
+              {aiResponse}
+            </div>
+          </div>
+        )}
         {subView === 'kardex' && (
           <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
             <h3 style={{ color: C.accent, margin: '0 0 12px', fontSize: 15 }}>📊 Kardex — Historial de Movimientos por Artículo</h3>

@@ -1443,6 +1443,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
             apiBase={API_BASE}
             token={token}
             tenantId={getTenantId()}
+            plan={currentPlan}
             onStatus={setStatusMessage}
             onJournalPosted={refreshJournal}
           />

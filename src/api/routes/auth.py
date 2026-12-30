@@ -35,12 +35,19 @@ class RefreshRequest(BaseModel):
     refresh_token: str
 
 
+def _plan_for_user(user: User) -> str:
+    # La tabla de planes solo tiene asignación explícita para el superadmin.
+    # Los usuarios regulares permanecen en BASIC hasta que exista una fuente
+    # persistente de suscripción por tenant.
+    return "CONTA_PRO" if user.role.upper() in {"SUPER_ADMIN", "CONTA_PRO"} else "BASIC"
+
+
 def _access_token(user: User) -> str:
     return TokenService().create_access_token(
         tenant_id=str(user.tenant_id),
         user_id=str(user.id),
         role=user.role,
-        plan="BASIC",
+        plan=_plan_for_user(user),
     )
 
 
@@ -84,7 +91,7 @@ async def _issue_tokens(session: AsyncSession, user: User) -> dict[str, object]:
             "tenant_id": str(user.tenant_id),
             "email": user.email,
             "role": user.role,
-            "plan": "BASIC",
+            "plan": _plan_for_user(user),
         },
     }
 

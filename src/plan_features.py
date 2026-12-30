@@ -59,6 +59,29 @@ PLAN_FEATURES: dict[str, dict[str, bool]] = {
     },
 }
 
+# Nombres de plan usados por el frontend. Mantener la función IA alineada con
+# src/config/planFeatures.ts para que el endpoint valide el mismo entitlement.
+PLAN_FEATURES.update({
+    "TRIAL_CONTADOR": {**PLAN_FEATURES["BASIC"], "dian": True, "audit": True},
+    "BASICO_CONTADOR": {**PLAN_FEATURES["BASIC"], "dian": True, "audit": True},
+    "PLUS_CONTADOR": {
+        **PLAN_FEATURES["BASIC"], "ocr": True, "ai": True, "dian": True, "audit": True,
+    },
+    "PRO_CONTADOR": {
+        **PLAN_FEATURES["BASIC"], "ocr": True, "ai": True, "advanced_bi": True,
+        "dian": True, "audit": True,
+    },
+    "MAESTRO_PLUS": dict(PLAN_FEATURES["PREMIUM"]),
+    "PLUS_EMPRESA": {
+        **PLAN_FEATURES["BASIC"], "inventory": True, "ocr": True, "ai": True,
+    },
+    "PRO_EMPRESA": {
+        **PLAN_FEATURES["PLUS"], "dian": True,
+    },
+    "MAESTRO_EMPRESA": dict(PLAN_FEATURES["PREMIUM"]),
+    "CONTA_PRO": dict(PLAN_FEATURES["PREMIUM"]),
+})
+
 
 def require_feature(ctx: dict, feature: str) -> None:
     """
