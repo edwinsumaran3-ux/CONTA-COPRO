@@ -527,8 +527,8 @@ def _only_digits(value: Any) -> str:
 
 
 def _is_valid_nit(value: Any) -> bool:
-    digits = _only_digits(value)
-    return len(digits) == 11 and digits[:2] in {"10", "15", "17", "20"}
+    # NIT o cédula colombiana, con dígito de verificación opcional (900123456-7).
+    return bool(re.fullmatch(r"\d{6,11}(-\d)?", str(value or "")))
 
 
 def _line_kind(description: str, code: str = "") -> str:
@@ -755,7 +755,7 @@ El TOTAL A PAGAR impreso en el comprobante manda. No modifiques el total para ha
 LECTURA PIXEL POR PIXEL Y ROLES DE DATOS:
 1. Lee el comprobante completo, incluyendo encabezado, logo, datos del emisor, datos del cliente, periodo, detalle, totales, notas pequeñas, QR y talon.
 2. El proveedor/emisor es la empresa que emite/cobra el comprobante. NO confundas el NIT del cliente, CEDULA, codigo de suministro, numero de medidor, codigo de pago, recibo o numero de contrato con el NIT proveedor.
-3. El supplier_nit debe ser un NIT de 11 digitos del emisor/proveedor. Si no estas seguro, deja supplier_nit vacio y agrega warning. No inventes NIT.
+3. El supplier_nit es el NIT del emisor/proveedor con su digito de verificacion (ej. 900123456-7). Si no estas seguro, deja supplier_nit vacio y agrega warning. No inventes NIT.
 4. supplier_name debe ser la razon social/nombre comercial del emisor/proveedor. Si no esta legible, deja vacio y agrega warning.
 5. En recibos de servicios publicos, distingue: empresa emisora, titular/cliente, suministro, codigo de pago, medidor y recibo.
 
@@ -1143,9 +1143,9 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     reconciliation_notes = list(audit.get("reconciliation_notes") or [])
 
     supplier_name = _norm_text(data.get("supplier_name"))
-    supplier_nit = _only_digits(data.get("supplier_nit"))
+    supplier_nit = re.sub(r"[^\d-]", "", str(data.get("supplier_nit") or "")).strip("-")
     if supplier_nit and not _is_valid_nit(supplier_nit):
-        warnings.append(f"NIT proveedor descartado por no ser NIT valido de 11 digitos: {supplier_nit}.")
+        warnings.append(f"NIT proveedor descartado por no ser un NIT valido: {supplier_nit}.")
         supplier_nit = ""
     if not supplier_name:
         warnings.append("No se pudo leer razon social del proveedor con seguridad.")
