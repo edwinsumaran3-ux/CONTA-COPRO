@@ -168,8 +168,6 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
   const [selectedPlanName, setSelectedPlanName] = useState('');
   const [showPlanModal, setShowPlanModal] = useState(false);
   const [selectedRubro, setSelectedRubro] = useState('');
-  const [geminiKey, setGeminiKey] = useState('');
-  const [showGeminiKey, setShowGeminiKey] = useState(false);
   const [loginUser, setLoginUser] = useState('');
   const [loginPass, setLoginPass] = useState('');
   const [showPass, setShowPass] = useState(false);
@@ -245,8 +243,8 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
       'Elige el que mejor describa tu actividad principal.',
 
     API_CONFIG:
-      'Paso cinco: configura tu clave de inteligencia artificial de Google Gemini. ' +
-      'Con tu propia clave gratuita, la inteligencia artificial leerá tus facturas automáticamente ' +
+      'Paso cinco: la inteligencia artificial se configura de forma centralizada en el servidor. ' +
+      'Cuando el administrador habilite Gemini, el sistema podrá leer tus facturas automáticamente ' +
       'y tendrás un millón de tokens gratis por mes en tu propia cuenta de Google. ' +
       'Abre el enlace, crea tu clave en cinco minutos, y pégala aquí. Si prefieres hacerlo después, puedes omitir este paso.',
 
@@ -1026,18 +1024,10 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
     </div>
   );
 
-  // ─── CONFIGURACIÓN DE API (Google Gemini) ──────────────────────────────────
+  // ─── INFORMACIÓN DE IA (Google Gemini) ─────────────────────────────────────
   if (step === 'API_CONFIG') {
     const prevStep = accountType === 'COMPANY' ? 'RUBRO' : 'PLAN_ACCOUNTANT';
     const needsAI = selectedPlan.includes('PLUS') || selectedPlan.includes('PRO') || selectedPlan.includes('MAESTRO');
-
-    const saveAndContinue = () => {
-      if (geminiKey.trim()) {
-        // Guardar en localStorage con prefijo del usuario para que sea suya
-        localStorage.setItem('user_gemini_api_key', geminiKey.trim());
-      }
-      setStep('CONFIRM');
-    };
 
     return (
       <div style={{ minHeight: '100vh', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: "'Segoe UI', Arial, sans-serif", position: 'relative', overflow: 'hidden', padding: '20px' }}>
@@ -1048,72 +1038,10 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
           <div style={{ ...card, padding: '28px 32px', boxShadow: `0 32px 80px rgba(0,0,0,0.6), 0 0 0 1px ${P.border}` }}>
             <button type="button" onClick={() => setStep(prevStep as any)} style={{ background: 'none', border: 'none', color: P.muted, fontSize: 12, cursor: 'pointer', marginBottom: 14, padding: 0, fontFamily: "'Segoe UI', Arial, sans-serif" }}>← Volver</button>
 
-            <h2 style={{ color: P.text, fontSize: 18, fontWeight: 800, margin: '0 0 4px' }}>🤖 Tu clave Google Gemini (IA)</h2>
+            <h2 style={{ color: P.text, fontSize: 18, fontWeight: 800, margin: '0 0 4px' }}>🤖 Inteligencia artificial</h2>
             <p style={{ color: P.dim, fontSize: 12, margin: '0 0 20px' }}>
-              Para que la IA lea tus facturas automáticamente, necesitas tu propia clave gratuita de Google. Así tus operaciones son tuyas y no consumes cuota ajena.
+              Gemini se configura de forma centralizada en el backend. No ingreses ni guardes claves API en este navegador.
             </p>
-
-            {/* Pasos para obtener la clave */}
-            <div style={{ background: `${P.accent}08`, border: `1px solid ${P.accent}33`, borderRadius: 12, padding: '14px 16px', marginBottom: 18 }}>
-              <p style={{ margin: '0 0 10px', fontSize: 12, fontWeight: 800, color: P.accent }}>📋 Cómo obtener tu clave Gemini GRATIS (5 minutos):</p>
-              {[
-                { n: '1', text: 'Ir a', link: 'https://aistudio.google.com/apikey', label: 'aistudio.google.com/apikey', desc: ' (tu cuenta Gmail)' },
-                { n: '2', text: 'Hacer clic en', label: '"Create API key"', desc: ' (botón azul)' },
-                { n: '3', text: 'Seleccionar', label: '"Create API key in new project"', desc: '' },
-                { n: '4', text: 'Copiar la clave generada', label: '(empieza con AIza...)', desc: ' y pegarla abajo' },
-              ].map((s, i) => (
-                <div key={i} style={{ display: 'flex', alignItems: 'flex-start', gap: 10, marginBottom: 8 }}>
-                  <span style={{ width: 22, height: 22, borderRadius: '50%', background: P.accent, color: '#000', fontSize: 11, fontWeight: 900, display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>{s.n}</span>
-                  <span style={{ fontSize: 12, color: P.muted, lineHeight: 1.5 }}>
-                    {s.text}{' '}
-                    {s.link ? (
-                      <button type="button" onClick={() => window.open(s.link, '_blank')} style={{ background: 'none', border: 'none', color: P.accent, fontWeight: 700, cursor: 'pointer', fontSize: 12, fontFamily: "'Segoe UI', Arial, sans-serif", textDecoration: 'underline', padding: 0 }}>
-                        {s.label}
-                      </button>
-                    ) : (
-                      <strong style={{ color: P.text }}>{s.label}</strong>
-                    )}
-                    <span style={{ color: P.dim }}>{s.desc}</span>
-                  </span>
-                </div>
-              ))}
-            </div>
-
-            {/* Input clave */}
-            <div style={{ marginBottom: 14 }}>
-              <label style={{ display: 'block', fontSize: 11, fontWeight: 700, color: P.muted, marginBottom: 6, letterSpacing: '0.06em', textTransform: 'uppercase' }}>
-                Tu clave Gemini API
-              </label>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type={showGeminiKey ? 'text' : 'password'}
-                  value={geminiKey}
-                  onChange={e => setGeminiKey(e.target.value)}
-                  placeholder="AIzaSy... (pega aquí tu clave)"
-                  style={{ ...input(false), paddingRight: 70, fontFamily: 'Consolas, monospace', fontSize: 13 }}
-                />
-                <button type="button" onClick={() => setShowGeminiKey(!showGeminiKey)} style={{
-                  position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                  background: 'none', border: 'none', color: P.muted, fontSize: 11, fontWeight: 700,
-                  cursor: 'pointer', fontFamily: "'Segoe UI', Arial, sans-serif",
-                }}>{showGeminiKey ? 'OCULTAR' : 'VER'}</button>
-              </div>
-              {geminiKey && geminiKey.startsWith('AIza') && (
-                <p style={{ margin: '5px 0 0', fontSize: 11, color: P.green }}>✓ Formato válido de clave Gemini</p>
-              )}
-            </div>
-
-            {/* Qué incluye */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8, marginBottom: 18 }}>
-              <div style={{ background: `${P.green}10`, border: `1px solid ${P.green}33`, borderRadius: 8, padding: '10px 12px' }}>
-                <p style={{ margin: '0 0 5px', fontSize: 11, fontWeight: 700, color: P.green }}>✓ Con tu clave Gemini</p>
-                <p style={{ margin: 0, fontSize: 10, color: P.dim }}>La IA lee tus facturas pixel por pixel. Cuota tuya (1 millón token$mes gratis).</p>
-              </div>
-              <div style={{ background: `rgba(255,255,255,0.04)`, border: `1px solid ${P.border}`, borderRadius: 8, padding: '10px 12px' }}>
-                <p style={{ margin: '0 0 5px', fontSize: 11, fontWeight: 700, color: P.muted }}>Sin clave Gemini</p>
-                <p style={{ margin: 0, fontSize: 10, color: P.dim }}>Puedes ingresar facturas manualmente. La IA no estará disponible para ti.</p>
-              </div>
-            </div>
 
             {/* Info audio de voz */}
             <div style={{ background: `${P.blue}10`, border: `1px solid ${P.blue}33`, borderRadius: 8, padding: '10px 14px', marginBottom: 18 }}>
@@ -1126,8 +1054,8 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
               <button type="button" onClick={() => setStep('CONFIRM')} style={{ ...btn(P.muted, true), fontSize: 12 }}>
                 Omitir por ahora
               </button>
-              <button type="button" onClick={saveAndContinue} style={{ ...btn(geminiKey.startsWith('AIza') ? P.green : P.accent), fontSize: 12 }}>
-                {geminiKey.startsWith('AIza') ? '✓ Guardar y continuar →' : 'Continuar sin IA →'}
+              <button type="button" onClick={() => setStep('CONFIRM')} style={{ ...btn(P.accent), fontSize: 12 }}>
+                Continuar →
               </button>
             </div>
           </div>

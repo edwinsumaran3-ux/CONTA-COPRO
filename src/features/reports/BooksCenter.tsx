@@ -100,7 +100,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
   const loadHistory = async () => {
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/book$packages?period=${year}-${month.padStart(2, '0')}`, { headers });
+      const response = await fetch(`${apiBase}/reports/books/packages?period=${year}-${month.padStart(2, '0')}`, { headers });
       if (!response.ok) {
         throw new Error('No se pudo cargar historial');
       }
@@ -143,7 +143,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
   const submitDian = async (packageId: string) => {
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/book$package$${packageId}/submit-dian`, {
+      const response = await fetch(`${apiBase}/reports/books/packages/${packageId}/submit-dian`, {
         method: 'POST',
         headers,
       });

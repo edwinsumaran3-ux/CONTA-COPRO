@@ -460,8 +460,7 @@ export default function ApexLogixCore({
 }: InventoryPanelProps = {}) {
   const [activeView,  setActiveView]  = useState("dashboard");
   const [railExp,     setRailExp]     = useState(false);
-  const [geminiKey,   setGeminiKey]   = useState("");
-  const [aiResponse,  setAiResponse]  = useState("Motor IA en espera. Ingresa tu API Key de Gemini y pulsa Analizar.");
+  const [aiResponse,  setAiResponse]  = useState("Motor IA en espera. Pulsa Analizar para consultar Gemini configurado en Railway.");
   const [aiLoading,   setAiLoading]   = useState(false);
   const [aiQuestion,  setAiQuestion]  = useState("Detecta riesgos críticos de stock, tokens vencidos y recomendaciones de mantenimiento para mayo 2026.");
   const [search,      setSearch]      = useState("");
@@ -653,7 +652,7 @@ export default function ApexLogixCore({
 
   // ─── GEMINI AI ─────────────────────────────────────────────────────────────
   const runGemini = useCallback(async () => {
-    if (!geminiKey.trim()) { setAiResponse("⚠ Ingresa tu API Key de Gemini en el campo superior."); return; }
+    if (!token) { setAiResponse("Inicia sesión para usar el copiloto de inventario."); return; }
     setAiLoading(true);
     const context = {
       inventario: inventory.map(i=>({sku:i.sku,stock:i.stock,reorder:i.reorder,status:i.status,abc:i.abc})),
@@ -665,21 +664,15 @@ export default function ApexLogixCore({
       pendingApprovals: pendingApprovals,
     };
     try {
-      const res = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/model$gemini-2.5-flash:generateContent?key=${geminiKey}`,
-        { method:"POST", headers:{"Content-Type":"application/json"},
-          body: JSON.stringify({ contents:[{ parts:[
-            { text: MASTER_PROMPT + "\n\nContexto actual:\n" + JSON.stringify(context,null,2) + "\n\nPregunta del operador: " + aiQuestion }
-          ]}]})
-        }
-      );
-      const data = await res.json();
-      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || "Sin respuesta.";
-      setAiResponse(text);
-    } catch(e) {
-      setAiResponse("Error conectando con Gemini: " + e.message);
+      const data = await apiJson(`${apiBaseUrl}/ai/inventory-copilot`, {
+        method:"POST",
+        body:JSON.stringify({ question: MASTER_PROMPT + "\n\n" + aiQuestion, context }),
+      });
+      setAiResponse(data.response || "Gemini no devolvió texto.");
+    } catch(error) {
+      setAiResponse(`Error consultando Gemini: ${error instanceof Error ? error.message : "backend no disponible"}`);
     } finally { setAiLoading(false); }
-  }, [geminiKey, aiQuestion, inventory, tokens, workOrders, requests, dispatches, evidences]);
+  }, [apiBaseUrl, token, aiQuestion, inventory, tokens, workOrders, requests, dispatches, evidences, pendingApprovals]);
  
   const ensureProductBackendId = async (item) => {
     if (isBackendId(item?.backendId)) return item.backendId;
@@ -2322,13 +2315,7 @@ export default function ApexLogixCore({
       <h2 style={{fontSize:15,fontWeight:600,marginBottom:14}}>Motor IA Gemini — Análisis Inteligente ApexLogix</h2>
       <div className="ai-panel">
         <div style={{display:"flex",gap:8,marginBottom:12,flexWrap:"wrap"}}>
-          <input
-            style={{flex:1,minWidth:200}}
-            value={geminiKey}
-            onChange={e=>setGeminiKey(e.target.value)}
-            placeholder="Gemini API Key (aistudio.google.com → Get API Key)"
-            type="password"
-          />
+          <span style={{flex:1,minWidth:200,alignSelf:"center",color:"var(--text-muted, #9aa4b2)"}}>Gemini se configura en Variables de Railway.</span>
           <button className="btn btn-primary" onClick={runGemini} disabled={aiLoading}>
             {aiLoading?<span className="pulse">Analizando...</span>:<><Brain size={13}/>Analizar con IA</>}
           </button>
@@ -2340,7 +2327,7 @@ export default function ApexLogixCore({
           placeholder="Escribe tu pregunta al copiloto..."
         />
         <div className="section-title"><Activity size={13}/>Respuesta del Motor IA</div>
-        <div className="ai-msg">{aiLoading?"⏳ Procesando con Gemini 1.5 Flash...":aiResponse}</div>
+        <div className="ai-msg">{aiLoading?"⏳ Procesando con Gemini...":aiResponse}</div>
         <div style={{marginTop:12,display:"flex",gap:6,flexWrap:"wrap"}}>
           {["Detecta riesgos DIAN de stock no controlado",
             "¿Qué herramientas necesitan mantenimiento urgente?",
@@ -2396,19 +2383,7 @@ export default function ApexLogixCore({
         </div>
         <div className="card">
           <div className="section-title"><Brain size={13}/>Gemini AI</div>
-          <div className="form-grid">
-            <div className="form-field" style={{gridColumn:"1/-1"}}>
-              <label className="form-label">API Key</label>
-              <input type="password" value={geminiKey} onChange={e=>setGeminiKey(e.target.value)} placeholder="AIza..."/>
-            </div>
-            <div className="form-field">
-              <label className="form-label">Modelo</label>
-              <select>
-                <option>gemini-2.5-flash</option>
-                <option>gemini-2.5-pro</option>
-              </select>
-            </div>
-          </div>
+          <p>La clave y el modelo se administran en Variables de Railway para mantener la credencial fuera del navegador.</p>
         </div>
         <div className="card">
           <div className="section-title"><DollarSign size={13}/>Motor de Costos</div>
