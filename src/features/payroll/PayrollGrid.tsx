@@ -833,7 +833,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     setIsGenerating(true);
     try {
       const bearerToken = await ensureToken();
-      const response = await fetch(`${apiBase}/hr/contract$generate`, {
+      const response = await fetch(`${apiBase}/hr/contracts/generate`, {
         method: 'POST',
         headers: jsonHeaders(bearerToken),
         body: JSON.stringify({

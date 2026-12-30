@@ -2,7 +2,7 @@
 
 Extrae campos de facturas electronicas colombianas (DIAN) desde
 imagenes/PDF usando vision por computador y verifica el NIT contra
-RUE$ DIAN en tiempo real.
+RUES/DIAN en tiempo real.
 """
 from __future__ import annotations
 
@@ -231,7 +231,7 @@ Devuelve exclusivamente JSON valido con esta forma:
         blocked = status in {"CANCELADA", "CANCELADO", "INACTIVA", "INACTIVO", "DISUELTA", "LIQUIDADA"}
         warnings: list[str] = []
         if blocked:
-            warnings.append("Proveedor/cliente con estado RUE$ DIAN no apto para persistencia automatica.")
+            warnings.append("Proveedor/cliente con estado RUES/DIAN no apto para persistencia automatica.")
         warnings.extend(str(item) for item in dian_validation.get("warnings", []))
         return {"blocked": blocked, "tax_regime": regime, "warnings": warnings}
 

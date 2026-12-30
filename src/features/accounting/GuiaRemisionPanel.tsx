@@ -100,7 +100,7 @@ export const GuiaRemisionPanel: React.FC<GuiaRemisionPanelProps> = ({ token, ten
       };
 
       if (token && tenantId) {
-        const response = await fetch(`${API_BASE}/ledger/document$guide/save`, {
+        const response = await fetch(`${API_BASE}/ledger/documents/guide/save`, {
           method: 'POST',
           headers: {
             Authorization: `Bearer ${token}`,

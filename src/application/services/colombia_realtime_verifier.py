@@ -100,7 +100,7 @@ class DianDocumentReference:
 
 @dataclass
 class ColombiaRealtimeResult:
-    """Resultado de verificacion de NIT (RUE$ DIAN) y estado de documento.
+    """Resultado de verificacion de NIT (RUES/DIAN) y estado de documento.
     Reemplaza a ColombiaRealtimeResult.
     """
     nit: str | None
@@ -221,7 +221,7 @@ class ColombiaRealtimeVerifier:
                     result.source = "rues_and_dian_document"
         except Exception as exc:
             result.source = "unavailable"
-            result.warnings.append(f"No se pudo consultar RUE$ DIAN en tiempo real: {exc}")
+            result.warnings.append(f"No se pudo consultar RUES/DIAN en tiempo real: {exc}")
 
         result.taxpayer_status = normalize_text(result.taxpayer_status)
         result.tax_regime = normalize_text(result.tax_regime)
