@@ -33,7 +33,6 @@ export const SidePanel = ({ isOpen, onClose, title, children, footer }: SidePane
             <header className="sheet-header">
               <div>
                 <strong>{title}</strong>
-                <p>Panel contextual enterprise</p>
               </div>
               <button type="button" className="icon-btn" onClick={onClose}>
                 <Dismiss24Regular />
