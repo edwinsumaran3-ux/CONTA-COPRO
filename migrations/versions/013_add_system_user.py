@@ -22,6 +22,12 @@ SYSTEM_TENANT_ID = "00000000-0000-0000-0000-000000000001"
 
 
 def upgrade():
+    # El usuario de sistema necesita que su tenant exista (FK users.tenant_id).
+    op.execute(f"""
+        INSERT INTO tenants (id, legal_name, ruc)
+        VALUES ('{SYSTEM_TENANT_ID}', 'SISTEMA', '00000000000')
+        ON CONFLICT DO NOTHING
+    """)
     op.execute(f"""
         INSERT INTO users (id, tenant_id, email, password_hash, role, is_active, created_at)
         VALUES (

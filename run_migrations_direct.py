@@ -12,8 +12,9 @@ import asyncpg
 DB_URL = (
     os.environ.get("RAILWAY_DATABASE_URL")
     or os.environ.get("DATABASE_URL")
-    or "postgresql://postgres:jUPJZGuZbwYbGEVShaAzBtnYuURlXxdw@turntable.proxy.rlwy.net:30370/railway"
 )
+if not DB_URL:
+    raise SystemExit("Define RAILWAY_DATABASE_URL o DATABASE_URL.")
 
 # Los 16 revision IDs en orden (cadena lineal, head = 015_colombia_puc_views).
 # Nota: el ID canonico de la revision 004 es "004_rag_dian_treasury_indexes"

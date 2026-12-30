@@ -135,18 +135,18 @@ def upgrade():
         """
     )
 
-    # Backfill tercero_num / tercero_tipo_doc from partner_nit when length permits
+    # Backfill tercero_num / tercero_tipo_doc from partner_ruc when length permits
     op.execute(
         """
         UPDATE journal_lines
-        SET tercero_num      = partner_nit,
+        SET tercero_num      = partner_ruc,
             tercero_tipo_doc = CASE
-                WHEN partner_nit IS NULL THEN NULL
-                WHEN length(partner_nit) = 11 THEN '6'
-                WHEN length(partner_nit) = 8  THEN '1'
+                WHEN partner_ruc IS NULL THEN NULL
+                WHEN length(partner_ruc) = 11 THEN '6'
+                WHEN length(partner_ruc) = 8  THEN '1'
                 ELSE NULL
             END
-        WHERE partner_nit IS NOT NULL AND tercero_num IS NULL;
+        WHERE partner_ruc IS NOT NULL AND tercero_num IS NULL;
         """
     )
 

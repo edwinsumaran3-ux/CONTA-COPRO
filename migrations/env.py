@@ -30,7 +30,9 @@ def do_run_migrations(connection):
 
 
 async def run_migrations_online() -> None:
-    connectable = create_async_engine(settings.database_url, future=True)
+    # Las migraciones envían varias sentencias SQL por llamada: asyncpg lo rechaza, psycopg no.
+    url = settings.database_url.replace("+asyncpg", "+psycopg")
+    connectable = create_async_engine(url, future=True)
     async with connectable.connect() as connection:
         await connection.run_sync(do_run_migrations)
     await connectable.dispose()

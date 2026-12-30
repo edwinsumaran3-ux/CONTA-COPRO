@@ -1,5 +1,4 @@
 from alembic import op
-from sqlalchemy import text
 
 revision = "002_enterprise_expansion"
 down_revision = "001_enterprise_core"
@@ -9,10 +8,8 @@ depends_on = None
 
 def _run_sql_file(path: str) -> None:
     sql = open(path, encoding="utf-8").read()
-    for stmt in sql.split(";"):
-        stmt = stmt.strip()
-        if stmt:
-            op.execute(text(stmt))
+    # El archivo completo de una vez: partirlo por ";" rompe los cuerpos $$ ... $$.
+    op.get_bind().exec_driver_sql(sql)
 
 
 def upgrade():
