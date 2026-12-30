@@ -1269,7 +1269,8 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             item["catalog_name"]  = match["name"]
             item["catalog_unit"]  = match["unit"]
             item["gasto_account"] = match["gasto"]
-            item["gasto_name"]    = match["gasto_name"]
+            # Catalog versions may omit this display field; keep OCR normalization resilient.
+            item["gasto_name"]    = match.get("gasto_name") or match.get("name") or "Inventarios"
             item["catalog_nat"]   = match["nat"]
             item["catalog_rub"]   = match["rub"]
             item["catalog_tk"]    = match["tk"]
