@@ -295,7 +295,7 @@ const ASIENTOS_POR_RUBRO: PlantillaAsiento[] = [
   // ── SALUD ──
   {
     id: 'salud_servicios_eps',
-    titulo: 'Facturación servicios de salud a EP$Aseguradora',
+    titulo: 'Facturación servicios de salud a EPS/Aseguradora',
     descripcion: 'Prestación de servicios médicos — régimen especial IVA excluido',
     rubros: ['SALUD'],
     normativa: 'Art. 476 ET num. 1 (excluido IVA) · Res. 3047/2013 MINSALUD',

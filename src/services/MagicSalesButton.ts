@@ -49,7 +49,7 @@ const GeometryAI = {
     const formData = new FormData();
     formData.append('file', imageFile);
 
-    const response = await fetch(`${API_BASE}/sale$process-ia`, {
+    const response = await fetch(`${API_BASE}/sales/process-ia`, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${token}`,

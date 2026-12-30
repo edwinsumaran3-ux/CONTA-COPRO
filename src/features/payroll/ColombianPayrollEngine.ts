@@ -43,10 +43,10 @@ export const PARAMETROS_COLOMBIA_2026 = {
   limiteSenaIcbf: 10,                 // Exonerados si < 10 SMMLV
 
   // Prestaciones sociales (CST)
-  cesantias:           1 / 12,        // 8.33% mensual (1 me$año)
+  cesantias:           1 / 12,        // 8.33% mensual (1 mes/año)
   intCesantias:        0.12,          // 12% anual sobre saldo cesantías
   prima:               1 / 12,        // 8.33% mensual (2 pagos: jun y dic)
-  vacaciones:          15 / 360,      // 4.17% mensual (15 día$año)
+  vacaciones:          15 / 360,      // 4.17% mensual (15 días/año)
 
   // Horas extras (Art. 168 CST)
   recHEDiurna:         0.25,          // +25% del valor hora ordinaria
@@ -134,7 +134,7 @@ export interface EmpleadoInput {
 
 export interface LiquidacionNomina {
   // ── DEVENGADO ──────────────────────────────────────────────────
-  salario_proporcional:    number;   // Salario × días_trabajado$30
+  salario_proporcional:    number;   // Salario × días_trabajados/30
   auxilio_transporte:      number;   // 0 si > 2 SMMLV o salario integral
   horas_extras_diurnas_val:       number;
   horas_extras_nocturnas_val:     number;

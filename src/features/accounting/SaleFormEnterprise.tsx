@@ -401,7 +401,7 @@ const classifySaleItem = (description: string, customerName = '') => {
     return { accountCode: '2805', accountName: 'Anticipos y avances recibidos (clientes)', taxTreatment: 'Anticipo de cliente. Revisar devengo, comprobante y aplicación posterior.', aiConfidence: 0.82, aiReason: 'Anticipo/cobro a cuenta detectado.', requiresReview: true };
   }
   if (/MERCADERIA|MERCADERÍA|PRODUCTO|BIEN|EQUIPO|ARTICULO|ARTÍCULO|MATERIAL|SUMINISTRO|STOCK/.test(text)) {
-    return { accountCode: DEFAULT_GOODS_REVENUE_ACCOUNT, accountName: 'Venta de mercaderías', taxTreatment: 'Ingreso por venta de bienes. Debe amarrar a kardex y costo de ventas si aplica.', aiConfidence: 0.92, aiReason: 'Venta de biene$mercaderías identificada.', requiresReview: false };
+    return { accountCode: DEFAULT_GOODS_REVENUE_ACCOUNT, accountName: 'Venta de mercaderías', taxTreatment: 'Ingreso por venta de bienes. Debe amarrar a kardex y costo de ventas si aplica.', aiConfidence: 0.92, aiReason: 'Venta de bienes/mercaderías identificada.', requiresReview: false };
   }
   if (/SERVICIO|MANTENIMIENTO|SOPORTE|CONSULTORIA|CONSULTORÍA|ASESORIA|ASESORÍA|HONORARIO|SUSCRIPCION|SUSCRIPCIÓN/.test(text)) {
     return { accountCode: DEFAULT_SERVICE_REVENUE_ACCOUNT, accountName: 'Prestación de servicios', taxTreatment: 'Ingreso por prestación de servicios gravado con IVA si corresponde; reconocer según devengo.', aiConfidence: 0.94, aiReason: 'Venta de servicios identificada.', requiresReview: false };
