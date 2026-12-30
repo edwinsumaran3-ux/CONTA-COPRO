@@ -758,7 +758,7 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
                 type: 'COMPANY' as const,
                 icon: '🏢', title: 'Empresa / Negocio',
                 desc: 'Manejas directamente la contabilidad de tu empresa.',
-                perks: ['Módulos activados por rubro', 'IA documental (100–200 doc$mes)', 'ERP Maestro personalizado'],
+                perks: ['Módulos activados por rubro', 'IA documental (100–200 docs/mes)', 'ERP Maestro personalizado'],
                 color: P.green,
               },
             ].map(c => (

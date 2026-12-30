@@ -658,7 +658,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
   const [dispatchRef, setDispatchRef] = useState({ reference: '', destination: '', notes: '' });
   const tableRef = useRef<HTMLDivElement>(null);
 
-  // ── Estados para vista Salida$Bajas (hoisted — Rules of Hooks) ──────────
+  // ── Estados para vista Salidas/Bajas (hoisted — Rules of Hooks) ──────────
   const [exitForm, setExitForm] = useState({
     product_id: '', qty: '1', exit_reason: 'CONSUMO', notes: '', doc_ref: '',
   });
@@ -834,7 +834,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     const onFocus   = () => loadData();
     document.addEventListener('visibilitychange', onVisible);
     window.addEventListener('focus', onFocus);
-    // Polling cada 60 segundos para reflejar cambios de otros usuario$módulos
+    // Polling cada 60 segundos para reflejar cambios de otros usuarios/módulos
     const poll = setInterval(loadData, 60_000);
     return () => {
       document.removeEventListener('visibilitychange', onVisible);

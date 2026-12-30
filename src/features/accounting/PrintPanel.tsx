@@ -51,7 +51,7 @@ export const PrintPanel: React.FC<PrintPanelProps> = ({
     setLoading(true);
     try {
       if (token && tenantId) {
-        const response = await fetch(`${API_BASE}/ledger/document$printer$detect`, {
+        const response = await fetch(`${API_BASE}/ledger/documents/printers/detect`, {
           headers: {
             Authorization: `Bearer ${token}`,
             'X-Tenant-Id': tenantId,
