@@ -1,8 +1,3 @@
-/**
- * Utilidad de token compartida — reemplaza todas las llamadas a dev-token.
- * Prioridad: estado local → localStorage → renovar con /auth/login → vacío (modo offline)
- */
-
 const API_BASE = '/api/v1';
 const TENANT_DEFAULT = '11111111-1111-1111-1111-111111111111';
 
@@ -16,51 +11,56 @@ function parseJwt(token: string): Record<string, unknown> | null {
   }
 }
 
-function isTokenAlive(token: string | null | undefined, tenantId?: string): boolean {
+function isTokenAlive(token: string | null | undefined): boolean {
   if (!token) return false;
-  const p = parseJwt(token);
-  if (!p) return false;
-  if (tenantId && p.tenant_id && p.tenant_id !== tenantId) return false;
-  return ((p.exp as number) || 0) * 1000 > Date.now() + 60_000;
+  const payload = parseJwt(token);
+  if (!payload) return false;
+  return ((payload.exp as number) || 0) * 1000 > Date.now() + 30_000;
 }
 
-async function renewViaLogin(tenantId: string): Promise<string> {
-  const username = localStorage.getItem('login_username');
-  const password = localStorage.getItem('login_password');
-  if (!username || !password) return '';
+let refreshInFlight: Promise<string> | null = null;
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = localStorage.getItem('refresh_token');
+  if (!refreshToken) return '';
+
   try {
-    const res = await fetch(`${API_BASE}/auth/login`, {
+    const response = await fetch(`${API_BASE}/auth/refresh`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, password, tenant_id: tenantId }),
+      body: JSON.stringify({ refresh_token: refreshToken }),
     });
-    if (!res.ok) return '';
-    const data = await res.json() as { access_token?: string };
-    if (data.access_token) {
-      localStorage.setItem('access_token', data.access_token);
-      return data.access_token;
-    }
-  } catch { /* sin conexión */ }
-  return '';
+    if (!response.ok) throw new Error('Refresh rejected');
+
+    const data = await response.json() as { access_token?: string; refresh_token?: string };
+    if (!data.access_token || !data.refresh_token) throw new Error('Invalid refresh response');
+    localStorage.setItem('access_token', data.access_token);
+    localStorage.setItem('refresh_token', data.refresh_token);
+    return data.access_token;
+  } catch {
+    localStorage.removeItem('access_token');
+    localStorage.removeItem('refresh_token');
+    return '';
+  }
 }
 
-/**
- * Devuelve un token válido. Nunca llama a dev-token.
- * @param candidate token en estado React (puede estar expirado)
- * @param tenantId  tenant actual (opcional)
- */
 export async function getAuthToken(
   candidate?: string | null,
-  tenantId: string = TENANT_DEFAULT,
 ): Promise<string> {
-  if (isTokenAlive(candidate, tenantId)) return candidate as string;
+  if (isTokenAlive(candidate)) return candidate as string;
+
   const stored = localStorage.getItem('access_token');
-  if (isTokenAlive(stored, tenantId)) return stored as string;
-  const renewed = await renewViaLogin(tenantId);
-  return renewed || stored || candidate || '';
+  if (isTokenAlive(stored)) return stored as string;
+
+  if (!refreshInFlight) refreshInFlight = refreshAccessToken();
+  try {
+    const refreshed = await refreshInFlight;
+    return isTokenAlive(refreshed) ? refreshed : '';
+  } finally {
+    refreshInFlight = null;
+  }
 }
 
-/** Cabeceras JSON+Auth listas para fetch */
 export function authHeaders(token: string, tenantId: string = TENANT_DEFAULT) {
   return {
     Authorization: `Bearer ${token}`,

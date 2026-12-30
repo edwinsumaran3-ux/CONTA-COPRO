@@ -5,6 +5,7 @@
  * PUC: 1211 / 130505 (CXC) · 4211 / 220505 (CXP)
  */
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { getAuthToken } from '../../utils/authToken';
 
 /* ─── Paleta azul marino ─── */
 const C = {
@@ -134,15 +135,10 @@ export const FinancialDashboard = () => {
 
   /* ── Auth ── */
   const getHeaders = useCallback(async () => {
-    const r = await fetch(`${API_BASE}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: TENANT_ID, user_id: 'erp.operator', role: 'ADMIN' }),
-    });
-    if (!r.ok) throw new Error('Token no disponible');
-    const p = await r.json();
+    const token = await getAuthToken();
+    if (!token) throw new Error('Inicia sesión para consultar los reportes.');
     return {
-      Authorization: `Bearer ${p.access_token}`,
+      Authorization: `Bearer ${token}`,
       'X-Tenant-Id': TENANT_ID,
       'Content-Type': 'application/json',
     };

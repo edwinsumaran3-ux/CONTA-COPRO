@@ -1,6 +1,7 @@
 ﻿import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Textarea } from '@fluentui/react-components';
 import { Bot24Regular, DocumentPdf24Regular, PeopleTeam24Regular, ShieldCheckmark24Regular } from '@fluentui/react-icons';
+import { getAuthToken } from '../../utils/authToken';
 
 type WorkerForm = {
   nombres: string;
@@ -166,7 +167,6 @@ const hiringRequirements: RequirementItem[] = [
 ];
 
 const DEFAULT_TENANT_ID = '11111111-1111-1111-1111-111111111111';
-const DEV_USER_ID = '22222222-2222-2222-2222-222222222222';
 
 const tokenTenantId = (value?: string | null) => {
   try {
@@ -394,20 +394,9 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     'Content-Type': 'application/json',
   });
 
-  const requestDevToken = async () => {
-    const response = await fetch(`${apiBase}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: effectiveTenantId, user_id: DEV_USER_ID, role: 'ADMIN' }),
-    });
-    if (!response.ok) {
-      throw new Error(await response.text());
-    }
-    const payload = await response.json();
-    const generated = String(payload.access_token || '');
-    if (!generated) {
-      throw new Error('Token dev vacio');
-    }
+  const requestSessionToken = async () => {
+    const generated = await getAuthToken(token);
+    if (!generated) throw new Error('Inicia sesión para usar planillas.');
     setRuntimeToken(generated);
     return generated;
   };
@@ -419,7 +408,7 @@ export const PayrollGrid = ({ apiBase = '/api/v1', token = '', tenantId = '', on
     if (runtimeToken && tokenTenantId(runtimeToken) === effectiveTenantId) {
       return runtimeToken;
     }
-    return requestDevToken();
+    return requestSessionToken();
   };
 
   const filteredWorkers = useMemo(() => {

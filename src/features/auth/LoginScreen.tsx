@@ -52,15 +52,6 @@ type Props = {
   onLogin: (rbacRole: string, displayRole: string, plan: string) => void;
 };
 
-// ─── Usuarios del sistema ───────────────────────────────────────────────────
-const USERS = [
-  { username: 'contapro',  password: 'ContaPro2026!',  role: 'CONTA_PRO SuperAdmin',  rbacRole: 'SUPER_ADMIN', plan: 'CONTA_PRO'  },
-  { username: 'admin',     password: 'admin123',        role: 'Administrador',         rbacRole: 'ADMIN',       plan: 'PREMIUM'    },
-  { username: 'contador',  password: 'conta2026',       role: 'Contador',              rbacRole: 'ACCOUNTANT',  plan: 'PLUS'       },
-  { username: 'gerente',   password: 'gerente2026',     role: 'Gerente',               rbacRole: 'CONTROLLER',  plan: 'PLUS'       },
-  { username: 'demo',      password: 'demo',            role: 'Demo',                  rbacRole: 'ACCOUNTANT',  plan: 'BASIC'      },
-];
-
 // ─── Paleta 3D ─────────────────────────────────────────────────────────────
 const P = {
   bg0:     '#020812',
@@ -348,21 +339,33 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
           return;
         }
         try {
-          const infoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+          const authResponse = await fetch('/api/v1/auth/google-token', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ access_token: tokenResponse.access_token }),
           });
-          const info = await infoRes.json();
-          const given: string  = info.given_name  || '';
-          const family: string = info.family_name || '';
-          const email: string  = info.email || '';
-
-          // Precargar datos y llevar al wizard de registro
-          setAcctData(p => ({ ...p, nombres: given, apellidos: family, email }));
-          setCompData(p => ({ ...p, adminNombres: given, adminApellidos: family, adminEmail: email, emailEmpresa: email }));
+          if (!authResponse.ok) {
+            throw new Error(authResponse.status === 401
+              ? 'Esta cuenta de Google aún no está habilitada. Solicita acceso al administrador.'
+              : 'No se pudo iniciar sesión con Google. Intenta de nuevo.');
+          }
+          const auth = await authResponse.json() as {
+            access_token: string;
+            refresh_token: string;
+            user: { id: string; tenant_id: string; email: string; role: string; plan: string };
+          };
+          localStorage.setItem('access_token', auth.access_token);
+          localStorage.setItem('refresh_token', auth.refresh_token);
+          localStorage.setItem('tenant_id', auth.user.tenant_id);
+          localStorage.setItem('user_id', auth.user.id);
+          localStorage.removeItem('login_username');
+          localStorage.removeItem('login_password');
           setGoogleLoading(false);
-          setStep('REG_TYPE');
-        } catch {
-          const msg = 'No se pudo conectar con Google. Verifica tu conexión.';
+          onLogin(auth.user.role, auth.user.email, auth.user.plan);
+        } catch (error) {
+          const msg = error instanceof Error
+            ? error.message
+            : 'No se pudo iniciar sesión. Verifica que tu cuenta esté habilitada y vuelve a intentar.';
           setLandingError(msg);
           setLoginError(msg);
           setGoogleLoading(false);
@@ -422,16 +425,35 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
     return () => window.removeEventListener('mousemove', onMove);
   }, []);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError('');
     if (!loginUser.trim() || !loginPass.trim()) { setLoginError('Ingrese usuario y contraseña.'); return; }
     setLoginLoading(true);
-    setTimeout(() => {
-      const u = USERS.find(u => u.username === loginUser.trim().toLowerCase() && u.password === loginPass);
-      if (u) { onLogin(u.rbacRole, u.role, u.plan); }
-      else { setLoginError('Usuario o contraseña incorrectos.'); setLoginLoading(false); }
-    }, 700);
+    try {
+      const response = await fetch('/api/v1/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: loginUser.trim().toLowerCase(), password: loginPass }),
+      });
+      if (!response.ok) throw new Error('Usuario o contraseña incorrectos, o cuenta desactivada.');
+      const auth = await response.json() as {
+        access_token: string;
+        refresh_token: string;
+        user: { id: string; tenant_id: string; email: string; role: string; plan: string };
+      };
+      localStorage.setItem('access_token', auth.access_token);
+      localStorage.setItem('refresh_token', auth.refresh_token);
+      localStorage.setItem('tenant_id', auth.user.tenant_id);
+      localStorage.setItem('user_id', auth.user.id);
+      localStorage.removeItem('login_username');
+      localStorage.removeItem('login_password');
+      setLoginPass('');
+      onLogin(auth.user.role, auth.user.email, auth.user.plan);
+    } catch (error) {
+      setLoginError(error instanceof Error ? error.message : 'No se pudo iniciar sesión.');
+      setLoginLoading(false);
+    }
   };
 
   // ─── Fondo 3D ─────────────────────────────────────────────────────────────
@@ -614,9 +636,9 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
 
           <form onSubmit={handleLogin} noValidate>
             <div style={{ marginBottom: 14 }}>
-              <label style={label}>Usuario</label>
-              <input type="text" value={loginUser} onChange={e => setLoginUser(e.target.value)}
-                placeholder="usuario" autoComplete="username"
+              <label style={label}>Correo electrónico</label>
+              <input type="email" value={loginUser} onChange={e => setLoginUser(e.target.value)}
+                placeholder="correo@empresa.com" autoComplete="username"
                 style={input(focus === 'user')}
                 onFocus={() => setFocus('user')} onBlur={() => setFocus('')} />
             </div>
@@ -1189,7 +1211,8 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
                   rubro: rubroMap[selectedRubro] ?? 'GE',
                   rubros: [rubroMap[selectedRubro] ?? 'GE'],
                 });
-                onLogin('ACCOUNTANT', compData.razonSocial || 'Empresa', selectedPlan || 'PLUS_EMPRESA');
+                setLoginError('El registro en línea todavía no está habilitado. Solicita al administrador que cree tu usuario y vuelve a iniciar sesión.');
+                setStep('LOGIN');
               } else {
                 // CONTADOR → primero registra sus empresas cliente
                 setStep('ADD_COMPANY');
@@ -1311,7 +1334,10 @@ export const LoginScreen: React.FC<Props> = ({ onLogin }) => {
             <button
               type="button"
               disabled={currentCompanies.length === 0}
-              onClick={() => onLogin('ACCOUNTANT', displayName, selectedPlan || 'TRIAL_CONTADOR')}
+              onClick={() => {
+                setLoginError('El registro en línea todavía no está habilitado. Solicita al administrador que cree tu usuario y vuelve a iniciar sesión.');
+                setStep('LOGIN');
+              }}
               style={{ ...btn(currentCompanies.length > 0 ? P.green : P.dim), opacity: currentCompanies.length > 0 ? 1 : 0.4, cursor: currentCompanies.length > 0 ? 'pointer' : 'not-allowed' }}
             >
               {currentCompanies.length > 0

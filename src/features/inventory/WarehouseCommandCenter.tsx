@@ -10,6 +10,7 @@ import {
   type Rubro, type CatalogItem,
 } from '../../config/itemCatalog';
 import { useTenantStore } from '../../hooks/useTenantStore';
+import { getAuthToken } from '../../utils/authToken';
 
 // ============================================================
 // TIPOS
@@ -674,15 +675,9 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       const expMs = (payload.exp || 0) * 1000;
       if (expMs > Date.now() + 30_000) return currentToken; // aún válido (30 s de margen)
     } catch { /* token malformado → renovar */ }
-    // Renovar
-    const r = await fetch(`${apiBase}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: tenantId, user_id: 'erp.operator', role: 'ADMIN' }),
-    });
-    if (!r.ok) return currentToken; // si falla el refresh, retornar el original
-    const data = await r.json();
-    return String(data.access_token || currentToken);
+    const refreshed = await getAuthToken(currentToken);
+    if (!refreshed) throw new Error('Inicia sesión para consultar el almacén.');
+    return refreshed;
   }, [apiBase, tenantId]);
 
   // ── fetch data ──────────────────────────────────────────────

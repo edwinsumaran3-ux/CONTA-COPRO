@@ -1,4 +1,5 @@
 import { useCallback, useRef } from 'react';
+import { getAuthToken } from '../utils/authToken';
 
 type LedgerLine = {
   account: string;
@@ -15,7 +16,6 @@ type PostEntryPayload = {
 
 const API_BASE = '/api/v1';
 const TENANT_ID = localStorage.getItem('tenant_id') || '11111111-1111-1111-1111-111111111111';
-const USER_ID = 'erp.operator';
 
 const sanitizeNumber = (value: number) => (Number.isFinite(value) ? Number(value.toFixed(2)) : 0);
 
@@ -27,18 +27,8 @@ export const useAccounting = () => {
       return tokenRef.current;
     }
 
-    const response = await fetch(`${API_BASE}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: TENANT_ID, user_id: USER_ID, role: 'ADMIN' }),
-    });
-
-    if (!response.ok) {
-      throw new Error('Unable to generate dev token');
-    }
-
-    const payload = await response.json();
-    tokenRef.current = payload.access_token;
+    tokenRef.current = await getAuthToken();
+    if (!tokenRef.current) throw new Error('Inicia sesión para registrar asientos.');
     return tokenRef.current;
   }, []);
 

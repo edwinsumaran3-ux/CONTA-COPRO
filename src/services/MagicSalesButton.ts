@@ -1,6 +1,7 @@
 ﻿const API_BASE = '/api/v1';
 const TENANT_DEMO = localStorage.getItem('tenant_id') || '11111111-1111-1111-1111-111111111111';
-const USER_DEMO = localStorage.getItem('user_id') || '22222222-2222-2222-2222-222222222222';
+
+import { getAuthToken } from '../utils/authToken';
 
 type ScanResultPayload = {
   scan_data?: {
@@ -15,24 +16,15 @@ type ScanResultPayload = {
   items?: Array<Record<string, unknown>>;
 };
 
-async function getDevToken(tenantId = TENANT_DEMO) {
-  const response = await fetch(`${API_BASE}/auth/dev-token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tenant_id: tenantId, user_id: USER_DEMO, role: 'ADMIN' }),
-  });
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
-
-  const payload = await response.json();
-  return payload.access_token as string;
+async function getSessionToken(_tenantId: string = TENANT_DEMO) {
+  const token = await getAuthToken();
+  if (!token) throw new Error('Inicia sesión para continuar.');
+  return token;
 }
 
 const api = {
   async post(path: string, body: Record<string, unknown>, tenantId: string) {
-    const token = await getDevToken(tenantId);
+    const token = await getSessionToken(tenantId);
     const response = await fetch(`${API_BASE}${path}`, {
       method: 'POST',
       headers: {
@@ -53,7 +45,7 @@ const api = {
 
 const GeometryAI = {
   async analyze(imageFile: File, tenantId: string) {
-    const token = await getDevToken(tenantId);
+    const token = await getSessionToken(tenantId);
     const formData = new FormData();
     formData.append('file', imageFile);
 

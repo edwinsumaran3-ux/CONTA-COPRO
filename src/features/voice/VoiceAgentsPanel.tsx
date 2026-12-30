@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { getAuthToken } from '../../utils/authToken';
 
 /**
  * CONTA-COPRO AI — Agente conversacional de VOZ REAL (no solo lectura de reportes).
@@ -23,7 +24,6 @@ type VoiceAgentsPanelProps = {
 };
 
 const DEFAULT_TENANT_ID = '11111111-1111-1111-1111-111111111111';
-const DEV_USER_ID = '22222222-2222-2222-2222-222222222222';
 const SESSION_STORAGE_KEY = 'contapro_ai_session';
 
 /* ------------------------------------------------------------------ */
@@ -109,25 +109,16 @@ const saludoConFechaHora = (): string => {
 };
 
 /* ------------------------------------------------------------------ */
-/* Cliente API con dev-token (mismo patrón del resto del sistema)      */
+/* Cliente API con sesión autenticada                                   */
 /* ------------------------------------------------------------------ */
 const makeApiClient = (apiBase: string, externalToken: string, tenantId: string) => {
   let runtimeToken = '';
-  const requestDevToken = async (): Promise<string> => {
-    const response = await fetch(`${apiBase}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: tenantId, user_id: DEV_USER_ID, role: 'ADMIN' }),
-    });
-    if (!response.ok) throw new Error(await response.text());
-    const payload = await response.json();
-    runtimeToken = String(payload.access_token || '');
-    return runtimeToken;
-  };
   const ensureToken = async (): Promise<string> => {
-    if (externalToken) return externalToken;
-    if (runtimeToken) return runtimeToken;
-    return requestDevToken();
+    const current = externalToken || runtimeToken;
+    const active = await getAuthToken(current);
+    if (!active) throw new Error('Inicia sesión para usar el asistente de voz.');
+    runtimeToken = active;
+    return active;
   };
   const getJson = async (path: string): Promise<unknown> => {
     const bearerToken = await ensureToken();

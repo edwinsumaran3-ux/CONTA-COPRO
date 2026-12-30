@@ -4,6 +4,7 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
 import { Search24Regular } from '@fluentui/react-icons';
+import { getAuthToken } from '../../utils/authToken';
 
 export type SaleFormData = {
   serie: string;
@@ -801,24 +802,8 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     try {
       const currentTenantId = tenantId || localStorage.getItem('tenant_id') || '11111111-1111-1111-1111-111111111111';
 
-      const tokenResponse = await fetch(`${API_BASE}/auth/dev-token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          tenant_id: currentTenantId,
-          user_id: 'erp.operator',
-          role: 'ADMIN',
-        }),
-      });
-
-      if (!tokenResponse.ok) {
-        throw new Error(await tokenResponse.text());
-      }
-
-      const tokenPayload = await tokenResponse.json();
-      const token = tokenPayload.access_token;
+      const token = await getAuthToken();
+      if (!token) throw new Error('Inicia sesión para procesar documentos.');
       const formData = new FormData();
       formData.append('file', file);
 

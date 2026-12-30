@@ -19,6 +19,14 @@ class Settings(BaseSettings):
         if v.startswith("postgresql://"):
             return "postgresql+asyncpg://" + v[len("postgresql://"):]
         return v
+
+    @field_validator("ledger_hmac_secret")
+    @classmethod
+    def _require_production_signing_secret(cls, value: str, info) -> str:
+        if str(info.data.get("app_env", "")).lower() == "production":
+            if len(value) < 32 or value == "change-this-secret-min-32-chars":
+                raise ValueError("LEDGER_HMAC_SECRET must be a unique secret of at least 32 characters in production")
+        return value
     redis_url: str = "redis://localhost:6379/0"
     ledger_hmac_secret: str = "change-this-secret-min-32-chars"
     access_token_minutes: int = 15

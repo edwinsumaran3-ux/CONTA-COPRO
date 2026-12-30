@@ -1,25 +1,17 @@
+import { getAuthToken } from '../utils/authToken';
+
 const API_BASE = '/api/v1';
 const TENANT_DEMO = 'tenant-demo';
-const USER_DEMO = 'erp.operator';
 
-async function getDevToken(tenantId = TENANT_DEMO) {
-  const response = await fetch(`${API_BASE}/auth/dev-token`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ tenant_id: tenantId, user_id: USER_DEMO, role: 'ADMIN' }),
-  });
-
-  if (!response.ok) {
-    throw new Error(await response.text());
-  }
-
-  const payload = await response.json();
-  return payload.access_token;
+async function getSessionToken(_tenantId = TENANT_DEMO) {
+  const token = await getAuthToken();
+  if (!token) throw new Error('Inicia sesión para continuar.');
+  return token;
 }
 
 const api = {
   async post(path, body, tenantId) {
-    const token = await getDevToken(tenantId);
+    const token = await getSessionToken(tenantId);
     const response = await fetch(`${API_BASE}${path}`, {
       method: 'POST',
       headers: {
@@ -40,7 +32,7 @@ const api = {
 
 const GeometryAI = {
   async analyze(imageFile, tenantId) {
-    const token = await getDevToken(tenantId);
+    const token = await getSessionToken(tenantId);
     const formData = new FormData();
     formData.append('file', imageFile);
 

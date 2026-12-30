@@ -1,6 +1,8 @@
 ﻿import React, { useState } from 'react';
 import { Badge, Button, Field, Input } from '@fluentui/react-components';
 
+import { getAuthToken } from '../../utils/authToken';
+
 type Props = {
   apiBase: string;
   tenantId: string;
@@ -63,16 +65,9 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
   const [loading, setLoading] = useState(false);
 
   const requestToken = async () => {
-    const response = await fetch(`${apiBase}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: tenantId, user_id: 'erp.operator', role: 'ADMIN' }),
-    });
-    if (!response.ok) {
-      throw new Error('No se pudo generar token');
-    }
-    const payload = await response.json();
-    return payload.access_token as string;
+    const token = await getAuthToken();
+    if (!token) throw new Error('Inicia sesión para consultar los libros.');
+    return token;
   };
 
   const commonHeaders = async () => {

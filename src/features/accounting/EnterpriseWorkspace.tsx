@@ -24,6 +24,7 @@ import {
 } from '@fluentui/react-icons';
 import { SidePanel } from '../../components/ui/SidePanel';
 import { TenantSelector } from '../../components/layout/TenantSelector';
+import { getAuthToken } from '../../utils/authToken';
 
 // ── Tipos de módulos con imports estáticos (solo los tipos, no el runtime) ──
 import type { SaleFormData, SaleSubmitPayload } from './SaleFormEnterprise';
@@ -161,7 +162,6 @@ type QuickFilters = {
 
 const API_BASE = '/api/v1';
 const HR_API_BASE = API_BASE;
-const USER_ID = 'erp.operator';
 const MAX_JOURNAL_ROWS = 3000;
 const MAX_RENDER_ROWS = 1200;
 const _today = new Date();
@@ -824,19 +824,9 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     'Content-Type': 'application/json',
   });
 
-  const requestDevToken = async () => {
-    const response = await fetch(`${API_BASE}/auth/dev-token`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ tenant_id: getTenantId(), user_id: USER_ID, role: userRole, plan: userPlan }),
-    });
-    if (!response.ok) {
-      const errorMsg = await parseBackendError(response);
-      throw new Error(errorMsg || 'No se pudo generar token dev');
-    }
-    const data = await response.json();
-    const accessToken = data.access_token as string;
-    localStorage.setItem('access_token', accessToken);
+  const requestSessionToken = async () => {
+    const accessToken = await getAuthToken(token);
+    if (!accessToken) throw new Error('Inicia sesión para continuar.');
     return accessToken;
   };
 
@@ -854,7 +844,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         }
       } catch { /* token malformado → renovar */ }
     }
-    const generated = await requestDevToken();
+    const generated = await requestSessionToken();
     setToken(generated);
     return generated;
   };
@@ -982,7 +972,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     let cancelled = false;
     const bootstrap = async () => {
       try {
-        const generatedToken = await requestDevToken();
+        const generatedToken = await requestSessionToken();
         if (cancelled) {
           return;
         }
@@ -1049,7 +1039,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       try {
         // Si no hay token (bootstrap falló por backend apagado), re-inicializar completo
         if (!token) {
-          const newToken = await requestDevToken();
+          const newToken = await requestSessionToken();
           setToken(newToken);
           setLoading(true);
           await Promise.all([
@@ -1287,29 +1277,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       console.log('CONTA_PRO purchasePayload:', purchasePayload);
       console.log('CONTA_PRO purchase-invoice payload:', payload);
 
-      const tokenResponse = await fetch(`${API_BASE}/auth/dev-token`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          tenant_id: tenantId,
-          user_id: USER_ID,
-          role: userRole,
-          plan: userPlan,
-        }),
-      });
-
-      if (!tokenResponse.ok) {
-        throw new Error(await tokenResponse.text());
-      }
-
-      const tokenPayload = await tokenResponse.json();
-      const purchaseToken = tokenPayload.access_token;
-
-      if (!purchaseToken) {
-        throw new Error('No hay token de seguridad para registrar compra.');
-      }
+      const purchaseToken = await getValidToken(token);
 
       const response = await fetch(`${API_BASE}/ledger/purchase-invoice`, {
         method: 'POST',
