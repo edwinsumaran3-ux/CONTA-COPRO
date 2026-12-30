@@ -6,6 +6,7 @@ FROM python:3.11-slim
 # Sistema
 RUN apt-get update && apt-get install -y --no-install-recommends \
     gcc libffi-dev libssl-dev libpq-dev curl \
+    tesseract-ocr tesseract-ocr-spa tesseract-ocr-eng libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /app

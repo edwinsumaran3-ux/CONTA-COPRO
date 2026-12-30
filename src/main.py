@@ -88,19 +88,9 @@ async def _apply_schema_patches() -> None:
         "ALTER TABLE journal_entries DROP CONSTRAINT IF EXISTS journal_entries_created_by_fkey",
         "ALTER TABLE depreciation_runs DROP CONSTRAINT IF EXISTS depreciation_runs_created_by_fkey",
         "ALTER TABLE annual_closing_runs DROP CONSTRAINT IF EXISTS annual_closing_runs_created_by_fkey",
-        # Limpiar duplicados en financial_documents (causaban MultipleResultsFound)
-        """DELETE FROM financial_documents WHERE id NOT IN (
-            SELECT DISTINCT ON (tenant_id, document_type, series, number, direction) id
-            FROM financial_documents
-            ORDER BY tenant_id, document_type, series, number, direction, created_at ASC NULLS LAST
-        )""",
         # Crear unique constraint si no existe (evita futuros duplicados)
         """ALTER TABLE financial_documents ADD CONSTRAINT uq_financial_document
             UNIQUE (tenant_id, document_type, series, number, direction)""",
-        "DELETE FROM financial_documents WHERE number IN ('PRUEBA-001','PRUEBA-999','COMPRA-REAL-001','000200')",
-        # Limpiar tesorería de prueba
-        "DELETE FROM treasury_movements WHERE tenant_id='10410490-6800-4000-8000-680000000000'",
-        "DELETE FROM treasury_accounts WHERE tenant_id='10410490-6800-4000-8000-680000000000'",
     ]
     from sqlalchemy import text
     for sql in patches:
