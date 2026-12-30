@@ -14,6 +14,7 @@ from src.infrastructure.adapters.ai.gemini import GeminiClient
 from src.infrastructure.adapters.ai.vision_provider import get_vision_client, is_vision_available, active_provider_name
 from src.infrastructure.db.session import AsyncSessionLocal
 from src.infrastructure.unit_of_work import UnitOfWork
+from src.plan_features import require_feature
 
 router = APIRouter(prefix="/ai", tags=["AI Copilots"])
 
@@ -72,6 +73,7 @@ async def copilot_question(payload: CopilotQuestion, ctx=Depends(get_current_con
 
 @router.post("/inventory-copilot")
 async def inventory_copilot(payload: InventoryCopilotRequest, ctx=Depends(get_current_context)):
+    require_feature(ctx, "ai")
     if not settings.gemini_api_key:
         raise HTTPException(status_code=503, detail="Gemini no está configurado en el backend.")
 
