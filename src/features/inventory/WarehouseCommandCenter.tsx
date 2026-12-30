@@ -895,7 +895,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       // Persist to backend (skip local-only IDs)
       if (token && !form.id.startsWith('local-')) {
         try {
-          await fetch(`${apiBase}/inventory/product$${form.id}`, {
+          await fetch(`${apiBase}/inventory/products/${form.id}`, {
             method: 'PUT',
             headers: { Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId, 'Content-Type': 'application/json' },
             body: JSON.stringify({
