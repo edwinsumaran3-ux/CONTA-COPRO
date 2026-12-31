@@ -707,7 +707,7 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   │ 1435     │ Suministros                         │ Papel bond, toner, utiles, EPP, combustible, aceite  │
   │          │                                     │ jabon, detergente, limpieza, y HERRAMIENTAS MANUALES│
   │          │                                     │ de bajo valor: PALA, PICO, COMBA, BARRETA, RASTRILLO│
-  │          │                                     │ SERRUCHO, CINCEL, CARRETILLA, MARTILLO MANUAL, etc. │
+  │          │                                     │ SERRUCHO, CINCEL, MARTILLO MANUAL, etc.             │
   │ 1450     │ Repuestos y accesorios              │ Repuestos de maquinaria, brocas, filtros, correas    │
   │ 1544     │ Flota y equipo de transporte        │ Vehiculos (activo fijo)                              │
   │ 1528     │ Equipo de oficina                   │ Laptops, PCs, servidores, equipos electronicos       │
@@ -720,8 +720,8 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   → line_type = "INVENTORY_PURCHASE"
   → El account_code del item DEBE ser la cuenta de inventario (clase 14 o 15), NO la cuenta de gasto (clase 5)
   → Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
-    serrucho, cincel, carretilla, martillo, flexómetro) → cuenta 1455 como material/herramienta de consumo;
-    no usar activo fijo 1524. Reventa explícita sí va a 1435.
+    serrucho, cincel, martillo, flexómetro y carretilla) → cuenta 1455 como material/herramienta operativa.
+  → Reventa explícita sí va a 1435.
   → REGLA CLAVE: 1524 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
 
 SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto clase 5 PUC):
@@ -747,7 +747,7 @@ EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
   "Pico punta y pala con mango x 5"        → cuenta 1455 (INVENTARIO, herramienta manual, NO activo fijo)
   "Comba de 5 libras"                       → cuenta 1455 (INVENTARIO, herramienta manual)
   "Barreta metalica 1.5m"                  → cuenta 1455 (INVENTARIO, herramienta manual)
-  "Carretilla de obra 5 pie3"              → cuenta 1455 (INVENTARIO, herramienta manual)
+  "Carretilla de obra 5 pie3"              → cuenta 1455 (INVENTARIO, herramienta operativa)
   "Cemento Portland 42.5kg x 50 bolsas"   → 1415 si el documento vincula la compra a una obra; si no, 1405 en inventario
   "Acero corrugado 3/8 x 100 barras"       → 1415 si el documento vincula la compra a una obra; si no, 1405 en inventario
   "Laptop HP 15 i5"                        → cuenta 1528 (INVENTARIO, equipo electronico)
