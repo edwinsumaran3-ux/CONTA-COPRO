@@ -388,6 +388,9 @@ const classifyPurchaseItem = (description: string, providerName = '') => {
   if (isLateFeeLine(description)) {
     return { accountCode: '519595', accountName: 'Moras, recargos e intereses por servicios', costCenter: DEFAULT_COST_CENTER, taxTreatment: 'Mora, penalidad o recargo separado del servicio principal. Deducibilidad e IVA sujetos a revisión.', aiConfidence: 0.86, aiReason: 'Mora, recargo o penalidad.', requiresReview: true };
   }
+  if (/CEMENTO|ARENA|GRAVA|GRAVILLA|LADRILLO|VARILLA|ACERO|ALAMBRE(?:\s+DE\s+AMARRE)?|CONCRETO|MORTERO|BLOQUE/.test(text)) {
+    return { accountCode: '1405', accountName: 'Materias primas', costCenter: 'OPS-PROD', taxTreatment: 'Material de construcción inventariable. Usar 1415 solo con vínculo explícito a obra directa; IVA descontable condicionado a soporte y destino.', aiConfidence: 0.93, aiReason: 'Material de construcción reconocido por regla local PUC.', requiresReview: false };
+  }
 
   // Distribución obligatoria por tipo de gasto al centro de costo correcto (PUC Colombia Decreto 2650)
   if (/AGUA|ACUEDUCTO|ALCANTARILLADO|EPM|EMCALI|LUZ|ELECTRICIDAD|CODENSA|ENEL|ENERGIA|GAS|INTERNET|TELEFON|CARGO FIJO|CLARO|MOVISTAR|TIGO/.test(text)) {
