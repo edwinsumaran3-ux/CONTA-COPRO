@@ -83,7 +83,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
     setLoading(true);
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/book$status?year=${year}&month=${month}`, { headers });
+      const response = await fetch(`${apiBase}/reports/books/status?year=${year}&month=${month}`, { headers });
       if (!response.ok) {
         throw new Error('No se pudo consultar estado');
       }
@@ -114,7 +114,7 @@ export const BooksCenter = ({ apiBase, tenantId }: Props) => {
     setLoading(true);
     try {
       const headers = await commonHeaders();
-      const response = await fetch(`${apiBase}/reports/book$generate`, {
+      const response = await fetch(`${apiBase}/reports/books/generate`, {
         method: 'POST',
         headers,
         body: JSON.stringify({ year: Number.parseInt(year, 10), month: Number.parseInt(month, 10) }),

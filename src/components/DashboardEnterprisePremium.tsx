@@ -112,7 +112,7 @@ const Card = ({
   </div>
 );
 
-/** Gráfica de barras CS$SVG — Debe vs Haber */
+/** Gráfica de barras CSS/SVG — Debe vs Haber */
 const BarChart = ({ data }: { data: { label: string; debe: number; haber: number }[] }) => {
   const maxVal = Math.max(...data.flatMap(d => [d.debe, d.haber]), 1);
   const H = 90;

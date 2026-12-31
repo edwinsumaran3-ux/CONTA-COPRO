@@ -509,7 +509,7 @@ export const OwnerDashboard = () => {
                     ['Tipo', selectedClient.tipo], ['Plan', selectedClient.plan],
                     ['Estado', selectedClient.status], ['Código', selectedClient.codigoAcceso],
                     ['IPs registradas', selectedClient.ips.join(', ') || '—'],
-                    ['Negocio$Empresas', String(selectedClient.negocios)],
+                    ['Negocios/Empresas', String(selectedClient.negocios)],
                   ].map(([k, v]) => (
                     <div key={k} style={{ background: C.bgCard, borderRadius: 8, padding: '10px 12px' }}>
                       <div style={{ color: C.dim, fontSize: 10, fontWeight: 700, marginBottom: 3, textTransform: 'uppercase' }}>{k}</div>
@@ -641,7 +641,7 @@ export const OwnerDashboard = () => {
                             </div>
                           ) : <span style={{ color: C.green }}>Sin límite</span>}
                         </td>
-                        <td style={{ ...tdStyle, color: C.muted }}>{c.limiteIA === 0 ? 'Ilimitado' : `${c.limiteIA} doc$mes`}</td>
+                        <td style={{ ...tdStyle, color: C.muted }}>{c.limiteIA === 0 ? 'Ilimitado' : `${c.limiteIA} docs/mes`}</td>
                         <td style={tdStyle}>
                           {pct > 90 && <Badge label="LÍMITE CERCANO" color={C.red} />}
                           {pct > 70 && pct <= 90 && <Badge label="USO ALTO" color={C.yellow} />}
@@ -715,13 +715,13 @@ export const OwnerDashboard = () => {
                   },
                   {
                     id: 'PLUS',   name: 'Plus', price: '$99', period: '/mes', icon: '⚡', color: C.blue,
-                    negocios: 10, ia: '50 uso$mes', modulos: ['Contabilidad completa', 'Ventas', 'Compras', 'OCR Gemini', 'IA 50 doc$mes', 'Reportes'],
+                    negocios: 10, ia: '50 usos/mes', modulos: ['Contabilidad completa', 'Ventas', 'Compras', 'OCR Gemini', 'IA 50 docs/mes', 'Reportes'],
                     restricciones: ['Sin inventario', 'Sin planillas'],
                     clientes: clientes.filter(c => c.plan === 'PLUS_CONTADOR').length,
                   },
                   {
                     id: 'PRO',    name: 'Pro', price: '$129', period: '/mes', icon: '🚀', color: C.blue,
-                    negocios: 15, ia: '100 uso$mes', modulos: ['Contabilidad completa', 'Ventas', 'Compras', 'OCR Gemini', 'IA 100 doc$mes', 'BI avanzado', 'Reportes'],
+                    negocios: 15, ia: '100 usos/mes', modulos: ['Contabilidad completa', 'Ventas', 'Compras', 'OCR Gemini', 'IA 100 docs/mes', 'BI avanzado', 'Reportes'],
                     restricciones: ['Sin inventario', 'Sin planillas'],
                     clientes: clientes.filter(c => c.plan === 'PRO_CONTADOR').length,
                   },
@@ -781,19 +781,19 @@ export const OwnerDashboard = () => {
                 {[
                   {
                     id: 'PLUS_EMPRESA', name: 'Plus Empresa', price: '$119', period: '/mes', icon: '⚡', color: C.accent,
-                    ia: '100 doc$mes', modulos: ['Contabilidad', 'Ventas', 'Compras', 'Inventario base', 'OCR IA 100 docs', 'Módulos por rubro', 'Plan contable por actividad'],
+                    ia: '100 docs/mes', modulos: ['Contabilidad', 'Ventas', 'Compras', 'Inventario base', 'OCR IA 100 docs', 'Módulos por rubro', 'Plan contable por actividad'],
                     noIncluye: ['Planillas', 'Centros de costo', 'Almacenes múltiples'],
                     clientes: clientes.filter(c => c.plan === 'PLUS_EMPRESA').length,
                   },
                   {
                     id: 'PRO_EMPRESA',  name: 'Pro Empresa', price: '$149', period: '/mes', icon: '🚀', color: C.blue,
-                    ia: '200 doc$mes', modulos: ['Contabilidad', 'Ventas', 'Compras', 'Inventario completo', 'Planillas', 'OCR IA 200 docs', 'Centros de costo', 'Almacenes múltiples', 'BI avanzado', 'DIAN'],
+                    ia: '200 docs/mes', modulos: ['Contabilidad', 'Ventas', 'Compras', 'Inventario completo', 'Planillas', 'OCR IA 200 docs', 'Centros de costo', 'Almacenes múltiples', 'BI avanzado', 'DIAN'],
                     noIncluye: ['Implementación personalizada'],
                     clientes: clientes.filter(c => c.plan === 'PRO_EMPRESA').length,
                   },
                   {
                     id: 'MAESTRO',     name: 'Maestro Empresa', price: 'A tratar', period: '', icon: '👑', color: C.purple,
-                    ia: 'Ilimitada + por proceso', modulos: ['ERP completo personalizado', 'Diagnóstico de procesos', 'Todos los módulos', 'Múltiples usuarios', 'IA configurada por área', 'DIAN completo', 'Auditoría', 'Integración banco$SAP/Odoo', 'Capacitación', 'Soporte dedicado'],
+                    ia: 'Ilimitada + por proceso', modulos: ['ERP completo personalizado', 'Diagnóstico de procesos', 'Todos los módulos', 'Múltiples usuarios', 'IA configurada por área', 'DIAN completo', 'Auditoría', 'Integración bancos/SAP/Odoo', 'Capacitación', 'Soporte dedicado'],
                     noIncluye: [],
                     clientes: clientes.filter(c => c.plan === 'MAESTRO_EMPRESA').length,
                   },
@@ -873,7 +873,7 @@ export const OwnerDashboard = () => {
               {[
                 { title: '💰 Precios de planes', items: ['Plus Empresa: $ 149/mes', 'Pro Empresa: $ 249/mes', 'Maestro Empresa: A tratar', 'Plus Contador: $ 69/mes', 'Pro Contador: $ 99/mes', 'Maestro+: A tratar'] },
                 { title: '📱 Medios de pago activos', items: ['✅ Nequi (validación manual)', '✅ DaviPlata (validación manual)', '✅ Transferencia Bancolombia/Davivienda y botón PSE', '⬜ Bre-B (pagos instantáneos — próximamente)', '⬜ Wompi/Bold (tarjeta y POS virtual — próximamente)'] },
-                { title: '🤖 Límites de IA por plan', items: ['Trial: 0 doc$mes', 'Plus Empresa: 100 doc$mes', 'Pro Empresa: 200 doc$mes', 'Plus Contador: 50 doc$mes', 'Pro Contador: 100 doc$mes', 'Maestro: Ilimitado'] },
+                { title: '🤖 Límites de IA por plan', items: ['Trial: 0 docs/mes', 'Plus Empresa: 100 docs/mes', 'Pro Empresa: 200 docs/mes', 'Plus Contador: 50 docs/mes', 'Pro Contador: 100 docs/mes', 'Maestro: Ilimitado'] },
                 { title: '🔑 Reglas de códigos únicos', items: ['1 código por cliente al activar plan', 'Código no puede ser reutilizado', 'Máximo 2 IPs distintas por código', 'Bloqueo automático a la 3ra IP distinta', 'Alerta al dueño por intento duplicado'] },
               ].map((s, i) => (
                 <div key={i} style={{ background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 12, padding: 16 }}>

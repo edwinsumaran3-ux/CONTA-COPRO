@@ -857,7 +857,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         const data = await res.json();
         if (Array.isArray(data) && data.length === 0) {
           // New tenant — auto-seed PUC (pass company info to satisfy tenants FK)
-          await fetch(`${API_BASE}/master/chart-account$seed-puc`, {
+          await fetch(`${API_BASE}/master/chart-accounts/seed-puc`, {
             method: 'POST', headers: h,
             body: JSON.stringify({ nit: currentCompany.nit, legal_name: currentCompany.businessName }),
           });

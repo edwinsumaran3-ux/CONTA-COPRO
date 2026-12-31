@@ -540,10 +540,8 @@ def _only_digits(value: Any) -> str:
 
 
 def _is_valid_nit(value: Any) -> bool:
-    digits = _only_digits(value)
-    # Colombia: NIT sin separadores, normalmente 9 dígitos base y DV (10 total).
-    # No restringir prefijos: personas naturales y tipos de documento varían.
-    return len(digits) in {9, 10}
+    # NIT o cédula colombiana, con dígito de verificación opcional (900123456-7).
+    return bool(re.fullmatch(r"\d{6,11}(-\d)?", str(value or "")))
 
 
 def _line_kind(description: str, code: str = "") -> str:
@@ -722,7 +720,7 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   → El account_code del item DEBE ser la cuenta de inventario (clase 14 o 15), NO la cuenta de gasto (clase 5)
   → Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
     serrucho, cincel, carretilla, martillo, flexómetro) → cuenta 1455 como material/herramienta de consumo;
-    no usar cuenta de activo fijo 1524. Reventa explícita sí va a 1435.
+    no usar activo fijo 1524. Reventa explícita sí va a 1435.
   → REGLA CLAVE: 1524 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
 
 SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto clase 5 PUC):
@@ -773,7 +771,7 @@ El TOTAL A PAGAR impreso en el comprobante manda. No modifiques el total para ha
 LECTURA PIXEL POR PIXEL Y ROLES DE DATOS:
 1. Lee el comprobante completo, incluyendo encabezado, logo, datos del emisor, datos del cliente, periodo, detalle, totales, notas pequeñas, QR y talon.
 2. El proveedor/emisor es la empresa que emite/cobra el comprobante. NO confundas el NIT del cliente, CEDULA, codigo de suministro, numero de medidor, codigo de pago, recibo o numero de contrato con el NIT proveedor.
-3. El supplier_nit debe ser el NIT del emisor/proveedor colombiano, normalmente 9 o 10 dígitos incluido el dígito de verificación cuando aparezca. No confundas con el NIT del comprador, cédula, código del servicio o número del recibo. Si no lo lees con certeza, déjalo vacío; no inventes.
+3. El supplier_nit identifica al emisor: NIT colombiano con dígito de verificación cuando aparezca (ej. 900123456-7), o cédula si el emisor es persona natural. No confundas con el NIT del comprador ni códigos del servicio. Si no se lee con certeza, déjalo vacío; no inventes.
 4. supplier_name debe ser la razon social/nombre comercial del emisor/proveedor. Si no esta legible, deja vacio y agrega warning.
 5. En recibos de servicios publicos, distingue: empresa emisora, titular/cliente, suministro, codigo de pago, medidor y recibo.
 
@@ -1053,8 +1051,8 @@ def _clean_public_receipt_items_and_amounts(
         subtotal = base_sum
         data["subtotal"] = _money_str(subtotal)
 
-    # No reconstruir IVA con una tasa fija: respetar el impuesto leído en la
-    # factura. La tarifa puede ser 19 %, 5 %, 0 %, excluida o mixta por ítem.
+    # Conservar el IVA leído en la factura. Las líneas pueden tener tarifas
+    # distintas o estar excluidas; no reconstruirlo con una tarifa general.
 
     # Aplicar SOLO las reglas del organismo que corresponde al proveedor.
     # Evita que "CARGO FIJO" de agua (acueducto) coincida con la regla eléctrica primero.
@@ -1156,17 +1154,15 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     reconciliation_notes = list(audit.get("reconciliation_notes") or [])
 
     supplier_name = _norm_text(data.get("supplier_name"))
-    supplier_nit = _only_digits(data.get("supplier_nit"))
+    supplier_nit = re.sub(r"[^\d-]", "", str(data.get("supplier_nit") or "")).strip("-")
     if supplier_nit and not _is_valid_nit(supplier_nit):
-        warnings.append(f"NIT proveedor descartado por longitud no válida para Colombia: {supplier_nit}.")
+        warnings.append(f"Identificación del proveedor descartada por formato no válido: {supplier_nit}.")
         supplier_nit = ""
     if not supplier_name:
         warnings.append("No se pudo leer razon social del proveedor con seguridad.")
     if not supplier_nit:
-        warnings.append(
-            "No se pudo leer el NIT del proveedor. Verifica identificación y soporte tributario antes de definir el IVA descontable."
-        )
-        legal_warnings.append("SIN_NIT_LEIDO: validar identificación del proveedor y soporte tributario.")
+        warnings.append("No se pudo leer la identificacion del proveedor. Verifica el documento y el soporte antes de definir el IVA descontable.")
+        legal_warnings.append("SIN_IDENTIFICACION_LEIDA: validar proveedor y soporte tributario.")
 
     fallback_cc = _norm_upper(data.get("cost_center")) or CENTRO_COSTO_DEFAULT
 
@@ -1280,7 +1276,8 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             item["catalog_name"]  = match["name"]
             item["catalog_unit"]  = match["unit"]
             item["gasto_account"] = match["gasto"]
-            item["gasto_name"]    = match["gasto_name"]
+            # Catalog versions may omit this display field; keep OCR normalization resilient.
+            item["gasto_name"]    = match.get("gasto_name") or match.get("name") or "Inventarios"
             item["catalog_nat"]   = match["nat"]
             item["catalog_rub"]   = match["rub"]
             item["catalog_tk"]    = match["tk"]

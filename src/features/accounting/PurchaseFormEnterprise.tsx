@@ -1,6 +1,5 @@
 ﻿import React, { useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
-import { Search24Regular } from '@fluentui/react-icons';
 import { getAuthToken } from '../../utils/authToken';
 
 export type PurchaseFormData = {
@@ -35,6 +34,9 @@ type PurchaseItem = {
   totalLine: string;
   lineType: AccountingLineType;
   requiresSupport: boolean;
+  ivaRate: number;
+  /** true cuando la cuenta la puso la IA o el usuario: editar la descripción no la cambia. */
+  accountLocked: boolean;
   isInventory: boolean;
   itemClass: string;
   catalogCode: string;
@@ -67,8 +69,6 @@ type GuideForm = {
   conductorLicencia: string;
   placaVehiculo: string;
 };
-
-type RucValidationState = 'idle' | 'validating' | 'valid' | 'invalid' | 'unknown';
 
 type AccountingLineType =
   | 'EXPENSE_OR_ASSET'
@@ -264,6 +264,18 @@ const toNumber = (value: string | number | undefined | null) => {
 
 const money = (value: number) => value.toFixed(2);
 
+const formatMoney = (value: number) => value.toLocaleString('es-CO', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const IVA_RATES = [19, 5, 0];
+
+const nearestIvaRate = (iva: number, base: number) => {
+  if (!base) return 0;
+  const rate = (iva / base) * 100;
+  return IVA_RATES.reduce((best, r) => (Math.abs(r - rate) < Math.abs(best - rate) ? r : best));
+};
+
+const isValidNit = (value: string) => /^\d{6,11}(-\d)?$/.test(value.replace(/[.\s]/g, ''));
+
 const newId = () => {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
   return `${Date.now()}-${Math.random()}`;
@@ -428,6 +440,8 @@ const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
   totalLine: '0.00',
   lineType: 'EXPENSE_OR_ASSET',
   requiresSupport: true,
+  ivaRate: 19,
+  accountLocked: false,
   isInventory: false,
   itemClass: '',
   catalogCode: '',
@@ -447,13 +461,18 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [supplierName, setSupplierName] = useState('');
   const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
-  const [isAutoIva, setIsAutoIva] = useState(true);
+  const [amountsEdited, setAmountsEdited] = useState(false);
+  const [accountingEdited, setAccountingEdited] = useState(false);
+  const [showAccounting, setShowAccounting] = useState(false);
   const [isPosting, setIsPosting] = useState(false);
   const [isReadingAi, setIsReadingAi] = useState(false);
   const [selectedFileName, setSelectedFileName] = useState('');
-  const [rucState, setNitState] = useState<RucValidationState>('idle');
-  const [rucMessage, setNitMessage] = useState('Pendiente de validación externa');
-  const [status, setStatus] = useState('');
+  const [status, setStatusText] = useState('');
+  const [statusIsError, setStatusIsError] = useState(false);
+  const setStatus = (text: string, isError = false) => {
+    setStatusText(text);
+    setStatusIsError(isError);
+  };
   const [aiWarnings, setAiWarnings] = useState<string[]>([]);
   const [explicitAccountLines, setExplicitAccountLines] = useState<ExplicitAccountLine[]>([]);
   const [aiTotalReadFromDocument, setAiTotalReadFromDocument] = useState('');
@@ -463,8 +482,6 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const [aiLegalWarnings, setAiLegalWarnings] = useState<string[]>([]);
   const [aiAccountingWarnings, setAiAccountingWarnings] = useState<string[]>([]);
   const [showGuide, setShowGuide] = useState(false);
-  const [showModify, setShowModify] = useState(false);
-  const [modifyReason, setModifyReason] = useState('');
   const [modifyDetail, setModifyDetail] = useState('');
 
   const [guide, setGuide] = useState<GuideForm>({
@@ -490,9 +507,14 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     () => items.reduce((acc, item) => acc + toNumber(item.lineSubtotal), 0),
     [items],
   );
-  const subtotal = toNumber(form.subtotal) > 0 ? toNumber(form.subtotal) : subtotalItems;
-  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.19 : toNumber(form.iva);
-  const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + iva;
+  // Los importes leídos del documento mandan hasta que el usuario corrige una línea.
+  const documentTotal = toNumber(aiTotalReadFromDocument);
+  const useDocumentAmounts = documentTotal > 0 && !amountsEdited;
+  const subtotal = useDocumentAmounts ? toNumber(form.subtotal) : subtotalItems;
+  const iva = useDocumentAmounts
+    ? toNumber(form.iva)
+    : items.reduce((acc, item) => acc + Number(money(toNumber(item.lineSubtotal) * item.ivaRate / 100)), 0);
+  const total = useDocumentAmounts ? documentTotal : subtotal + iva;
 
   const groupedLines = useMemo(() => {
     const map = new Map<string, { accountCode: string; accountName: string; costCenter: string; amount: number; taxTreatment: string }>();
@@ -514,9 +536,13 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   }, [items, form.costCenter]);
 
   const accountingLines = useMemo<ExplicitAccountLine[]>(() => {
-    if (explicitAccountLines.length > 0) {
+    if (explicitAccountLines.length > 0 && !amountsEdited && !accountingEdited) {
       return explicitAccountLines;
     }
+
+    // Al corregir la factura se recalcula el asiento; las retenciones leídas se conservan.
+    const retentions = explicitAccountLines.filter((line) => line.lineType.startsWith('RETE_'));
+    const retained = retentions.reduce((acc, line) => acc + toNumber(line.credit), 0);
 
     return [
       ...groupedLines.map((line) => ({
@@ -537,17 +563,18 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         lineType: 'TAX' as AccountingLineType,
         taxTreatment: 'Crédito fiscal condicionado a comprobante válido, causalidad, fehaciencia y anotación oportuna',
       },
+      ...retentions,
       {
         accountCode: '220505',
         accountName: 'Cuentas por pagar comerciales',
         costCenter: '-',
         debit: '0.00',
-        credit: money(total),
+        credit: money(total - retained),
         lineType: 'PAYABLE' as AccountingLineType,
         taxTreatment: 'Obligación comercial por comprobante de compra',
       },
     ].filter((line) => toNumber(line.debit) !== 0 || toNumber(line.credit) !== 0);
-  }, [explicitAccountLines, groupedLines, iva, total]);
+  }, [explicitAccountLines, amountsEdited, accountingEdited, groupedLines, iva, total]);
 
   const accountsToUpsert = useMemo(() => {
     const map = new Map<string, PurchaseSubmitPayload['accountsToUpsert'][number]>();
@@ -598,11 +625,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const updateField = (key: keyof PurchaseFormData, value: string) => {
     const next = { ...form, [key]: value };
 
-    if (key === 'subtotal' && isAutoIva) {
-      next.iva = money(toNumber(value) * 0.19);
-    }
-
     if (key === 'costCenter') {
+      setAccountingEdited(true);
       const previousGeneralCostCenter = normalizeCostCenter(form.costCenter);
       const nextCostCenter = normalizeCostCenter(value);
 
@@ -623,10 +647,14 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   };
 
   const updateItem = (id: string, key: keyof PurchaseItem, value: string) => {
+    if (['quantity', 'unitPrice', 'lineSubtotal', 'ivaRate'].includes(key)) setAmountsEdited(true);
+    if (['accountCode', 'accountName', 'costCenter'].includes(key)) setAccountingEdited(true);
     setItems((prev) =>
       prev.map((item) => {
         if (item.id !== id) return item;
-        const next = { ...item, [key]: value };
+        const next = { ...item, [key]: value } as PurchaseItem;
+        if (key === 'ivaRate') next.ivaRate = toNumber(value);
+        if (['accountCode', 'accountName', 'costCenter'].includes(key)) next.accountLocked = true;
 
         if (key === 'quantity' || key === 'unitPrice') {
           next.lineSubtotal = money(toNumber(next.quantity) * toNumber(next.unitPrice));
@@ -640,7 +668,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
           next.costCenter = normalizeCostCenter(value);
         }
 
-        if (key === 'description') {
+        if (key === 'description' && !item.accountLocked) {
           const c = classifyPurchaseItem(value, supplierName);
           next.accountCode = c.accountCode;
           next.accountName = c.accountName;
@@ -659,7 +687,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
                   : 'EXPENSE_OR_ASSET';
           next.taxable = next.lineType === 'EXPENSE_OR_ASSET';
           next.requiresSupport = c.requiresReview;
-          next.ivaAmount = next.taxable ? next.ivaAmount : '0.00';
+          next.ivaRate = next.taxable ? item.ivaRate || 19 : 0;
           // Distribuir al centro de costo correcto según el tipo de gasto (OBLIGATORIO)
           next.costCenter = next.lineType === 'PRIOR_BALANCE' || next.lineType === 'ADVANCE_PAYMENT'
             ? '-'
@@ -672,7 +700,10 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   };
 
   const addItem = () => setItems((prev) => [...prev, createItem(form.costCenter)]);
-  const removeItem = (id: string) => setItems((prev) => prev.filter((item) => item.id !== id));
+  const removeItem = (id: string) => {
+    setAmountsEdited(true);
+    setItems((prev) => prev.filter((item) => item.id !== id));
+  };
 
   const applyGeminiPayload = (payload: GeminiPurchaseResponse) => {
     const nextSerie = payload.serie || form.serie || '';
@@ -680,6 +711,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     const nextSupplierRuc = payload.supplier_nit || form.supplierNit || '';
     const nextSupplierName = payload.supplier_name || supplierName || '';
     const nextCostCenter = normalizeCostCenter(payload.cost_center || form.costCenter || DEFAULT_COST_CENTER);
+
+    const documentRate = nearestIvaRate(toNumber(payload.iva), toNumber(payload.subtotal));
 
     const mappedItems = (payload.items || []).map((raw) => {
       const description = String(raw.description || '');
@@ -736,6 +769,10 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         totalLine: money(toNumber(raw.total_line || lineSubtotal)),
         lineType: detectedLineType as AccountingLineType,
         requiresSupport,
+        ivaRate: toNumber(raw.iva_amount) > 0
+          ? nearestIvaRate(toNumber(raw.iva_amount), lineSubtotal)
+          : (raw.taxable ?? detectedLineType === 'EXPENSE_OR_ASSET') ? documentRate : 0,
+        accountLocked: true,
         isInventory: Boolean(raw.is_inventory),
         itemClass: String(raw.item_class || ''),
         catalogCode: String(raw.catalog_code || ''),
@@ -791,14 +828,15 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       costCenter: nextCostCenter,
     });
 
-    setIsAutoIva(false);
-    setStatus('Factura leída con Gemini. El total del comprobante manda; revise cuenta, centro de costo y conciliación antes de guardar.');
+    setAmountsEdited(false);
+    setAccountingEdited(false);
+    setStatus('Factura leída. Revisa los datos antes de guardar.');
   };
 
   const readInvoiceWithGemini = async (file: File) => {
     setIsReadingAi(true);
     setSelectedFileName(file.name);
-    setStatus('Leyendo factura con Gemini pixel por pixel...');
+    setStatus('');
     setAiWarnings([]);
 
     try {
@@ -825,34 +863,9 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       const payload = (await response.json()) as GeminiPurchaseResponse;
       applyGeminiPayload(payload);
     } catch (error) {
-      setStatus(`No se pudo leer con Gemini. ${error instanceof Error ? error.message : 'Error desconocido'}`);
+      setStatus(`No se pudo leer la factura. ${error instanceof Error ? error.message : 'Error desconocido'}`, true);
     } finally {
       setIsReadingAi(false);
-    }
-  };
-
-  const validateNitExternally = async () => {
-    if (!/^\d{9,10}$/.test(form.supplierNit)) {
-      setNitState('invalid');
-      setNitMessage('NIT inválido: ingresa entre 9 y 10 dígitos, incluido el dígito de verificación cuando aplique.');
-      return;
-    }
-    setNitState('validating');
-    setNitMessage('Consultando servicio externo...');
-    try {
-      const response = await fetch(`https://api.api.dian.invalid/v2/DIAN/nit?numero=${form.supplierNit}`);
-      if (response.ok) {
-        const data = await response.json();
-        setSupplierName(data.razonSocial || data.nombre || supplierName);
-        setNitState('valid');
-        setNitMessage('NIT validado. Razón social cargada si el servicio la devolvió.');
-        return;
-      }
-      setNitState('unknown');
-      setNitMessage('DIAN externo no disponible. Continuar con validación manual.');
-    } catch {
-      setNitState('unknown');
-      setNitMessage('No se pudo validar externamente. Verifica red/CORS.');
     }
   };
 
@@ -870,7 +883,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     if (!form.serie.trim()) return 'Falta serie.';
     if (!form.number.trim()) return 'Falta número.';
     if (!issueDate.trim()) return 'Falta fecha.';
-    if (!/^\d{9,10}$/.test(form.supplierNit)) return 'NIT proveedor inválido: verifica sus 9 o 10 dígitos.';
+    if (!isValidNit(form.supplierNit)) return 'NIT proveedor inválido.';
     if (!supplierName.trim()) return 'Falta razón social proveedor.';
     if (items.length === 0) return 'Agrega al menos un item.';
     if (total <= 0) return 'Total inválido.';
@@ -888,7 +901,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       }
 
       if (item.requiresReview && !modifyDetail.trim()) {
-        return `Item ${item.description}: requiere revisión contable. Usa Modificar y registra sustento.`;
+        return `Item ${item.description}: requiere revisión contable. Escribe el sustento.`;
       }
     }
     return '';
@@ -899,7 +912,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     setSupplierName('');
     setIssueDate(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
     setStatus('');
-    setModifyReason('');
+    setAmountsEdited(false);
+    setAccountingEdited(false);
     setModifyDetail('');
     setAiWarnings([]);
     setSelectedFileName('');
@@ -917,7 +931,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   const handleSubmit = async () => {
     const error = validateBeforeSubmit();
     if (error) {
-      setStatus(error);
+      setStatus(error, true);
+      if (/cuenta|Asiento|centro de costo/.test(error)) setShowAccounting(true);
       return;
     }
 
@@ -945,8 +960,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       aiConfidence: item.aiConfidence,
       requiresReview: item.requiresReview,
       taxable: item.taxable,
-      ivaAmount: item.ivaAmount,
-      totalLine: item.totalLine,
+      ivaAmount: money(toNumber(item.lineSubtotal) * item.ivaRate / 100),
+      totalLine: money(toNumber(item.lineSubtotal) * (1 + item.ivaRate / 100)),
       lineType: item.lineType,
       requiresSupport: item.requiresSupport,
       isInventory: item.isInventory,
@@ -988,7 +1003,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         source: selectedFileName ? 'GEMINI' : 'MANUAL',
         selectedFileName,
         aiWarnings,
-        modifyReason,
+        modifyReason: '',
         modifyDetail,
         engineVersion: ENGINE_VERSION,
         totalReadFromDocument: aiTotalReadFromDocument || money(total),
@@ -1016,161 +1031,135 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     setStatus(
       `No se pudo guardar la compra. ${
         error instanceof Error ? error.message : 'Error desconocido'
-      }`
+      }`,
+      true,
     );
   } finally {
     setIsPosting(false);
   }
   };
 
+  const warnings = Array.from(new Set([...aiWarnings, ...aiTaxWarnings, ...aiLegalWarnings, ...aiAccountingWarnings]));
+  const itemsToSupport = items.filter((item) => item.requiresReview && !shouldBypassReview(item));
+  const paymentType = form.paymentType ?? 'CONTADO';
+
   return (
-    <div className="sheet-form pro-form pro-purchase-form">
-      <div className="pro-form-header">
+    <div className="sheet-form pro-form invoice-form">
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept="image/*,.pdf,application/pdf"
+        style={{ display: 'none' }}
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) void readInvoiceWithGemini(file);
+          event.target.value = '';
+        }}
+      />
+      <div className="invoice-toolbar">
+        <Button appearance="secondary" onClick={() => fileInputRef.current?.click()} disabled={isReadingAi}>
+          {isReadingAi ? 'Leyendo factura...' : 'Leer factura (imagen/PDF)'}
+        </Button>
+        <span>{selectedFileName}</span>
+      </div>
+
+      <div className="invoice-head">
         <div>
-          <Text weight="semibold">Factura de Compra</Text>
-          <p>Motor experto contable, tributario, OCR Gemini y control de sustento.</p>
+          <Field label="Proveedor"><Input value={supplierName} onChange={(_, d) => setSupplierName(d.value)} /></Field>
+          <Field label="NIT"><Input value={form.supplierNit} onChange={(_, d) => updateField('supplierNit', d.value)} /></Field>
         </div>
-        <div className="pro-header-actions">
-          <Button appearance="secondary" onClick={openGuideFromInvoice}>Generar guía</Button>
-          <Button appearance="secondary" onClick={() => setShowModify(true)}>Modificar</Button>
-        </div>
-      </div>
-
-      <div className="pro-form-grid three">
-        <Field label="Serie"><Input value={form.serie} onChange={(_, d) => updateField('serie', d.value)} /></Field>
-        <Field label="Número"><Input value={form.number} onChange={(_, d) => updateField('number', d.value)} /></Field>
-        <Field label="Fecha"><Input type="date" value={issueDate} onChange={(_, d) => setIssueDate(d.value)} /></Field>
-      </div>
-
-      <div className="pro-form-grid two" style={{ marginTop: 8 }}>
-        <Field label="Tipo de pago">
-          <select
-            value={form.paymentType ?? 'CONTADO'}
-            onChange={(e) => updateField('paymentType', e.target.value as 'CONTADO' | 'CREDITO')}
-            style={{ padding: '6px 10px', borderRadius: 6, border: '1px solid #d1d5db', fontSize: 13, background: '#fff', cursor: 'pointer', width: '100%' }}
-          >
-            <option value="CONTADO">Al Contado (efectivo/transferencia/banco)</option>
-            <option value="CREDITO">Al Crédito (cuenta por pagar 220505)</option>
-          </select>
-        </Field>
-        {(form.paymentType ?? 'CONTADO') === 'CREDITO' && (
-          <Field label="Vencimiento">
-            <Input type="date" value={(form as any).dueDate ?? ''} onChange={(_, d) => updateField('dueDate' as any, d.value)} />
+        <div>
+          <div className="invoice-number">
+            <Field label="Serie"><Input value={form.serie} onChange={(_, d) => updateField('serie', d.value)} /></Field>
+            <Field label="Número"><Input value={form.number} onChange={(_, d) => updateField('number', d.value)} /></Field>
+          </div>
+          <Field label="Fecha"><Input type="date" value={issueDate} onChange={(_, d) => setIssueDate(d.value)} /></Field>
+          <Field label="Forma de pago">
+            <select value={paymentType} onChange={(e) => updateField('paymentType', e.target.value)}>
+              <option value="CONTADO">Contado</option>
+              <option value="CREDITO">Crédito</option>
+            </select>
           </Field>
-        )}
-      </div>
-
-      <div className="pro-upload-card">
-        <Text weight="semibold">Adjuntar factura / OCR Gemini</Text>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,.pdf,application/pdf"
-          style={{ display: 'none' }}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void readInvoiceWithGemini(file);
-          }}
-        />
-        <div className="pro-upload-actions">
-          <button className="btn-fluent-primary" type="button" onClick={() => fileInputRef.current?.click()} disabled={isReadingAi}>
-            {isReadingAi ? 'Leyendo con Gemini...' : 'Adjuntar imagen/PDF y leer con IA'}
-          </button>
-          {selectedFileName && <span>{selectedFileName}</span>}
-        </div>
-        <div className="pro-help-text">
-          Gemini analiza imagen/PDF, extrae datos, clasifica cuenta contable, centro de costo y criterio tributario.
+          {paymentType === 'CREDITO' && (
+            <Field label="Vencimiento">
+              <Input type="date" value={(form as any).dueDate ?? ''} onChange={(_, d) => updateField('dueDate' as any, d.value)} />
+            </Field>
+          )}
         </div>
       </div>
 
-      <div className="pro-form-grid customer">
-        <Field label="NIT proveedor"><Input value={form.supplierNit} onChange={(_, d) => updateField('supplierNit', d.value)} contentAfter={<Search24Regular />} /></Field>
-        <Field label="Razón social proveedor"><Input value={supplierName} onChange={(_, d) => setSupplierName(d.value)} /></Field>
+      <table className="erp-table pro-input-table invoice-lines">
+        <thead>
+          <tr>
+            <th>Descripción</th><th className="w-unit">Unidad</th><th className="w-qty">Cant.</th><th className="w-money">Precio</th><th className="w-rate">IVA</th><th className="w-money">Valor</th><th className="w-del" />
+          </tr>
+        </thead>
+        <tbody>
+          {items.map((item) => (
+            <tr key={item.id}>
+              <td><input aria-label="Descripción" value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} /></td>
+              <td><input aria-label="Unidad" value={item.unit} onChange={(e) => updateItem(item.id, 'unit', e.target.value)} /></td>
+              <td><input aria-label="Cantidad" inputMode="decimal" className="num" value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} /></td>
+              <td><input aria-label="Precio unitario" inputMode="decimal" className="num" value={item.unitPrice} onChange={(e) => updateItem(item.id, 'unitPrice', e.target.value)} /></td>
+              <td>
+                <select aria-label="IVA" value={item.ivaRate} onChange={(e) => updateItem(item.id, 'ivaRate', e.target.value)}>
+                  {IVA_RATES.map((rate) => <option key={rate} value={rate}>{rate}%</option>)}
+                </select>
+              </td>
+              <td><input aria-label="Valor" inputMode="decimal" className="num" value={item.lineSubtotal} onChange={(e) => updateItem(item.id, 'lineSubtotal', e.target.value)} /></td>
+              <td><button type="button" className="icon-btn" aria-label="Quitar línea" onClick={() => removeItem(item.id)}>×</button></td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div className="invoice-foot">
+        <div>
+          <Button appearance="secondary" onClick={addItem}>+ Agregar línea</Button>
+        </div>
+        <dl className="invoice-totals">
+          <dt>Subtotal</dt><dd>$ {formatMoney(subtotal)}</dd>
+          <dt>IVA</dt><dd>$ {formatMoney(iva)}</dd>
+          <dt className="grand">Total</dt><dd className="grand">$ {formatMoney(total)}</dd>
+          {documentTotal > 0 && Math.abs(documentTotal - total) > 1 && (
+            <><dt className="note">El documento dice</dt><dd className="note">$ {formatMoney(documentTotal)}</dd></>
+          )}
+        </dl>
       </div>
 
-      <div className="pro-validation-row">
-        <Button appearance="secondary" onClick={validateNitExternally}>Validar NIT Externo</Button>
-        <MessageBar intent={rucState === 'valid' ? 'success' : rucState === 'invalid' ? 'error' : 'info'}><MessageBarBody>{rucMessage}</MessageBarBody></MessageBar>
-      </div>
-
-      {aiWarnings.length > 0 && (
-        <MessageBar intent="warning"><MessageBarBody>{aiWarnings.join(' | ')}</MessageBarBody></MessageBar>
-      )}
-      {(aiTaxWarnings.length > 0 || aiLegalWarnings.length > 0 || aiAccountingWarnings.length > 0) && (
-        <MessageBar intent="warning">
-          <MessageBarBody>
-            {[...aiTaxWarnings, ...aiLegalWarnings, ...aiAccountingWarnings].join(' | ')}
-          </MessageBarBody>
-        </MessageBar>
-      )}
-      {aiTotalReadFromDocument && (
-        <MessageBar intent={aiReconciliationStatus === 'OK' ? 'success' : 'warning'}>
-          <MessageBarBody>
-            Total leído del comprobante: $ {aiTotalReadFromDocument}
-            {aiReconciliationStatus ? ` | Conciliación: ${aiReconciliationStatus}` : ''}
-            {aiReconciliationDifference && aiReconciliationDifference !== '0.00' ? ` | Diferencia: ${aiReconciliationDifference}` : ''}
-          </MessageBarBody>
-        </MessageBar>
+      {warnings.length > 0 && (
+        <details className="invoice-details">
+          <summary>Avisos de la lectura ({warnings.length})</summary>
+          <ul>{warnings.map((warning) => <li key={warning}>{warning}</li>)}</ul>
+        </details>
       )}
 
-      <section className="dashboard-card pro-section">
-        <div className="pro-section-header">
-          <Text weight="semibold">Detalle de Factura - Compras</Text>
-          <button className="btn-fluent-primary" type="button" onClick={addItem}>+ Agregar producto</button>
-        </div>
-
-        <div className="pro-table-wrap">
-          <table className="erp-table pro-input-table wide">
-            <thead>
-              <tr>
-                <th>Código</th><th>Descripción</th><th>Unidad</th><th>Cant.</th><th>P. Unit.</th><th>Subtotal</th><th>Cuenta</th><th>Nombre cuenta</th><th>Centro costo</th><th>Criterio tributario</th><th>IA</th><th>Acc.</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.length === 0 ? (
-                <tr><td colSpan={12} style={{ textAlign: 'center', padding: 18, color: '#64748b' }}>Sin items. Agrega una línea o usa OCR Gemini.</td></tr>
-              ) : items.map((item) => (
-                <tr key={item.id}>
-                  <td><input value={item.code} onChange={(e) => updateItem(item.id, 'code', e.target.value)} style={{ width: 80 }} /></td>
-                  <td><input value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} style={{ width: 220 }} /></td>
-                  <td><input value={item.unit} onChange={(e) => updateItem(item.id, 'unit', e.target.value)} style={{ width: 60 }} /></td>
-                  <td><input value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} style={{ width: 70, textAlign: 'right' }} /></td>
-                  <td><input value={item.unitPrice} onChange={(e) => updateItem(item.id, 'unitPrice', e.target.value)} style={{ width: 85, textAlign: 'right' }} /></td>
-                  <td><input value={item.lineSubtotal} onChange={(e) => updateItem(item.id, 'lineSubtotal', e.target.value)} style={{ width: 85, textAlign: 'right' }} /></td>
-                  <td><input value={item.accountCode} onChange={(e) => updateItem(item.id, 'accountCode', e.target.value)} style={{ width: 80 }} /></td>
-                  <td><input value={item.accountName} onChange={(e) => updateItem(item.id, 'accountName', e.target.value)} style={{ width: 170 }} /></td>
-                  <td><input value={item.costCenter} onChange={(e) => updateItem(item.id, 'costCenter', e.target.value)} style={{ width: 90 }} /></td>
-                  <td><input value={item.taxTreatment} onChange={(e) => updateItem(item.id, 'taxTreatment', e.target.value)} style={{ width: 240 }} /></td>
-                  <td title={item.aiReason}>{Math.round(item.aiConfidence * 100)}%</td>
-                  <td><Button appearance="secondary" onClick={() => removeItem(item.id)}>X</Button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-
+      <details className="invoice-details" open={showAccounting} onToggle={(e) => setShowAccounting(e.currentTarget.open)}>
+        <summary>Contabilidad</summary>
         {items.length > 0 && (
-          <div className="purchase-ai-assignments" aria-label="Asignación contable automática por producto">
-            <Text weight="semibold">Asignación contable automática por producto</Text>
-            <div className="pro-table-wrap">
-              <table className="erp-table pro-ledger-table">
-                <thead><tr><th>Producto</th><th>Cuenta PUC asignada</th><th>Centro de costo</th><th>Clasificación IA</th></tr></thead>
-                <tbody>{items.map((item) => (
-                  <tr key={`puc-${item.id}`}>
-                    <td>{item.description || 'Producto sin descripción'}</td>
-                    <td><strong>{item.accountCode || 'Pendiente'}</strong>{item.accountName ? ` · ${item.accountName}` : ''}</td>
-                    <td>{item.costCenter || form.costCenter || 'Pendiente'}</td>
-                    <td title={item.aiReason}>{item.aiConfidence ? `${Math.round(item.aiConfidence * 100)}%` : 'Pendiente'}{item.requiresReview ? ' · requiere revisión' : ' · asignada automáticamente'}</td>
+          <div className="pro-table-wrap">
+            <table className="erp-table pro-input-table invoice-accounts">
+              <thead><tr><th>Línea</th><th>Código</th><th>Cuenta PUC</th><th>Nombre cuenta</th><th>Centro costo</th><th>Criterio tributario</th><th>IA / almacén</th></tr></thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td title={item.aiReason}>{item.description}</td>
+                    <td><input aria-label="Código" value={item.code} onChange={(e) => updateItem(item.id, 'code', e.target.value)} /></td>
+                    <td><input aria-label="Cuenta" value={item.accountCode} onChange={(e) => updateItem(item.id, 'accountCode', e.target.value)} /></td>
+                    <td><input aria-label="Nombre cuenta" value={item.accountName} onChange={(e) => updateItem(item.id, 'accountName', e.target.value)} /></td>
+                    <td><input aria-label="Centro costo" value={item.costCenter} onChange={(e) => updateItem(item.id, 'costCenter', e.target.value)} /></td>
+                    <td><input aria-label="Criterio tributario" value={item.taxTreatment} title={item.taxTreatment} onChange={(e) => updateItem(item.id, 'taxTreatment', e.target.value)} /></td>
+                    <td title={item.aiReason}>{Math.round(item.aiConfidence * 100)}%{item.isInventory ? ` · ${item.catalogCode || 'inventario'}` : ''}</td>
                   </tr>
-                ))}</tbody>
-              </table>
-            </div>
+                ))}
+              </tbody>
+            </table>
           </div>
         )}
-      </section>
-
-      <section className="dashboard-card pro-section">
-        <Text weight="semibold">Asiento contable sugerido</Text>
+        <div className="pro-form-grid two">
+          <Field label="Cuenta por defecto"><Input value={form.expenseAccount} onChange={(_, d) => updateField('expenseAccount', d.value)} /></Field>
+          <Field label="Centro de costo general"><Input value={form.costCenter} onChange={(_, d) => updateField('costCenter', d.value)} /></Field>
+        </div>
         <table className="erp-table pro-ledger-table">
           <thead><tr><th>Cuenta</th><th>Descripción</th><th>Centro costo</th><th>Debe</th><th>Haber</th></tr></thead>
           <tbody>
@@ -1185,48 +1174,31 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
             ))}
           </tbody>
         </table>
-      </section>
+      </details>
 
-      <div className="pro-form-grid four">
-        <Field label="Cuenta fallback"><Input value={form.expenseAccount} onChange={(_, d) => updateField('expenseAccount', d.value)} /></Field>
-        <Field label="Centro costo general"><Input value={form.costCenter} onChange={(_, d) => updateField('costCenter', d.value)} /></Field>
-        <Field label="Subtotal"><Input value={money(subtotal)} disabled /></Field>
-        <Field label="IVA"><Input value={money(iva)} disabled={isAutoIva} onChange={(_, d) => updateField('iva', d.value)} /></Field>
-      </div>
-
-      <label className="pro-checkline">
-        <input type="checkbox" checked={isAutoIva} onChange={(e) => setIsAutoIva(e.target.checked)} />
-        IVA auto-calculado 19%
-      </label>
-
-      <div className="pro-total-banner">
-        <span>Total a pagar</span>
-        <strong>$ {money(total)}</strong>
-      </div>
-      {aiTotalReadFromDocument && <Text size={200}>Total del comprobante leído por IA: $ {aiTotalReadFromDocument}</Text>}
-
-      {status && <MessageBar intent={status.includes('No se pudo') || status.includes('Falta') || status.includes('requiere') ? 'error' : 'success'}><MessageBarBody>{status}</MessageBarBody></MessageBar>}
+      {itemsToSupport.length > 0 && (
+        <Field label={`Sustento contable (${itemsToSupport.map((item) => item.description || 'línea sin descripción').join(', ')})`}>
+          <Input value={modifyDetail} onChange={(_, d) => setModifyDetail(d.value)} />
+        </Field>
+      )}
 
       {showGuide && (
-        <section className="dashboard-card" style={{ padding: 12, border: '2px solid #93c5fd' }}>
+        <section className="dashboard-card" style={{ padding: 12 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text weight="semibold">Guía de remisión generada desde factura</Text>
+            <Text weight="semibold">Guía de remisión</Text>
             <Button appearance="secondary" onClick={() => setShowGuide(false)}>Cerrar guía</Button>
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, marginTop: 12 }}>
+          <div className="pro-form-grid three" style={{ marginTop: 12 }}>
             {Object.entries(guide).map(([key, value]) => (
               <Field key={key} label={key}><Input value={value} onChange={(_, d) => setGuide((prev) => ({ ...prev, [key]: d.value }))} /></Field>
             ))}
           </div>
-          <Text size={200}>Los items de la factura se usarán como detalle base de la guía. Completa datos de traslado, conductor y vehículo.</Text>
           <div className="pro-table-wrap" style={{ marginTop: 10 }}>
             <table className="erp-table pro-ledger-table">
               <thead><tr><th>Producto</th><th>Unidad</th><th>Cantidad</th><th>Código de almacén</th></tr></thead>
               <tbody>{items.map((item) => (
                 <tr key={`guide-${item.id}`}>
-                  <td>{item.description}</td>
-                  <td>{item.unit}</td>
-                  <td>{item.quantity}</td>
+                  <td>{item.description}</td><td>{item.unit}</td><td>{item.quantity}</td>
                   <td>{item.catalogCode || item.code || 'Se asignará en almacén'}</td>
                 </tr>
               ))}</tbody>
@@ -1235,37 +1207,15 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         </section>
       )}
 
-      {showModify && (
-        <section className="dashboard-card" style={{ padding: 12, border: '2px solid #fbbf24' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <Text weight="semibold">Solicitud de modificación controlada</Text>
-            <Button appearance="secondary" onClick={() => setShowModify(false)}>Cerrar</Button>
-          </div>
-          <Field label="Qué se va a modificar"><Input value={modifyReason} onChange={(_, d) => setModifyReason(d.value)} placeholder="Ejemplo: cambiar cuenta, centro de costo, proveedor, fecha..." /></Field>
-          <label style={{ display: 'grid', gap: 4, fontSize: 12, fontWeight: 600 }}>
-            Explicación / sustento tributario
-            <textarea value={modifyDetail} onChange={(e) => setModifyDetail(e.target.value)} rows={4} style={{ resize: 'vertical', border: '1px solid #cbd5e1', borderRadius: 6, padding: 8 }} placeholder="Explica el motivo. Si el periodo ya fue declarado, debe sugerir nota de crédito, reversión o ajuste." />
-          </label>
-          <Button appearance="primary" onClick={() => setStatus('Modificación registrada para auditoría. Debe validarse antes de alterar libros o asientos.')}>Guardar explicación</Button>
-        </section>
-      )}
+      {status && <MessageBar layout="multiline" intent={statusIsError ? 'error' : 'success'}><MessageBarBody>{status}</MessageBarBody></MessageBar>}
 
       <div className="sheet-footer pro-action-bar">
+        <Button appearance="secondary" onClick={openGuideFromInvoice}>Generar guía</Button>
         <Button appearance="secondary" onClick={onClose}>Cancelar</Button>
-        <button type="button" className="btn-fluent-primary" onClick={handleSubmit} disabled={isPosting}>{isPosting ? 'Posteando...' : 'Guardar y Postear'}</button>
+        <button type="button" className="btn-fluent-primary" onClick={handleSubmit} disabled={isPosting}>{isPosting ? 'Guardando...' : 'Guardar factura'}</button>
       </div>
     </div>
   );
 };
 
 export default PurchaseFormEnterprise;
-
-
-
-
-
-
-
-
-
-

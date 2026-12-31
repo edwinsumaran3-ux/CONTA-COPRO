@@ -74,7 +74,7 @@ export const DocumentModificationPanel = ({
     setIsSubmitting(true);
     try {
       const partnerKey = direction === 'AR' ? 'customer_nit' : 'supplier_nit';
-      const response = await fetch(`${API_BASE}/ledger/document$modification/validate`, {
+      const response = await fetch(`${API_BASE}/ledger/documents/modification/validate`, {
         method: 'POST',
         headers: {
           Authorization: `Bearer ${token}`,

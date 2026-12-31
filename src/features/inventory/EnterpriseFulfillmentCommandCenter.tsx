@@ -72,7 +72,7 @@ const movementToLedgerType = (type: unknown) => {
 };
  
 // ─── GEMINI MASTER PROMPT ─────────────────────────────────────────────────────
-const MASTER_PROMPT = `Eres el motor IA de ApexLogix Core, una plataforma enterprise de WM$ERP/EAM.
+const MASTER_PROMPT = `Eres el motor IA de ApexLogix Core, una plataforma enterprise de WMS/ERP/EAM.
 Analiza el contexto del inventario y herramientas proporcionado. Responde en español.
 Detecta: rotación ABC, stock crítico, tokens vencidos, herramientas sin retorno, riesgo DIAN,
 anomalías de consumo, necesidad de mantenimiento preventivo y oportunidades de optimización.
@@ -873,7 +873,7 @@ export default function ApexLogixCore({
   };
   const approveRequest = async (id) => {
     try {
-      await apiJson(`${apiBaseUrl}/warehouse/request$${id}/approval`, {
+      await apiJson(`${apiBaseUrl}/warehouse/requests/${id}/approval`, {
         method: "POST",
         body: JSON.stringify({ status:"APPROVED", approver_id:"director.ops", approver_name:"Director Operaciones" }),
       });
@@ -913,7 +913,7 @@ export default function ApexLogixCore({
     const dispatch = dispatches.find(d => d.id === dispatchId);
     try {
       if (dispatch) {
-        const detail = await apiJson(`${apiBaseUrl}/warehouse/dispatche$${dispatchId}`);
+        const detail = await apiJson(`${apiBaseUrl}/warehouse/dispatches/${dispatchId}`);
         const lines = (detail.lines || []).map(line => ({
           dispatch_line_id: line.id,
           picked_qty: line.delivered_qty || line.picked_qty || 1,
@@ -923,7 +923,7 @@ export default function ApexLogixCore({
           notes: "Picking confirmado desde ApexLogix UI",
         }));
         if (lines.length) {
-          await apiJson(`${apiBaseUrl}/warehouse/dispatche$${dispatchId}/pick`, {
+          await apiJson(`${apiBaseUrl}/warehouse/dispatches/${dispatchId}/pick`, {
             method: "POST",
             body: JSON.stringify({ picked_by:"almacenero.web", checklist:[{label:"Picking validado",completed:true}], lines }),
           });
@@ -936,14 +936,14 @@ export default function ApexLogixCore({
     const dispatch = dispatches.find(d => d.id === dispatchId);
     try {
       if (dispatch) {
-        const detail = await apiJson(`${apiBaseUrl}/warehouse/dispatche$${dispatchId}`);
+        const detail = await apiJson(`${apiBaseUrl}/warehouse/dispatches/${dispatchId}`);
         const lines = (detail.lines || []).map(line => ({
           dispatch_line_id: line.id,
           delivered_qty: line.picked_qty || line.delivered_qty || 1,
           notes: "Entrega confirmada desde ApexLogix UI",
         }));
         if (lines.length) {
-          await apiJson(`${apiBaseUrl}/warehouse/dispatche$${dispatchId}/deliver`, {
+          await apiJson(`${apiBaseUrl}/warehouse/dispatches/${dispatchId}/deliver`, {
             method: "POST",
             body: JSON.stringify({
               delivered_by:"almacenero.web",
@@ -1189,8 +1189,8 @@ export default function ApexLogixCore({
               </div>
               <div className="progress-bar">
                 <div className="progress-fill" style={{
-                  width:`${Math.min(100,(t.hour$t.maxHours)*100)}%`,
-                  background:t.hour$t.maxHours>0.9?C.danger:t.hour$t.maxHours>0.7?C.warn:C.accent3
+                  width:`${Math.min(100,(t.hours/t.maxHours)*100)}%`,
+                  background:t.hours/t.maxHours>0.9?C.danger:t.hours/t.maxHours>0.7?C.warn:C.accent3
                 }}/>
               </div>
             </div>
@@ -1694,8 +1694,8 @@ export default function ApexLogixCore({
             <div style={{fontSize:11,color:C.textMute,marginTop:4}}>Horas uso: {t.hours} / {t.maxHours}</div>
             <div className="progress-bar">
               <div className="progress-fill" style={{
-                width:`${Math.min(100,(t.hour$t.maxHours)*100)}%`,
-                background:t.hour$t.maxHours>0.9?C.danger:t.hour$t.maxHours>0.7?C.warn:C.accent3
+                width:`${Math.min(100,(t.hours/t.maxHours)*100)}%`,
+                background:t.hours/t.maxHours>0.9?C.danger:t.hours/t.maxHours>0.7?C.warn:C.accent3
               }}/>
             </div>
             <div style={{display:"flex",gap:6,marginTop:4}}>
@@ -1823,7 +1823,7 @@ export default function ApexLogixCore({
                       <tbody>
                         {filtered.length===0 && <tr><td colSpan={8} style={{textAlign:"center",padding:48,color:"#4a5c78",fontSize:13}}>No hay herramientas para este filtro</td></tr>}
                         {filtered.map((tool,i)=>{
-                          const pct=Math.round((tool.hora$tool.maxHoras)*100);
+                          const pct=Math.round((tool.horas/tool.maxHoras)*100);
                           const fc=pct>80?"#ff4757":pct>60?"#ffb830":"#00e878";
                           const checked=selEntregaIds.has(tool.id);
                           return (
@@ -2468,7 +2468,7 @@ export default function ApexLogixCore({
         <header className="apex-topbar">
           <Warehouse size={16} style={{color:C.accent}}/>
           <span style={{fontWeight:700,fontSize:14,color:C.text}}>ApexLogix Core</span>
-          <span className="badge badge-info" style={{fontSize:10}}>Enterprise WM$ERP v4.0</span>
+          <span className="badge badge-info" style={{fontSize:10}}>Enterprise WMS/ERP v4.0</span>
           <div style={{flex:1}}/>
           <div style={{position:"relative"}}>
             <Search size={13} style={{position:"absolute",left:9,top:"50%",transform:"translateY(-50%)",color:C.textMute}}/>

@@ -2,7 +2,7 @@
 
 Valida asientos y documentos antes de su registro contra reglas
 tributarias colombianas: partida doble, centro de costos, causalidad,
-verificacion de NIT (RUE$ DIAN) y reglas de modificacion/anulacion
+verificacion de NIT (RUES/DIAN) y reglas de modificacion/anulacion
 (Nota Credito electronica DIAN).
 """
 from __future__ import annotations
@@ -199,7 +199,7 @@ class ExpertAccountingGuard:
 
     def _dian_checks(self, payload: dict, *, is_purchase_or_sale: bool, partner_nit: str | None) -> list[ValidationCheck]:
         """Verificacion de NIT colombiano: digito de verificacion (mod 11
-        DIAN) y consulta RUE$ DIAN en tiempo real cuando esta configurada.
+        DIAN) y consulta RUES/DIAN en tiempo real cuando esta configurada.
         """
         if not self.dian_enabled or not is_purchase_or_sale:
             return []
@@ -262,7 +262,7 @@ class ExpertAccountingGuard:
                 ValidationCheck(
                     code="DIAN_NIT_ACTIVE",
                     passed=status not in invalid_statuses,
-                    detail=f"NIT {clean_nit} estado RUE$ DIAN={status}",
+                    detail=f"NIT {clean_nit} estado RUES/DIAN={status}",
                 )
             )
 

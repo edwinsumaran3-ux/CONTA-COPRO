@@ -1,12 +1,12 @@
 ﻿// =============================================================================
-//  src/feature$billing/PlanComparisonPage.tsx
+//  src/features/billing/PlanComparisonPage.tsx
 //  Archivo NUEVO
 //
 //  Pantalla de selección de planes con checkout Wompi
 //  Paleta: Midnight Pro (dark cian — igual que el dashboard)
 //
 //  Instalar Wompi script en index.html:
-//    <script src="https://checkout.wompi.com/j$v4"></script>
+//    <script src="https://checkout.wompi.com/js/v4"></script>
 // =============================================================================
 
 import React, { useState } from 'react';
@@ -138,7 +138,7 @@ export default function PlanComparisonPage() {
     setLoading(true);
     try {
       // Wompi tokeniza la tarjeta en el frontend
-      // Documentación: https://docs.wompi.com/#/pago$tokens
+      // Documentación: https://docs.wompi.com/#/pagos/tokens
       const wompi = (window as any).Wompi;
       if (!wompi) throw new Error('Wompi no está cargado');
 
