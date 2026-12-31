@@ -446,7 +446,10 @@ export const EnterpriseWorkspace = ({ userRole = 'ADMIN', userPlan = 'PREMIUM' }
   const [rows, setRows] = useState<JournalRow[]>([]);
   const [selectedRow, setSelectedRow] = useState<JournalRow>(emptyJournalRow);
   const { currentCompany } = useTenantStore();
-  const getTenantId = () => nitToTenantId(currentCompany.nit);
+  // La API autoriza el tenant del JWT. El NIT del selector local no es un
+  // identificador de tenant fiable y puede derivar un UUID distinto.
+  const getTenantId = (bearerToken?: string | null) =>
+    tokenTenantId(bearerToken) || tokenTenantId(token) || localStorage.getItem('tenant_id') || nitToTenantId(currentCompany.nit);
 
   const [token, setToken] = useState('');
   const [loading, setLoading] = useState(true);
@@ -1171,9 +1174,11 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
   };
 
   const postPurchase = async (purchasePayload?: PurchaseSubmitPayload) => {
-    const tenantId = getTenantId();
-
     try {
+      const purchaseToken = await getValidToken(token);
+      const tenantId = tokenTenantId(purchaseToken);
+      if (!tenantId) throw new Error('La sesión no contiene tenant_id. Vuelve a iniciar sesión antes de guardar.');
+
       const formSource = purchasePayload?.form ?? purchaseForm;
       const subtotal = toNumber(purchasePayload?.subtotal ?? formSource.subtotal);
       const iva = toNumber(purchasePayload?.iva ?? formSource.iva);
@@ -1304,8 +1309,6 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
 
       console.log('CONTA_PRO purchasePayload:', purchasePayload);
       console.log('CONTA_PRO purchase-invoice payload:', payload);
-
-      const purchaseToken = await getValidToken(token);
 
       const response = await fetch(`${API_BASE}/ledger/purchase-invoice`, {
         method: 'POST',
