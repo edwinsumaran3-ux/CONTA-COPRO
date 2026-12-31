@@ -170,7 +170,7 @@ PUC_RULE_LIBRARY = [
         "is_inventory": True,
         "item_class": "MATERIA_PRIMA",
         "keywords": [
-            "cemento", "portland", "acero", "fierro corrugado", "varilla", "madera tornillo",
+            "cemento", "portland", "acero", "fierro corrugado", "varilla", "alambre de amarre", "alambre", "madera tornillo",
             "triplay", "plywood", "ladrillo", "ceramica", "porcelanato", "pintura",
             "concreto", "mortero", "yeso", "cal viva", "barniz", "laca",
             "tela", "hilo", "cuero", "plastico resina", "caucho", "vidrio"
@@ -748,6 +748,7 @@ EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
   "Comba de 5 libras"                       → cuenta 1455 (INVENTARIO, herramienta manual)
   "Barreta metalica 1.5m"                  → cuenta 1455 (INVENTARIO, herramienta manual)
   "Carretilla de obra 5 pie3"              → cuenta 1455 (INVENTARIO, herramienta operativa)
+  "Alambre de amarre"                      → 1415 si se vincula a obra directa; si no, 1405 en inventario
   "Cemento Portland 42.5kg x 50 bolsas"   → 1415 si el documento vincula la compra a una obra; si no, 1405 en inventario
   "Acero corrugado 3/8 x 100 barras"       → 1415 si el documento vincula la compra a una obra; si no, 1405 en inventario
   "Laptop HP 15 i5"                        → cuenta 1528 (INVENTARIO, equipo electronico)
