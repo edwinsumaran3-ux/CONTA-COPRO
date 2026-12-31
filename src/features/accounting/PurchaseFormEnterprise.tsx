@@ -12,6 +12,7 @@ export type PurchaseFormData = {
   costCenter: string;
   /** 'CONTADO' | 'CREDITO'. Default = CONTADO cuando no se indica en la factura. */
   paymentType: 'CONTADO' | 'CREDITO';
+  paymentAccount: '110505' | '111005';
 };
 
 type PurchaseItem = {
@@ -49,6 +50,8 @@ type PurchaseItem = {
   deductibility: string;
   ivaCredit: string;
   requiresBancarization: boolean;
+  destination: string;
+  projectCode: string;
 };
 
 type GuideForm = {
@@ -132,6 +135,8 @@ export type PurchaseSubmitPayload = {
     deductibility: string;
     ivaCredit: string;
     requiresBancarization: boolean;
+    destination: string;
+    projectCode: string;
   }>;
   accountLines: Array<{
     accountCode: string;
@@ -210,6 +215,8 @@ type GeminiPurchaseItem = {
   catalog_match?: boolean;
   gasto_account?: string;
   requires_bancarization?: boolean;
+  destination?: string;
+  project_code?: string | null;
 };
 
 type GeminiPurchaseResponse = {
@@ -454,6 +461,8 @@ const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
   deductibility: '',
   ivaCredit: '',
   requiresBancarization: false,
+  destination: 'DESCONOCIDO',
+  projectCode: '',
 });
 
 export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSubmit }: PurchaseFormEnterpriseProps) => {
@@ -522,13 +531,17 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       if (!item.accountCode) return;
       const costCenter = normalizeCostCenter(item.costCenter || form.costCenter);
       const key = `${normalizeAccount(item.accountCode)}|${costCenter}`;
+      const lineIva = item.taxable
+        ? toNumber(item.ivaAmount) || Number(money(toNumber(item.lineSubtotal) * item.ivaRate / 100))
+        : 0;
+      const costIva = item.ivaCredit === 'SI' ? 0 : lineIva;
       const current = map.get(key);
-      if (current) current.amount += toNumber(item.lineSubtotal);
+      if (current) current.amount += toNumber(item.lineSubtotal) + costIva;
       else map.set(key, {
         accountCode: normalizeAccount(item.accountCode),
         accountName: item.accountName,
         costCenter,
-        amount: toNumber(item.lineSubtotal),
+        amount: toNumber(item.lineSubtotal) + costIva,
         taxTreatment: item.taxTreatment,
       });
     });
@@ -543,6 +556,10 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     // Al corregir la factura se recalcula el asiento; las retenciones leídas se conservan.
     const retentions = explicitAccountLines.filter((line) => line.lineType.startsWith('RETE_'));
     const retained = retentions.reduce((acc, line) => acc + toNumber(line.credit), 0);
+    const deductibleIva = items.reduce((acc, item) => {
+      if (item.ivaCredit !== 'SI' || !item.taxable) return acc;
+      return acc + (toNumber(item.ivaAmount) || Number(money(toNumber(item.lineSubtotal) * item.ivaRate / 100)));
+    }, 0);
 
     return [
       ...groupedLines.map((line) => ({
@@ -558,7 +575,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         accountCode: '240805',
         accountName: 'IVA crédito fiscal',
         costCenter: '-',
-        debit: money(iva),
+        debit: money(deductibleIva),
         credit: '0.00',
         lineType: 'TAX' as AccountingLineType,
         taxTreatment: 'Crédito fiscal condicionado a comprobante válido, causalidad, fehaciencia y anotación oportuna',
@@ -785,6 +802,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         deductibility: String(raw.deductibility || ''),
         ivaCredit: String(raw.iva_credit || ''),
         requiresBancarization: Boolean(raw.requires_bancarization),
+        destination: String(raw.destination || 'DESCONOCIDO'),
+        projectCode: String(raw.project_code || ''),
       };
     });
 
@@ -976,6 +995,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       deductibility: item.deductibility,
       ivaCredit: item.ivaCredit,
       requiresBancarization: item.requiresBancarization,
+      destination: item.destination,
+      projectCode: item.projectCode,
     }));
 
     const submitPayload: PurchaseSubmitPayload = {
@@ -987,16 +1008,19 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       iva: money(iva),
       total: money(total),
       items: normalizedItems,
-      accountLines: accountingLines.map((line) => ({
-        accountCode: line.accountCode,
-        accountName: line.accountName,
+      accountLines: accountingLines.map((line) => {
+        const isPaidPayable = paymentType === 'CONTADO' && line.lineType === 'PAYABLE';
+        const paymentAccount = form.paymentAccount || '110505';
+        return {
+        accountCode: isPaidPayable ? paymentAccount : line.accountCode,
+        accountName: isPaidPayable ? (paymentAccount === '111005' ? 'Bancos nacionales - moneda nacional' : 'Caja general') : line.accountName,
         costCenter: line.costCenter,
         debit: line.debit,
         credit: line.credit,
         lineType: line.lineType,
         taxTreatment: line.taxTreatment,
         auditNote: line.auditNote,
-      })),
+      }; }),
       accountsToUpsert,
       costCentersToUpsert,
       auditMetadata: {
@@ -1021,12 +1045,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       try {
     await onSubmit(submitPayload);
 
-    setStatus(
-      'Compra posteada. Se actualizó registro de compras, centro de costos y asiento contable.'
-    );
-
-    // NO limpiar todavía hasta confirmar que todo funciona bien
-    // clearFormLabels();
+    clearFormLabels();
+    onClose();
   } catch (error) {
     setStatus(
       `No se pudo guardar la compra. ${
@@ -1080,6 +1100,14 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
               <option value="CREDITO">Crédito</option>
             </select>
           </Field>
+          {paymentType === 'CONTADO' && (
+            <Field label="Pagado mediante">
+              <select value={form.paymentAccount || '110505'} onChange={(e) => updateField('paymentAccount', e.target.value)}>
+                <option value="110505">Caja</option>
+                <option value="111005">Banco</option>
+              </select>
+            </Field>
+          )}
           {paymentType === 'CREDITO' && (
             <Field label="Vencimiento">
               <Input type="date" value={(form as any).dueDate ?? ''} onChange={(_, d) => updateField('dueDate' as any, d.value)} />
@@ -1165,8 +1193,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
           <tbody>
             {accountingLines.map((line, index) => (
               <tr key={`${line.accountCode}-${line.costCenter}-${index}`}>
-                <td>{line.accountCode}</td>
-                <td>{line.accountName}</td>
+                <td>{paymentType === 'CONTADO' && line.lineType === 'PAYABLE' ? (form.paymentAccount || '110505') : line.accountCode}</td>
+                <td>{paymentType === 'CONTADO' && line.lineType === 'PAYABLE' ? ((form.paymentAccount || '110505') === '111005' ? 'Bancos nacionales - moneda nacional' : 'Caja general') : line.accountName}</td>
                 <td>{line.costCenter}</td>
                 <td style={{ textAlign: 'right' }}>{line.debit}</td>
                 <td style={{ textAlign: 'right' }}>{line.credit}</td>

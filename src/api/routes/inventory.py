@@ -1130,7 +1130,9 @@ async def get_pending_purchases(
 
                 # La estructura del almacén manda: usar item_class de la IA si viene, si no inferir
                 inferred_class = str(item.get("item_class") or "") or _infer_item_class(item)
-                inferred_area  = _infer_area(cost_center)
+                destination = str(item.get("destination") or "DESCONOCIDO").upper()
+                project_code = str(item.get("project_code") or "")
+                inferred_area = "OBRA" if destination in {"OBRA_DIRECTA", "OBRA", "PROYECTO", "DIRECTO_A_OBRA", "OBRA_EN_CURSO"} or project_code else _infer_area(cost_center)
 
                 pending.append({
                     "id":            f"{str(entry.id)}-{idx}",
@@ -1156,6 +1158,8 @@ async def get_pending_purchases(
                     "account_code":  acc_code,
                     "account_name":  acc_name,
                     "cost_center":   cost_center,
+                    "destination":   destination,
+                    "project_code":  project_code,
                     "item_class":    inferred_class,
                     "area":          inferred_area,
                     "is_inventory":  is_inv,
@@ -1190,6 +1194,7 @@ class ValidatePurchaseItemPayload(BaseModel):
     area: str = "ALMACEN"
     account_code: str = "1435"
     cost_center: str = "LOG-ALM"
+    project_code: str | None = None
     # Catálogo estructurado — vienen del lookup del catálogo de almacén
     catalog_code: str | None = None      # Ej: 1435-EP-GE-0001-F
     catalog_nat: str | None = None       # Ej: EP
@@ -1291,6 +1296,8 @@ async def validate_purchase_items(
                 unit_cost=cost,
                 movement_reference=ref,
                 source_document=payload.source_doc,
+                area=payload.area,
+                notes=f"Centro de costo: {payload.cost_center}" + (f" | Proyecto: {payload.project_code}" if payload.project_code else ""),
             )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc

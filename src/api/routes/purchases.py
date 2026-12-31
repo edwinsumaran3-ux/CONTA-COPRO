@@ -176,9 +176,9 @@ PUC_RULE_LIBRARY = [
             "tela", "hilo", "cuero", "plastico resina", "caucho", "vidrio"
         ],
         "default_cost_center": "OPS-PROD",
-        "tax_treatment": "Materia prima para produccion. Afecta kardex. IVA credito fiscal si cumple requisitos.",
+        "tax_treatment": "Material inventariable. Usar 1415 solo si está vinculado a una obra en curso; el IVA descontable depende de soporte y destino fiscal.",
         "deductibility": "DEDUCIBLE",
-        "iva_credit": "SI",
+        "iva_credit": "REVISION",
         "requires_support": False,
     },
     {
@@ -187,13 +187,13 @@ PUC_RULE_LIBRARY = [
         "is_inventory": True,
         "item_class": "MATERIA_PRIMA",
         "keywords": [
-            "arena", "piedra chancada", "gravilla", "ripio", "hormigon", "agregado grueso",
+            "arena", "grava", "piedra chancada", "gravilla", "ripio", "hormigon", "agregado grueso",
             "agregado fino", "mineral", "concentrado", "tierra", "arcilla"
         ],
         "default_cost_center": "OPS-PROD",
-        "tax_treatment": "Materia prima no manufacturada. Afecta kardex.",
+        "tax_treatment": "Material pétreo de obra en curso cuando se destina al proyecto; IVA descontable sujeto a soporte y destino gravado.",
         "deductibility": "DEDUCIBLE",
-        "iva_credit": "SI",
+        "iva_credit": "REVISION",
         "requires_support": False,
     },
     {
@@ -666,7 +666,7 @@ def _account_meta(account_code: str, account_name: str, accepts_partner: bool = 
         "account_class": first,
         "statement": "BALANCE" if first in {"1", "2", "3", "4", "5"} else "PROFIT_LOSS",
         "nature": "CREDIT" if first in {"2", "3", "4"} else "DEBIT",
-        "accepts_cost_center": first in {"5", "6", "7"},
+        "accepts_cost_center": first in {"5", "6", "7"} or code.startswith("14"),
         "accepts_partner": accepts_partner,
     }
 
@@ -694,6 +694,7 @@ Eres CONTA_PRO Vision Accounting Engine, motor contable, tributario, legal-docum
 DETECCIÓN OBLIGATORIA: INVENTARIO vs GASTO/SERVICIO
 ══════════════════════════════════════════════════════════════════
 REGLA FUNDAMENTAL: Determina si cada ítem es un BIEN FÍSICO TANGIBLE o un SERVICIO.
+Para cada producto analiza y devuelve: naturaleza, destino (OBRA_DIRECTA, ALMACEN, ADMINISTRACION, COMERCIALIZACION o DESCONOCIDO), tratamiento contable, IVA soportado y centro de costo/proyecto. Usa destino directo a obra solo cuando la factura o el contexto del documento vincule el material con una obra; el nombre del producto por sí solo no demuestra ese destino. Si no hay evidencia de aplicación a obra, registra materiales como inventario de materias primas (1405) y propone centro operativo.
 
 BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario clase 14 o 15 PUC):
   ┌──────────┬─────────────────────────────────────┬──────────────────────────────────────────────────────┐
@@ -706,7 +707,7 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   │ 1435     │ Suministros                         │ Papel bond, toner, utiles, EPP, combustible, aceite  │
   │          │                                     │ jabon, detergente, limpieza, y HERRAMIENTAS MANUALES│
   │          │                                     │ de bajo valor: PALA, PICO, COMBA, BARRETA, RASTRILLO│
-  │          │                                     │ SERRUCHO, CINCEL, CARRETILLA, MARTILLO MANUAL, etc. │
+  │          │                                     │ SERRUCHO, CINCEL, MARTILLO MANUAL, etc.             │
   │ 1450     │ Repuestos y accesorios              │ Repuestos de maquinaria, brocas, filtros, correas    │
   │ 1544     │ Flota y equipo de transporte        │ Vehiculos (activo fijo)                              │
   │ 1528     │ Equipo de oficina                   │ Laptops, PCs, servidores, equipos electronicos       │
@@ -719,8 +720,8 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   → line_type = "INVENTORY_PURCHASE"
   → El account_code del item DEBE ser la cuenta de inventario (clase 14 o 15), NO la cuenta de gasto (clase 5)
   → Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
-    serrucho, cincel, carretilla, martillo, flexómetro) → cuenta 1455 como material/herramienta de consumo;
-    no usar activo fijo 1524. Reventa explícita sí va a 1435.
+    serrucho, cincel, martillo, flexómetro y carretilla) → cuenta 1455 como material/herramienta operativa.
+  → Reventa explícita sí va a 1435.
   → REGLA CLAVE: 1524 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
 
 SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto clase 5 PUC):
@@ -746,9 +747,9 @@ EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
   "Pico punta y pala con mango x 5"        → cuenta 1455 (INVENTARIO, herramienta manual, NO activo fijo)
   "Comba de 5 libras"                       → cuenta 1455 (INVENTARIO, herramienta manual)
   "Barreta metalica 1.5m"                  → cuenta 1455 (INVENTARIO, herramienta manual)
-  "Carretilla de obra 5 pie3"              → cuenta 1455 (INVENTARIO, herramienta manual)
-  "Cemento Portland 42.5kg x 50 bolsas"   → cuenta 1415 (INVENTARIO, obra en curso cuando se destina al proyecto)
-  "Acero corrugado 3/8 x 100 barras"       → cuenta 1415 (INVENTARIO, obra en curso cuando se destina al proyecto)
+  "Carretilla de obra 5 pie3"              → cuenta 1455 (INVENTARIO, herramienta operativa)
+  "Cemento Portland 42.5kg x 50 bolsas"   → 1415 si el documento vincula la compra a una obra; si no, 1405 en inventario
+  "Acero corrugado 3/8 x 100 barras"       → 1415 si el documento vincula la compra a una obra; si no, 1405 en inventario
   "Laptop HP 15 i5"                        → cuenta 1528 (INVENTARIO, equipo electronico)
   "Taladro percutor 13mm Bosch"            → cuenta 1524 (INVENTARIO, herramienta electrica)
   "Amoladora angular 7 pulgadas"           → cuenta 1524 (INVENTARIO, herramienta electrica)
@@ -832,6 +833,8 @@ FORMATO JSON OBLIGATORIO:
       "cost_center": "",
       "is_inventory": false,
       "item_class": "MERCADERIA|MATERIA_PRIMA|INSUMOS|HERRAMIENTAS|ACTIVO_FIJO|null",
+      "destination": "OBRA_DIRECTA|ALMACEN|ADMINISTRACION|COMERCIALIZACION|DESCONOCIDO",
+      "project_code": null,
       "tax_treatment": "",
       "deductibility": "DEDUCIBLE|NO_DEDUCIBLE|OBSERVADO|REVISION",
       "iva_credit": "SI|NO|REVISION",
@@ -1171,11 +1174,26 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     for raw in raw_items:
         description = _norm_text(raw.get("description"))
         local = _classify_local(description, supplier_name, fallback_cc)
+        local_is_authoritative = local.get("classification_source") == "PUC_RULE_LIBRARY"
         kind = _norm_text(raw.get("line_type")) or local.get("line_type") or _line_kind(description, raw.get("code", ""))
+        if local_is_authoritative and _line_kind(description, raw.get("code", "")) == "NORMAL":
+            kind = local.get("line_type") or kind
 
-        account_code = _only_digits(raw.get("account_code")) or local["account_code"]
-        account_name = _norm_text(raw.get("account_name")) or local["account_name"]
-        cost_center = _norm_upper(raw.get("cost_center")) or local["cost_center"] or fallback_cc
+        account_code = local["account_code"] if local_is_authoritative else (_only_digits(raw.get("account_code")) or local["account_code"])
+        account_name = local["account_name"] if local_is_authoritative else (_norm_text(raw.get("account_name")) or local["account_name"])
+        raw_cost_center = _norm_upper(raw.get("cost_center"))
+        cost_center = (
+            raw_cost_center if local_is_authoritative and raw_cost_center and raw_cost_center != "-"
+            else local["cost_center"] if local_is_authoritative
+            else raw_cost_center if raw_cost_center and raw_cost_center != "-"
+            else local["cost_center"] or fallback_cc
+        )
+        destination = _norm_upper(raw.get("destination") or raw.get("destination_type")) or "DESCONOCIDO"
+        project_code = _norm_upper(raw.get("project_code"))
+        direct_to_project = destination in {"OBRA_DIRECTA", "OBRA", "PROYECTO", "DIRECTO_A_OBRA", "OBRA_EN_CURSO"} or bool(project_code)
+        if local_is_authoritative and local.get("is_inventory") and account_code in {"1405", "1415"}:
+            account_code = "1415" if direct_to_project else "1405"
+            account_name = "Obras de construcción en curso" if direct_to_project else "Materias primas"
 
         line_subtotal = _money(raw.get("line_subtotal") or raw.get("subtotal") or raw.get("unit_price"))
         total_line = _money(raw.get("total_line") or line_subtotal)
@@ -1228,10 +1246,12 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "iva_credit": _norm_text(raw.get("iva_credit")) or local["iva_credit"],
             "requires_bancarization": bool(raw.get("requires_bancarization", False)),
             "requires_rete_fuente_review": bool(raw.get("requires_rete_fuente_review", False)),
-            "requires_support": bool(raw.get("requires_support", local.get("requires_support", False))),
+            "requires_support": bool(local.get("requires_support", False)) if local_is_authoritative else bool(raw.get("requires_support", False)),
             "classification_source": local.get("classification_source", "AI"),
-            "ai_reason": _norm_text(raw.get("ai_reason")) or local["ai_reason"],
-            "ai_confidence": float(raw.get("ai_confidence") or local["ai_confidence"]),
+            "destination": destination,
+            "project_code": project_code,
+            "ai_reason": local["ai_reason"] if local_is_authoritative else (_norm_text(raw.get("ai_reason")) or local["ai_reason"]),
+            "ai_confidence": max(float(raw.get("ai_confidence") or 0), float(local["ai_confidence"])) if local_is_authoritative else float(raw.get("ai_confidence") or local["ai_confidence"]),
         }
         items.append(item)
 
@@ -1287,6 +1307,8 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             # La IA es buena leyendo texto/montos, pero el catálogo tiene las
             # reglas PUC correctas por tipo de bien.
             cat_cta = match["puc_account"]
+            if cat_cta in {"1405", "1415"}:
+                cat_cta = "1415" if item.get("destination") in {"OBRA_DIRECTA", "OBRA", "PROYECTO", "DIRECTO_A_OBRA", "OBRA_EN_CURSO"} or item.get("project_code") else "1405"
             ai_cta  = acc[:4] if acc else ""
             # Solo respetar la cuenta de la IA si es compatible con el catálogo
             # (misma familia PUC: ambas 25x, ambas 33x, etc.)
@@ -1296,13 +1318,18 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             else:
                 # IA discrepa (ej: IA=3337, catálogo=252) → el catálogo gana
                 item["account_code"] = cat_cta
-            item["account_name"] = match.get("puc_account_name", match.get("name", "Inventarios"))
-            if item["account_code"] in {"1415", "1455"}:
+            item["account_name"] = (
+                "Obras de construcción en curso" if item["account_code"] == "1415"
+                else "Materias primas" if item["account_code"] == "1405"
+                else match.get("puc_account_name", match.get("name", "Inventarios"))
+            )
+            if item["account_code"].startswith("14") and (not item.get("cost_center") or item.get("cost_center") == "-"):
                 item["cost_center"] = "OPS-PROD"
             item["classification_source"] = "ITEM_CATALOG_PUC"
             item["ai_reason"] = f"Asignación automática por catálogo del producto: cuenta PUC {item['account_code']} y centro {item.get('cost_center') or 'OPS-PROD'}."
-            item["requires_support"] = False
-            item["ai_confidence"] = max(float(item.get("ai_confidence") or 0), 0.93)
+            if item["account_code"].startswith("14"):
+                item["requires_support"] = False
+                item["ai_confidence"] = max(float(item.get("ai_confidence") or 0), 0.93)
             item["item_class"]   = item_class_from_nat(match["nat"])
             item["catalog_match"] = True
         else:
@@ -1356,6 +1383,33 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         })
         warnings.append("OCR no devolvio items detallados; se creo linea fallback.")
 
+    # El IVA impreso no se convierte automáticamente en IVA descontable.
+    # Solo la clasificación tributaria explícita SI va a 2408; NO/REVISION se
+    # incorpora al costo del producto hasta acreditar su procedencia fiscal.
+    item_iva_total = sum((_money(item.get("iva_amount")) for item in items), Decimal("0.00"))
+    unallocated_iva = max(Decimal("0.00"), iva - item_iva_total)
+    if unallocated_iva:
+        candidates = [item for item in items if item.get("taxable") and item.get("line_type") not in {"ROUNDING", "PRIOR_BALANCE", "ADVANCE_PAYMENT", "INFO_ONLY"}]
+        if candidates:
+            candidates[0]["iva_amount"] = _money_str(_money(candidates[0].get("iva_amount")) + unallocated_iva)
+            candidates[0]["iva_credit"] = "REVISION"
+            tax_warnings.append(
+                f"IVA impreso sin asignación por línea ({_money_str(unallocated_iva)}): se trata como costo provisional, no como IVA descontable."
+            )
+
+    deductible_iva = Decimal("0.00")
+    for item in items:
+        line_iva = _money(item.get("iva_amount"))
+        iva_status = "NO" if not item.get("taxable") else _norm_upper(item.get("iva_credit"))
+        item["deductible_iva_amount"] = _money_str(line_iva if iva_status == "SI" else Decimal("0.00"))
+        item["cost_included_iva_amount"] = _money_str(line_iva if iva_status != "SI" else Decimal("0.00"))
+        if iva_status == "SI":
+            deductible_iva += line_iva
+        elif line_iva > 0 and iva_status == "REVISION":
+            tax_warnings.append(
+                f"{item.get('description')}: IVA de {_money_str(line_iva)} incluido provisionalmente en el costo; falta validar soporte y destino tributario."
+            )
+
     account_lines = []
     # Ítems de INVENTARIO → línea individual por ítem (trazabilidad Pala/Pico/etc.)
     # Ítems de GASTO/SERVICIO → se agrupan por cuenta (comportamiento estándar)
@@ -1367,7 +1421,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         name = _norm_text(item.get("account_name")) or f"Cuenta {code}"
         cc = _norm_upper(item.get("cost_center")) or fallback_cc
         kind = _norm_text(item.get("line_type")) or "EXPENSE_OR_ASSET"
-        amount = _money(item.get("line_subtotal"))
+        amount = _money(item.get("line_subtotal")) + _money(item.get("cost_included_iva_amount"))
         desc = _norm_text(item.get("description")) or name
 
         if kind == "INFO_ONLY":
@@ -1384,7 +1438,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             credit_by_key[key] = credit_by_key.get(key, Decimal("0.00")) + abs(amount)
             continue
 
-        target_cc = cc if code[:1] in {"5", "6", "9"} else "-"
+        target_cc = cc if code[:1] in {"5", "6", "7"} or kind == "INVENTORY_PURCHASE" else "-"
 
         # Ítems de inventario: una línea por ítem para ver Pala, Pico, etc. por separado
         if kind == "INVENTORY_PURCHASE" and amount > 0:
@@ -1437,15 +1491,15 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "audit_note": "",
         })
 
-    if iva != 0:
+    if deductible_iva != 0:
         account_lines.append({
             "account_code": IVA_CREDIT_ACCOUNT,
             "account_name": "IVA credito fiscal",
             "cost_center": "-",
-            "debit": _money_str(iva),
+            "debit": _money_str(deductible_iva),
             "credit": "0.00",
             "line_type": "TAX",
-            "tax_treatment": "IVA credito fiscal sujeto a validacion formal, causalidad y anotacion oportuna.",
+            "tax_treatment": "Solo IVA clasificado como descontable; validar soporte formal, destinación y registro oportuno.",
             "audit_note": "",
         })
 
@@ -1610,6 +1664,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
         "currency": _norm_text(data.get("currency")) or "COP",
         "subtotal": _money_str(subtotal),
         "iva": _money_str(iva),
+        "deductible_iva": _money_str(deductible_iva),
         "non_taxed_amount": _money_str(data.get("non_taxed_amount")),
         "exempt_amount": _money_str(data.get("exempt_amount")),
         "other_charges": _money_str(data.get("other_charges")),
