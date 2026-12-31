@@ -279,6 +279,7 @@ PUC_RULE_LIBRARY = [
 # Prefijos PUC colombiano: clase 14 (inventarios) y clase 15 (propiedades planta y equipo)
 INVENTARIO_ACCOUNT_CLASS: dict[str, str] = {
     "1405": "MATERIA_PRIMA",
+    "1415": "OBRA_EN_CURSO",
     "1410": "MERCADERIA",
     "1430": "MERCADERIA",
     "1435": "MERCADERIA",
@@ -528,7 +529,9 @@ def _only_digits(value: Any) -> str:
 
 def _is_valid_nit(value: Any) -> bool:
     digits = _only_digits(value)
-    return len(digits) == 11 and digits[:2] in {"10", "15", "17", "20"}
+    # Colombia: NIT sin separadores, normalmente 9 dígitos base y DV (10 total).
+    # No restringir prefijos: personas naturales y tipos de documento varían.
+    return len(digits) in {9, 10}
 
 
 def _line_kind(description: str, code: str = "") -> str:
@@ -620,6 +623,7 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
                 "deductibility": rule["deductibility"],
                 "iva_credit": rule["iva_credit"],
                 "requires_support": bool(rule.get("requires_support", False)),
+                "classification_source": "PUC_RULE_LIBRARY",
                 "line_type": "INVENTORY_PURCHASE" if is_inv else "EXPENSE_OR_ASSET",
                 "is_inventory": is_inv,
                 "item_class": rule.get("item_class"),
@@ -639,6 +643,7 @@ def _classify_local(description: str, supplier_name: str = "", fallback_cost_cen
         "item_class": None,
         "ai_reason": "No se identifico una regla contable confiable.",
         "ai_confidence": 0.55,
+        "classification_source": "AI_UNRESOLVED",
     }
 
 
@@ -650,8 +655,8 @@ def _account_meta(account_code: str, account_name: str, accepts_partner: bool = 
         "account_name": account_name or f"Cuenta {code}",
         "account_class": first,
         "statement": "BALANCE" if first in {"1", "2", "3", "4", "5"} else "PROFIT_LOSS",
-        "nature": "CREDIT" if first in {"2", "3", "4", "5", "7"} else "DEBIT",
-        "accepts_cost_center": first in {"5", "6", "9"},
+        "nature": "CREDIT" if first in {"2", "3", "4"} else "DEBIT",
+        "accepts_cost_center": first in {"5", "6", "7"},
         "accepts_partner": accepts_partner,
     }
 
@@ -703,8 +708,9 @@ BIEN FÍSICO TANGIBLE (ingresa al almacén → account_code = cuenta inventario 
   → is_inventory = true
   → line_type = "INVENTORY_PURCHASE"
   → El account_code del item DEBE ser la cuenta de inventario (clase 14 o 15), NO la cuenta de gasto (clase 5)
-  → REGLA CLAVE: Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
-    serrucho, cincel, carretilla, martillo, paleta) → SIEMPRE cuenta 1435, NUNCA 1524
+  → Herramientas MANUALES simples (pala, pico, comba, barreta, rastrillo,
+    serrucho, cincel, carretilla, martillo, flexómetro) → cuenta 1455 como material/herramienta de consumo;
+    no usar cuenta de activo fijo 1524. Reventa explícita sí va a 1435.
   → REGLA CLAVE: 1524 es SOLO para herramientas eléctricas/mecánicas (taladro, amoladora, etc.)
 
 SERVICIO / GASTO CORRIENTE (NO ingresa al almacén → account_code = cuenta gasto clase 5 PUC):
@@ -726,13 +732,13 @@ EJEMPLOS CRITICOS (aplican para CUALQUIER factura):
   "Gasolina corriente 20 galones"          → cuenta 1435 (INVENTARIO, combustible)
   "Casco de seguridad x 5 unds"            → cuenta 1435 (INVENTARIO, EPP)
   "Guantes de cuero x 10 pares"            → cuenta 1435 (INVENTARIO, EPP)
-  "Pala punta de acero con mango x 5"      → cuenta 1435 (INVENTARIO, herramienta manual, NO activo fijo)
-  "Pico punta y pala con mango x 5"        → cuenta 1435 (INVENTARIO, herramienta manual, NO activo fijo)
-  "Comba de 5 libras"                       → cuenta 1435 (INVENTARIO, herramienta manual)
-  "Barreta metalica 1.5m"                  → cuenta 1435 (INVENTARIO, herramienta manual)
-  "Carretilla de obra 5 pie3"              → cuenta 1435 (INVENTARIO, herramienta manual)
-  "Cemento Portland 42.5kg x 50 bolsas"   → cuenta 1405 (INVENTARIO, materia prima)
-  "Acero corrugado 3/8 x 100 barras"       → cuenta 1405 (INVENTARIO, materia prima)
+  "Pala punta de acero con mango x 5"      → cuenta 1455 (INVENTARIO, herramienta manual, NO activo fijo)
+  "Pico punta y pala con mango x 5"        → cuenta 1455 (INVENTARIO, herramienta manual, NO activo fijo)
+  "Comba de 5 libras"                       → cuenta 1455 (INVENTARIO, herramienta manual)
+  "Barreta metalica 1.5m"                  → cuenta 1455 (INVENTARIO, herramienta manual)
+  "Carretilla de obra 5 pie3"              → cuenta 1455 (INVENTARIO, herramienta manual)
+  "Cemento Portland 42.5kg x 50 bolsas"   → cuenta 1415 (INVENTARIO, obra en curso cuando se destina al proyecto)
+  "Acero corrugado 3/8 x 100 barras"       → cuenta 1415 (INVENTARIO, obra en curso cuando se destina al proyecto)
   "Laptop HP 15 i5"                        → cuenta 1528 (INVENTARIO, equipo electronico)
   "Taladro percutor 13mm Bosch"            → cuenta 1524 (INVENTARIO, herramienta electrica)
   "Amoladora angular 7 pulgadas"           → cuenta 1524 (INVENTARIO, herramienta electrica)
@@ -755,7 +761,7 @@ El TOTAL A PAGAR impreso en el comprobante manda. No modifiques el total para ha
 LECTURA PIXEL POR PIXEL Y ROLES DE DATOS:
 1. Lee el comprobante completo, incluyendo encabezado, logo, datos del emisor, datos del cliente, periodo, detalle, totales, notas pequeñas, QR y talon.
 2. El proveedor/emisor es la empresa que emite/cobra el comprobante. NO confundas el NIT del cliente, CEDULA, codigo de suministro, numero de medidor, codigo de pago, recibo o numero de contrato con el NIT proveedor.
-3. El supplier_nit debe ser un NIT de 11 digitos del emisor/proveedor. Si no estas seguro, deja supplier_nit vacio y agrega warning. No inventes NIT.
+3. El supplier_nit debe ser el NIT del emisor/proveedor colombiano, normalmente 9 o 10 dígitos incluido el dígito de verificación cuando aparezca. No confundas con el NIT del comprador, cédula, código del servicio o número del recibo. Si no lo lees con certeza, déjalo vacío; no inventes.
 4. supplier_name debe ser la razon social/nombre comercial del emisor/proveedor. Si no esta legible, deja vacio y agrega warning.
 5. En recibos de servicios publicos, distingue: empresa emisora, titular/cliente, suministro, codigo de pago, medidor y recibo.
 
@@ -1035,13 +1041,8 @@ def _clean_public_receipt_items_and_amounts(
         subtotal = base_sum
         data["subtotal"] = _money_str(subtotal)
 
-    if subtotal > 0:
-        expected_iva = (subtotal * Decimal("0.19")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
-        if iva == 0 or abs(iva - expected_iva) <= Decimal("1.10"):
-            if iva != expected_iva:
-                ocr_warnings.append(f"IVA corregido de {iva} a {expected_iva} usando SUB TOTAL visible {subtotal}.")
-            iva = expected_iva
-            data["iva"] = _money_str(iva)
+    # No reconstruir IVA con una tasa fija: respetar el impuesto leído en la
+    # factura. La tarifa puede ser 19 %, 5 %, 0 %, excluida o mixta por ítem.
 
     # Aplicar SOLO las reglas del organismo que corresponde al proveedor.
     # Evita que "CARGO FIJO" de agua (acueducto) coincida con la regla eléctrica primero.
@@ -1145,18 +1146,15 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
     supplier_name = _norm_text(data.get("supplier_name"))
     supplier_nit = _only_digits(data.get("supplier_nit"))
     if supplier_nit and not _is_valid_nit(supplier_nit):
-        warnings.append(f"NIT proveedor descartado por no ser NIT valido de 11 digitos: {supplier_nit}.")
+        warnings.append(f"NIT proveedor descartado por longitud no válida para Colombia: {supplier_nit}.")
         supplier_nit = ""
     if not supplier_name:
         warnings.append("No se pudo leer razon social del proveedor con seguridad.")
     if not supplier_nit:
         warnings.append(
-            "⚠ IVA CRÉDITO FISCAL EN RIESGO: No se pudo identificar el NIT del proveedor. "
-            "Sin NIT valido con digito de verificacion no existe crédito fiscal según el "
-            "Estatuto Tributario (Art. 485). El asiento se genera como PROVISIONAL. "
-            "Completar manualmente antes del cierre mensual."
+            "No se pudo leer el NIT del proveedor. Verifica identificación y soporte tributario antes de definir el IVA descontable."
         )
-        legal_warnings.append("SIN_NIT: crédito IVA no aplicable hasta verificación manual.")
+        legal_warnings.append("SIN_NIT_LEIDO: validar identificación del proveedor y soporte tributario.")
 
     fallback_cc = _norm_upper(data.get("cost_center")) or CENTRO_COSTO_DEFAULT
 
@@ -1278,7 +1276,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             # aunque la IA de Gemini haya devuelto "333x" (activo fijo).
             # La IA es buena leyendo texto/montos, pero el catálogo tiene las
             # reglas PUC correctas por tipo de bien.
-            cat_cta = match["cta"]   # ej: "1435" para herramientas manuales
+            cat_cta = match["puc_account"]
             ai_cta  = acc[:4] if acc else ""
             # Solo respetar la cuenta de la IA si es compatible con el catálogo
             # (misma familia PUC: ambas 25x, ambas 33x, etc.)
@@ -1288,7 +1286,13 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             else:
                 # IA discrepa (ej: IA=3337, catálogo=252) → el catálogo gana
                 item["account_code"] = cat_cta
-            item["account_name"] = match.get("gasto_name", match.get("name", "Inventarios"))
+            item["account_name"] = match.get("puc_account_name", match.get("name", "Inventarios"))
+            if item["account_code"] in {"1415", "1455"}:
+                item["cost_center"] = "OPS-PROD"
+            item["classification_source"] = "ITEM_CATALOG_PUC"
+            item["ai_reason"] = f"Asignación automática por catálogo del producto: cuenta PUC {item['account_code']} y centro {item.get('cost_center') or 'OPS-PROD'}."
+            item["requires_support"] = False
+            item["ai_confidence"] = max(float(item.get("ai_confidence") or 0), 0.93)
             item["item_class"]   = item_class_from_nat(match["nat"])
             item["catalog_match"] = True
         else:

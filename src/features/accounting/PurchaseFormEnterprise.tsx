@@ -176,6 +176,7 @@ type GeminiPurchaseItem = {
   tax_treatment?: string;
   ai_reason?: string;
   ai_confidence?: number;
+  classification_source?: string;
 };
 
 type GeminiPurchaseResponse = {
@@ -774,9 +775,9 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
   };
 
   const validateNitExternally = async () => {
-    if (!/^\d{11}$/.test(form.supplierNit)) {
+    if (!/^\d{9,10}$/.test(form.supplierNit)) {
       setNitState('invalid');
-      setNitMessage('NIT inválido: debe tener 11 dígitos.');
+      setNitMessage('NIT inválido: ingresa entre 9 y 10 dígitos, incluido el dígito de verificación cuando aplique.');
       return;
     }
     setNitState('validating');
@@ -812,7 +813,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
     if (!form.serie.trim()) return 'Falta serie.';
     if (!form.number.trim()) return 'Falta número.';
     if (!issueDate.trim()) return 'Falta fecha.';
-    if (!/^\d{11}$/.test(form.supplierNit)) return 'NIT proveedor inválido.';
+    if (!/^\d{9,10}$/.test(form.supplierNit)) return 'NIT proveedor inválido: verifica sus 9 o 10 dígitos.';
     if (!supplierName.trim()) return 'Falta razón social proveedor.';
     if (items.length === 0) return 'Agrega al menos un item.';
     if (total <= 0) return 'Total inválido.';
@@ -1078,6 +1079,25 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
             </tbody>
           </table>
         </div>
+
+        {items.length > 0 && (
+          <div className="purchase-ai-assignments" aria-label="Asignación contable automática por producto">
+            <Text weight="semibold">Asignación contable automática por producto</Text>
+            <div className="pro-table-wrap">
+              <table className="erp-table pro-ledger-table">
+                <thead><tr><th>Producto</th><th>Cuenta PUC asignada</th><th>Centro de costo</th><th>Clasificación IA</th></tr></thead>
+                <tbody>{items.map((item) => (
+                  <tr key={`puc-${item.id}`}>
+                    <td>{item.description || 'Producto sin descripción'}</td>
+                    <td><strong>{item.accountCode || 'Pendiente'}</strong>{item.accountName ? ` · ${item.accountName}` : ''}</td>
+                    <td>{item.costCenter || form.costCenter || 'Pendiente'}</td>
+                    <td title={item.aiReason}>{item.aiConfidence ? `${Math.round(item.aiConfidence * 100)}%` : 'Pendiente'}{item.requiresReview ? ' · requiere revisión' : ' · asignada automáticamente'}</td>
+                  </tr>
+                ))}</tbody>
+              </table>
+            </div>
+          </div>
+        )}
       </section>
 
       <section className="dashboard-card pro-section">
