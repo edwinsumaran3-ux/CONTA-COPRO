@@ -35,6 +35,18 @@ type PurchaseItem = {
   totalLine: string;
   lineType: AccountingLineType;
   requiresSupport: boolean;
+  isInventory: boolean;
+  itemClass: string;
+  catalogCode: string;
+  catalogNat: string;
+  catalogRub: string;
+  catalogTk: string;
+  catalogMatch: boolean;
+  gastoAccount: string;
+  classificationSource: string;
+  deductibility: string;
+  ivaCredit: string;
+  requiresBancarization: boolean;
 };
 
 type GuideForm = {
@@ -108,6 +120,18 @@ export type PurchaseSubmitPayload = {
     totalLine: string;
     lineType: AccountingLineType;
     requiresSupport: boolean;
+    isInventory: boolean;
+    itemClass: string;
+    catalogCode: string;
+    catalogNat: string;
+    catalogRub: string;
+    catalogTk: string;
+    catalogMatch: boolean;
+    gastoAccount: string;
+    classificationSource: string;
+    deductibility: string;
+    ivaCredit: string;
+    requiresBancarization: boolean;
   }>;
   accountLines: Array<{
     accountCode: string;
@@ -177,6 +201,15 @@ type GeminiPurchaseItem = {
   ai_reason?: string;
   ai_confidence?: number;
   classification_source?: string;
+  is_inventory?: boolean;
+  item_class?: string | null;
+  catalog_code?: string;
+  catalog_nat?: string;
+  catalog_rub?: string;
+  catalog_tk?: string;
+  catalog_match?: boolean;
+  gasto_account?: string;
+  requires_bancarization?: boolean;
 };
 
 type GeminiPurchaseResponse = {
@@ -395,6 +428,18 @@ const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
   totalLine: '0.00',
   lineType: 'EXPENSE_OR_ASSET',
   requiresSupport: true,
+  isInventory: false,
+  itemClass: '',
+  catalogCode: '',
+  catalogNat: '',
+  catalogRub: '',
+  catalogTk: '',
+  catalogMatch: false,
+  gastoAccount: '',
+  classificationSource: 'MANUAL',
+  deductibility: '',
+  ivaCredit: '',
+  requiresBancarization: false,
 });
 
 export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSubmit }: PurchaseFormEnterpriseProps) => {
@@ -691,6 +736,18 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         totalLine: money(toNumber(raw.total_line || lineSubtotal)),
         lineType: detectedLineType as AccountingLineType,
         requiresSupport,
+        isInventory: Boolean(raw.is_inventory),
+        itemClass: String(raw.item_class || ''),
+        catalogCode: String(raw.catalog_code || ''),
+        catalogNat: String(raw.catalog_nat || ''),
+        catalogRub: String(raw.catalog_rub || ''),
+        catalogTk: String(raw.catalog_tk || ''),
+        catalogMatch: Boolean(raw.catalog_match),
+        gastoAccount: String(raw.gasto_account || ''),
+        classificationSource: String(raw.classification_source || 'AI'),
+        deductibility: String(raw.deductibility || ''),
+        ivaCredit: String(raw.iva_credit || ''),
+        requiresBancarization: Boolean(raw.requires_bancarization),
       };
     });
 
@@ -892,6 +949,18 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       totalLine: item.totalLine,
       lineType: item.lineType,
       requiresSupport: item.requiresSupport,
+      isInventory: item.isInventory,
+      itemClass: item.itemClass,
+      catalogCode: item.catalogCode,
+      catalogNat: item.catalogNat,
+      catalogRub: item.catalogRub,
+      catalogTk: item.catalogTk,
+      catalogMatch: item.catalogMatch,
+      gastoAccount: item.gastoAccount,
+      classificationSource: item.classificationSource,
+      deductibility: item.deductibility,
+      ivaCredit: item.ivaCredit,
+      requiresBancarization: item.requiresBancarization,
     }));
 
     const submitPayload: PurchaseSubmitPayload = {
@@ -1150,6 +1219,19 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
             ))}
           </div>
           <Text size={200}>Los items de la factura se usarán como detalle base de la guía. Completa datos de traslado, conductor y vehículo.</Text>
+          <div className="pro-table-wrap" style={{ marginTop: 10 }}>
+            <table className="erp-table pro-ledger-table">
+              <thead><tr><th>Producto</th><th>Unidad</th><th>Cantidad</th><th>Código de almacén</th></tr></thead>
+              <tbody>{items.map((item) => (
+                <tr key={`guide-${item.id}`}>
+                  <td>{item.description}</td>
+                  <td>{item.unit}</td>
+                  <td>{item.quantity}</td>
+                  <td>{item.catalogCode || item.code || 'Se asignará en almacén'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
+          </div>
         </section>
       )}
 

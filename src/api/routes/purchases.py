@@ -237,6 +237,18 @@ PUC_RULE_LIBRARY = [
         "requires_support": False,
     },
     {
+        "account_code": "1455",
+        "account_name": "Materiales, repuestos y accesorios - herramientas manuales",
+        "is_inventory": True,
+        "item_class": "HERRAMIENTAS",
+        "keywords": ["martillo", "flexometro", "flexómetro", "cinta metrica", "cinta métrica", "pala", "pico", "comba", "barreta", "carretilla", "serrucho", "cincel", "herramienta manual"],
+        "default_cost_center": "OPS-PROD",
+        "tax_treatment": "Herramienta manual de consumo operativo/obra. IVA descontable sujeto a soporte y destino gravado.",
+        "deductibility": "DEDUCIBLE",
+        "iva_credit": "REVISION",
+        "requires_support": False,
+    },
+    {
         "account_code": "1528",
         "account_name": "Equipo de oficina (activo fijo)",
         "is_inventory": True,
@@ -1221,6 +1233,7 @@ def _normalize_ai_response(data: dict[str, Any]) -> dict[str, Any]:
             "requires_bancarization": bool(raw.get("requires_bancarization", False)),
             "requires_rete_fuente_review": bool(raw.get("requires_rete_fuente_review", False)),
             "requires_support": bool(raw.get("requires_support", local.get("requires_support", False))),
+            "classification_source": local.get("classification_source", "AI"),
             "ai_reason": _norm_text(raw.get("ai_reason")) or local["ai_reason"],
             "ai_confidence": float(raw.get("ai_confidence") or local["ai_confidence"]),
         }
