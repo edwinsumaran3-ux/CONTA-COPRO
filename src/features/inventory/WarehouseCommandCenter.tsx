@@ -1446,7 +1446,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
               maxLength={4000}
               rows={3}
               placeholder="Pregunta sobre riesgos de stock, reposición o movimientos..."
-              style={{ ...input(false), width: '100%', minHeight: 78, resize: 'vertical', marginBottom: 10 }}
+              style={{ ...inputStyle, width: '100%', minHeight: 78, resize: 'vertical', marginBottom: 10 }}
             />
             <button type="button" style={{ ...btn('primary'), minWidth: 150 }} onClick={runInventoryCopilot} disabled={aiLoading}>
               {aiLoading ? '⏳ Analizando...' : '✨ Analizar con Gemini'}
