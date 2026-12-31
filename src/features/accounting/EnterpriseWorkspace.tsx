@@ -104,6 +104,19 @@ type PurchaseForm = {
   expenseAccount: string;
   costCenter: string;
   paymentType: 'CONTADO' | 'CREDITO';
+  paymentAccount: '110505' | '111005';
+};
+
+const INITIAL_PURCHASE_FORM: PurchaseForm = {
+  serie: 'F001',
+  number: '',
+  supplierNit: '',
+  subtotal: '',
+  iva: '',
+  expenseAccount: '1435',
+  costCenter: 'BOG-ADM',
+  paymentType: 'CONTADO',
+  paymentAccount: '110505',
 };
 
 
@@ -591,16 +604,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     costCenter: 'BOG-COM',
   });
 
-  const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>({
-    serie: 'F001',
-    number: '',
-    supplierNit: '',
-    subtotal: '',
-    iva: '',
-    expenseAccount: '1435',
-    costCenter: 'BOG-ADM',
-    paymentType: 'CONTADO',
-  });
+  const [purchaseForm, setPurchaseForm] = useState<PurchaseForm>({ ...INITIAL_PURCHASE_FORM });
 
 
   const [checklist, setChecklist] = useState<ChecklistState>({
@@ -1244,6 +1248,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
           catalog_match: item.catalogMatch,
           gasto_account: item.gastoAccount || null,
           classification_source: item.classificationSource,
+          destination: item.destination,
+          project_code: item.projectCode || null,
         })),
 
         line_items: items.map((item) => ({
@@ -1277,6 +1283,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
           catalog_match: item.catalogMatch,
           gasto_account: item.gastoAccount || null,
           classification_source: item.classificationSource,
+          destination: item.destination,
+          project_code: item.projectCode || null,
         })),
 
         account_lines: accountLines.map((line) => ({
@@ -1314,6 +1322,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       const postedMessage = `Compra ${formSource.serie}-${formSource.number} posteada con cuentas y centros de costo.`;
       setStatusMessage(postedMessage);
       setToken(purchaseToken);
+      setPurchaseForm({ ...INITIAL_PURCHASE_FORM });
+      setActivePanel(null);
 
       // La compra ya fue posteada. Si falla refrescar el Libro Diario,
       // no convertirlo en error de compra ni cerrar la tabla.
@@ -2085,7 +2095,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
 
       <SidePanel
         isOpen={activePanel !== null && activePanel !== 'NEGOCIOS'}
-        onClose={() => setActivePanel(null)}
+        onClose={() => {
+          if (activePanel === 'COMPRA') setPurchaseForm({ ...INITIAL_PURCHASE_FORM });
+          setActivePanel(null);
+        }}
         title={panelTitle}
         footer={null}
       >
@@ -2105,7 +2118,10 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
             form={purchaseForm}
             onFormChange={setPurchaseForm}
             tenantId={getTenantId()}
-            onClose={() => setActivePanel(null)}
+            onClose={() => {
+              setPurchaseForm({ ...INITIAL_PURCHASE_FORM });
+              setActivePanel(null);
+            }}
             onSubmit={postPurchase}
           />
         )}

@@ -94,6 +94,8 @@ interface PendingPurchase {
   unit?: string;
   account_code?: string;
   cost_center?: string;
+  destination?: string;
+  project_code?: string;
   entry_id?: string;
   source_doc?: string;
   source_module?: string;
@@ -802,6 +804,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             unit:          p.unit || 'UND',
             account_code:  p.account_code || '1435',
             cost_center:   p.cost_center || 'LOG-ALM',
+            destination:   p.destination || 'DESCONOCIDO',
+            project_code:  p.project_code || '',
             entry_id:      p.entry_id || '',
             source_doc:    p.source_doc || '',
             source_module:  p.source_module  || 'PURCHASING',
@@ -1066,6 +1070,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
           area:          p.area          || 'ALMACEN',
           account_code:  p.account_code  || cta,  // subcuenta PUC completa (ej: "1435", no "252")
           cost_center:   p.cost_center   || 'LOG-ALM',
+          project_code:  p.project_code || null,
           catalog_code:  catalogCode,              // código almacén (ej: "252-HE-PA-0001-P")
           catalog_nat:   nat,
           catalog_rub:   rub,
@@ -2991,6 +2996,11 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                       )}
                       {catalogMatch && (
                         <div style={{ fontSize: 9, color: C.accentG }}>{catalogMatch.name}</div>
+                      )}
+                      {(p.destination && p.destination !== 'DESCONOCIDO' || p.project_code) && (
+                        <div style={{ fontSize: 9, color: C.textDim }}>
+                          {p.project_code ? `Proyecto ${p.project_code}` : p.destination}
+                        </div>
                       )}
                     </td>
                     <td style={td}>

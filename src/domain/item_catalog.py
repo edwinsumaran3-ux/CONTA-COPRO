@@ -59,10 +59,12 @@ def _puc_inventory_account(cta: str, nat: str, rub: str) -> tuple[str, str]:
         return PUC_INVENTORY_ACCOUNT["1430"]
     if cta == "231":
         return PUC_INVENTORY_ACCOUNT["1410"]
-    if cta in {"1405", "241", "242"}:
-        # En el catálogo, rubro CO identifica insumos de obra; los demás rubros
-        # conservan materias primas para transformación/producción.
-        return PUC_INVENTORY_ACCOUNT["1415"] if rub == "CO" else PUC_INVENTORY_ACCOUNT["1405"]
+    if cta == "1405":
+        # El SKU describe la naturaleza del artículo; el destino a obra se
+        # resuelve con la factura/proyecto y no solo por la palabra del producto.
+        return PUC_INVENTORY_ACCOUNT["1405"]
+    if cta in {"241", "242"}:
+        return PUC_INVENTORY_ACCOUNT["1405"]
     if cta == "1435" and nat == "HM":
         return PUC_INVENTORY_ACCOUNT["1455"]
     if cta == "1435":
