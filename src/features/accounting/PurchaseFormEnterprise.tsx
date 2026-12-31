@@ -37,6 +37,18 @@ type PurchaseItem = {
   ivaRate: number;
   /** true cuando la cuenta la puso la IA o el usuario: editar la descripción no la cambia. */
   accountLocked: boolean;
+  isInventory: boolean;
+  itemClass: string;
+  catalogCode: string;
+  catalogNat: string;
+  catalogRub: string;
+  catalogTk: string;
+  catalogMatch: boolean;
+  gastoAccount: string;
+  classificationSource: string;
+  deductibility: string;
+  ivaCredit: string;
+  requiresBancarization: boolean;
 };
 
 type GuideForm = {
@@ -108,6 +120,18 @@ export type PurchaseSubmitPayload = {
     totalLine: string;
     lineType: AccountingLineType;
     requiresSupport: boolean;
+    isInventory: boolean;
+    itemClass: string;
+    catalogCode: string;
+    catalogNat: string;
+    catalogRub: string;
+    catalogTk: string;
+    catalogMatch: boolean;
+    gastoAccount: string;
+    classificationSource: string;
+    deductibility: string;
+    ivaCredit: string;
+    requiresBancarization: boolean;
   }>;
   accountLines: Array<{
     accountCode: string;
@@ -176,6 +200,16 @@ type GeminiPurchaseItem = {
   tax_treatment?: string;
   ai_reason?: string;
   ai_confidence?: number;
+  classification_source?: string;
+  is_inventory?: boolean;
+  item_class?: string | null;
+  catalog_code?: string;
+  catalog_nat?: string;
+  catalog_rub?: string;
+  catalog_tk?: string;
+  catalog_match?: boolean;
+  gasto_account?: string;
+  requires_bancarization?: boolean;
 };
 
 type GeminiPurchaseResponse = {
@@ -408,6 +442,18 @@ const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
   requiresSupport: true,
   ivaRate: 19,
   accountLocked: false,
+  isInventory: false,
+  itemClass: '',
+  catalogCode: '',
+  catalogNat: '',
+  catalogRub: '',
+  catalogTk: '',
+  catalogMatch: false,
+  gastoAccount: '',
+  classificationSource: 'MANUAL',
+  deductibility: '',
+  ivaCredit: '',
+  requiresBancarization: false,
 });
 
 export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSubmit }: PurchaseFormEnterpriseProps) => {
@@ -727,6 +773,18 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
           ? nearestIvaRate(toNumber(raw.iva_amount), lineSubtotal)
           : (raw.taxable ?? detectedLineType === 'EXPENSE_OR_ASSET') ? documentRate : 0,
         accountLocked: true,
+        isInventory: Boolean(raw.is_inventory),
+        itemClass: String(raw.item_class || ''),
+        catalogCode: String(raw.catalog_code || ''),
+        catalogNat: String(raw.catalog_nat || ''),
+        catalogRub: String(raw.catalog_rub || ''),
+        catalogTk: String(raw.catalog_tk || ''),
+        catalogMatch: Boolean(raw.catalog_match),
+        gastoAccount: String(raw.gasto_account || ''),
+        classificationSource: String(raw.classification_source || 'AI'),
+        deductibility: String(raw.deductibility || ''),
+        ivaCredit: String(raw.iva_credit || ''),
+        requiresBancarization: Boolean(raw.requires_bancarization),
       };
     });
 
@@ -906,6 +964,18 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
       totalLine: money(toNumber(item.lineSubtotal) * (1 + item.ivaRate / 100)),
       lineType: item.lineType,
       requiresSupport: item.requiresSupport,
+      isInventory: item.isInventory,
+      itemClass: item.itemClass,
+      catalogCode: item.catalogCode,
+      catalogNat: item.catalogNat,
+      catalogRub: item.catalogRub,
+      catalogTk: item.catalogTk,
+      catalogMatch: item.catalogMatch,
+      gastoAccount: item.gastoAccount,
+      classificationSource: item.classificationSource,
+      deductibility: item.deductibility,
+      ivaCredit: item.ivaCredit,
+      requiresBancarization: item.requiresBancarization,
     }));
 
     const submitPayload: PurchaseSubmitPayload = {
@@ -1069,7 +1139,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         {items.length > 0 && (
           <div className="pro-table-wrap">
             <table className="erp-table pro-input-table invoice-accounts">
-              <thead><tr><th>Línea</th><th>Código</th><th>Cuenta</th><th>Nombre cuenta</th><th>Centro costo</th><th>Criterio tributario</th></tr></thead>
+              <thead><tr><th>Línea</th><th>Código</th><th>Cuenta PUC</th><th>Nombre cuenta</th><th>Centro costo</th><th>Criterio tributario</th><th>IA / almacén</th></tr></thead>
               <tbody>
                 {items.map((item) => (
                   <tr key={item.id}>
@@ -1079,6 +1149,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
                     <td><input aria-label="Nombre cuenta" value={item.accountName} onChange={(e) => updateItem(item.id, 'accountName', e.target.value)} /></td>
                     <td><input aria-label="Centro costo" value={item.costCenter} onChange={(e) => updateItem(item.id, 'costCenter', e.target.value)} /></td>
                     <td><input aria-label="Criterio tributario" value={item.taxTreatment} title={item.taxTreatment} onChange={(e) => updateItem(item.id, 'taxTreatment', e.target.value)} /></td>
+                    <td title={item.aiReason}>{Math.round(item.aiConfidence * 100)}%{item.isInventory ? ` · ${item.catalogCode || 'inventario'}` : ''}</td>
                   </tr>
                 ))}
               </tbody>
@@ -1121,6 +1192,17 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
             {Object.entries(guide).map(([key, value]) => (
               <Field key={key} label={key}><Input value={value} onChange={(_, d) => setGuide((prev) => ({ ...prev, [key]: d.value }))} /></Field>
             ))}
+          </div>
+          <div className="pro-table-wrap" style={{ marginTop: 10 }}>
+            <table className="erp-table pro-ledger-table">
+              <thead><tr><th>Producto</th><th>Unidad</th><th>Cantidad</th><th>Código de almacén</th></tr></thead>
+              <tbody>{items.map((item) => (
+                <tr key={`guide-${item.id}`}>
+                  <td>{item.description}</td><td>{item.unit}</td><td>{item.quantity}</td>
+                  <td>{item.catalogCode || item.code || 'Se asignará en almacén'}</td>
+                </tr>
+              ))}</tbody>
+            </table>
           </div>
         </section>
       )}

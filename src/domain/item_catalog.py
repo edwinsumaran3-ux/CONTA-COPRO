@@ -33,6 +33,56 @@ GASTO_OVERRIDES: dict[str, str] = {
     "1516": "516010", "1528": "516025", "1524": "516015", "1560": "516030",
 }
 
+# Mapeo del código interno heredado del catálogo al PUC colombiano usado en
+# compras. El código estructurado del artículo se conserva como SKU; no se usa
+# directamente como cuenta contable porque sus tres primeros dígitos provienen
+# del catálogo PCGE histórico.
+PUC_INVENTORY_ACCOUNT: dict[str, tuple[str, str]] = {
+    "1405": ("1405", "Materias primas"),
+    "1410": ("1410", "Productos en proceso"),
+    "1415": ("1415", "Obras de construcción en curso"),
+    "1430": ("1430", "Productos terminados"),
+    "1435": ("1435", "Mercancías no fabricadas por la empresa"),
+    "1450": ("1450", "Repuestos y accesorios"),
+    "1455": ("1455", "Materiales, repuestos y accesorios"),
+    "1520": ("1520", "Maquinaria y equipo"),
+    "1524": ("1524", "Equipo de oficina y herramientas"),
+    "1528": ("1528", "Equipo de computación y comunicación"),
+    "1544": ("1544", "Flota y equipo de transporte"),
+}
+
+
+def _puc_inventory_account(cta: str, nat: str, rub: str) -> tuple[str, str]:
+    if cta in {"201", "202"}:
+        return PUC_INVENTORY_ACCOUNT["1435"]
+    if cta == "211":
+        return PUC_INVENTORY_ACCOUNT["1430"]
+    if cta == "231":
+        return PUC_INVENTORY_ACCOUNT["1410"]
+    if cta in {"1405", "241", "242"}:
+        # En el catálogo, rubro CO identifica insumos de obra; los demás rubros
+        # conservan materias primas para transformación/producción.
+        return PUC_INVENTORY_ACCOUNT["1415"] if rub == "CO" else PUC_INVENTORY_ACCOUNT["1405"]
+    if cta == "1435" and nat == "HM":
+        return PUC_INVENTORY_ACCOUNT["1455"]
+    if cta == "1435":
+        return PUC_INVENTORY_ACCOUNT["1435"]
+    if cta in {"251", "252", "261", "262"}:
+        return PUC_INVENTORY_ACCOUNT["1455"]
+    if cta == "253":
+        return PUC_INVENTORY_ACCOUNT["1450"]
+    if cta == "333":
+        return PUC_INVENTORY_ACCOUNT["1520"]
+    if cta == "334":
+        return PUC_INVENTORY_ACCOUNT["1544"]
+    if cta == "335":
+        return PUC_INVENTORY_ACCOUNT["1524"]
+    if cta == "336":
+        return PUC_INVENTORY_ACCOUNT["1528"] if nat == "EQ" else PUC_INVENTORY_ACCOUNT["1524"]
+    if cta == "337":
+        return PUC_INVENTORY_ACCOUNT["1524"]
+    return PUC_INVENTORY_ACCOUNT["1455"]
+
 # Kept for backward compatibility
 NAT_TO_CLASS: dict[str, str] = {
     "SU": "INSUMOS", "CO": "INSUMOS", "EP": "INSUMOS", "LI": "INSUMOS",
@@ -52,14 +102,17 @@ ALL_RUBROS = ["GE", "MI", "CO", "FA", "CM", "DI", "AG", "PE", "SA", "HO", "TR", 
 
 def _expand(raw: dict) -> dict:
     parts = raw["c"].split("-")
-    cta, nat, tk = parts[0], parts[1], parts[4]
+    cta, nat, rub, tk = parts[0], parts[1], parts[2], parts[4]
     gasto = GASTO_OVERRIDES.get(cta) or NAT_TO_GASTO.get(nat, "519595")
+    puc_account, puc_account_name = _puc_inventory_account(cta, nat, rub)
     rubros = ALL_RUBROS if raw.get("r") == "ALL" else raw.get("r", [parts[2]])
     return {
         "code": raw["c"],
         "name": raw["n"],
         "aliases": raw.get("a", []),
         "cta": cta,
+        "puc_account": puc_account,
+        "puc_account_name": puc_account_name,
         "nat": nat,
         "rub": parts[2],
         "tk": tk,
@@ -91,6 +144,12 @@ def lookup(description: str, account_code: str = "") -> dict | None:
         for kw in keywords:
             if kw in desc:
                 score += 2 if " " in kw else 1
+        # Prefer an exact product/alias match over generic words such as
+        # "obra", which otherwise make a safety item beat a hand tool.
+        name = str(item.get("name", "")).lower()
+        aliases = [str(alias).lower() for alias in item.get("aliases", [])]
+        if desc and (desc in name or any(desc == alias or desc in alias for alias in aliases)):
+            score += 10
         if score > 0:
             if account_code and item["cta"] and account_code.startswith(item["cta"]):
                 score += 3
