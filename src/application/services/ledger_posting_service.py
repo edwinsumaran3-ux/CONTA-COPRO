@@ -30,8 +30,8 @@ class LedgerPostingService:
         self.hash_service = hash_service
         self.expert_guard = ExpertAccountingGuard(
             ColombiaRealtimeVerifier(
-                ruc_lookup_url=settings.dian_nit_lookup_url,
-                cpe_lookup_url=settings.dian_cufe_validation_url,
+                rues_lookup_url=settings.dian_nit_lookup_url,
+                dian_document_status_url=settings.dian_cufe_validation_url,
                 token=settings.dian_lookup_token,
                 timeout_seconds=settings.dian_realtime_timeout_seconds,
             ),
