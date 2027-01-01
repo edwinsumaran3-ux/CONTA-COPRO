@@ -107,6 +107,8 @@ class PurchasePostRequest(BaseModel):
     rete_fuente_amount: Decimal = Decimal("0.00")
     rete_iva_amount: Decimal = Decimal("0.00")
     rete_ica_amount: Decimal = Decimal("0.00")
+    payment_type: str = Field(default="CONTADO", pattern="^(CONTADO|CREDITO)$")
+    cash_account: str | None = Field(default=None, pattern=r"^11\d{4,10}$")
     currency: str = "COP"
     exchange_rate: Decimal | None = None
     expense_account: str = "143505"
@@ -137,7 +139,8 @@ class JournalEntryListItem(BaseModel):
     total_credit: str
     row_hash: str
     previous_hash: str
-    dian_status: str = "PENDING"
+    status: str = "POSTED"
+    dian_status: str | None = None
     account_code: str | None = None
     account_name: str | None = None
     cost_center: str | None = None

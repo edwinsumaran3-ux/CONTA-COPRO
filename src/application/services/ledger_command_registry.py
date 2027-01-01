@@ -72,7 +72,7 @@ MODULE_COMMANDS_REGISTRY: dict[ModuleCommand, CommandDescriptor] = {
             "3. Valida bancarización: si supera 10 UVT (~$535.060 COP), requiere medio de pago bancario. "
             "4. Verifica código de operación y trazabilidad bancaria. "
             "5. Genera asiento de pago: Bancos (1110) contra Proveedores nacionales (220505). "
-            "6. Si hay retención, registra en cuenta correspondiente (236705 retefuente, 24084 IVA retenido). "
+            "6. Si hay retención, registra en cuenta correspondiente (236705 retefuente, 24084 ReteIVA, 236805 ReteICA). "
             "Output: JSON LedgerEngine con líneas de pago conciliadas y alertas de inconsistencia."
         ),
         documentos_base=[

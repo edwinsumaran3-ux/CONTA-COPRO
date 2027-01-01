@@ -23,7 +23,7 @@ from src.application.services.integrity_scanner import LedgerIntegrityScanner
 from src.application.services.expert_accounting_guard import ExpertAccountingGuard
 from src.application.services.colombia_realtime_verifier import ColombiaRealtimeVerifier
 from src.config import settings
-from src.domain.models.accounting import AccountingPeriod, AuditLog, FinancialDocument, JournalEntry, OutboxEvent
+from src.domain.models.accounting import AccountingPeriod, AuditLog, FinancialDocument, JournalEntry, OutboxEvent, TreasuryAccount, TreasuryMovement
 from src.domain.exceptions import ContaProException, ExpertValidationException
 from src.infrastructure.db.session import AsyncSessionLocal
 from src.infrastructure.hash_chain import LedgerHashService
@@ -42,6 +42,21 @@ class DocumentModificationRequest(BaseModel):
     justificacion: str
     datos_nuevos: dict = Field(default_factory=dict)
     periodo_declarado: bool = False
+
+
+class DirectAccountingExpenseRequest(BaseModel):
+    tenant_id: str
+    reference: str = Field(min_length=1, max_length=40)
+    description: str = Field(min_length=3, max_length=500)
+    support_type: str = Field(pattern="^(NO_FACTURA|FACTURA_PENDIENTE|DOCUMENTO_SOPORTE)$")
+    supplier_name: str = Field(min_length=1, max_length=300)
+    supplier_nit: str | None = None
+    amount: Decimal = Field(gt=0)
+    expense_account: str = Field(pattern=r"^[567]\d{3,9}$")
+    cost_center: str = Field(min_length=1, max_length=80)
+    payment_type: str = Field(pattern="^(CONTADO|CREDITO)$")
+    payment_account: str = Field(default="110505", pattern=r"^11\d{4,10}$")
+    due_date: date | None = None
 
 
 class GuiaLineItemRequest(BaseModel):
@@ -355,6 +370,100 @@ def _build_guide_pdf_bytes(document: FinancialDocument) -> bytes:
     pdf.build(story)
     return buffer.getvalue()
 
+@router.post("/direct-accounting-expense", response_model=JournalEntryResponse)
+async def post_direct_accounting_expense(
+    payload: DirectAccountingExpenseRequest,
+    request: Request,
+    ctx=Depends(get_current_context),
+):
+    """Registra gasto urgente sin factura, sin inventar IVA ni soporte fiscal."""
+    if payload.tenant_id != ctx["tenant_id"]:
+        raise HTTPException(status_code=403, detail="Tenant mismatch")
+    if payload.payment_type == "CREDITO" and not payload.supplier_nit:
+        raise HTTPException(status_code=422, detail="Para dejar saldo pendiente se requiere identificar al proveedor")
+    today = date.today()
+    liability = payload.payment_type == "CREDITO"
+    credit_account = "238095" if liability else payload.payment_account
+    credit_name = "Acreedores varios - soporte pendiente" if liability else ("Caja general" if credit_account == "110505" else "Bancos")
+    reference = payload.reference.strip()
+    bank_account = None
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        if not liability and credit_account != "110505":
+            bank_account = (await uow.session.execute(select(TreasuryAccount).where(
+                TreasuryAccount.tenant_id == ctx["tenant_id"],
+                TreasuryAccount.ledger_account_code == credit_account,
+                TreasuryAccount.is_active.is_(True),
+            ))).scalar_one_or_none()
+            if not bank_account:
+                raise HTTPException(status_code=422, detail="La cuenta bancaria no está configurada para esta empresa")
+            credit_name = f"Bancos {bank_account.bank_code}"
+        existing_entry = (await uow.session.execute(select(JournalEntry).where(
+            JournalEntry.tenant_id == ctx["tenant_id"], JournalEntry.source_module == "DIRECT_ACCOUNTING",
+            JournalEntry.source_id == reference,
+        ))).scalar_one_or_none()
+    posting = {
+        "tenant_id": ctx["tenant_id"], "year": today.year, "month": today.month,
+        "entry_date": today, "description": payload.description.strip(),
+        "source_module": "DIRECT_ACCOUNTING", "source_id": reference,
+        "currency": "COP", "user_id": str(ctx.get("user_id") or ""), "trace_id": ctx["trace_id"],
+        "ip_address": request.client.host if request.client else None,
+        "user_agent": request.headers.get("user-agent"),
+        "lines": [
+            {"account_code": payload.expense_account, "account_name": "Gasto directo pendiente de soporte", "debit": payload.amount, "credit": Decimal("0.00"), "cost_center": payload.cost_center, "partner_nit": payload.supplier_nit, "document_number": reference},
+            {"account_code": credit_account, "account_name": credit_name, "debit": Decimal("0.00"), "credit": payload.amount, "partner_nit": payload.supplier_nit, "document_number": reference},
+        ],
+        "financial_document": {
+            "direction": "AP", "document_type": "INT", "series": "DIR", "number": reference,
+            "issue_date": today, "due_date": payload.due_date, "currency": "COP",
+            "taxable_amount": Decimal("0.00"), "tax_amount": Decimal("0.00"),
+            "exempt_amount": Decimal("0.00"), "total_amount": payload.amount,
+            "balance_amount": payload.amount if liability else Decimal("0.00"), "dian_status": "PENDING",
+            "metadata_json": {"support_type": payload.support_type, "support_status": "PENDING_REVIEW",
+                              "supplier_name": payload.supplier_name.strip(), "supplier_nit": payload.supplier_nit,
+                              "tax_credit_posted": False, "reference": reference},
+        },
+    }
+    service = LedgerPostingService(build_uow_factory(), build_hash_service())
+    if existing_entry:
+        entry = existing_entry
+    else:
+        try:
+            entry = await service.post_journal(posting)
+        except (ExpertValidationException, ContaProException) as exc:
+            raise HTTPException(status_code=422, detail={"message": str(exc), "checks": getattr(exc, "checks", [])}) from exc
+        except Exception as exc:
+            logging.exception("Error registrando gasto directo")
+            raise HTTPException(status_code=500, detail={"message": f"No se pudo guardar el gasto directo: {exc}"}) from exc
+    if bank_account:
+        async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+            linked_movement = (await uow.session.execute(select(TreasuryMovement.id).where(
+                TreasuryMovement.tenant_id == ctx["tenant_id"], TreasuryMovement.journal_entry_id == entry.id,
+            ))).scalar_one_or_none()
+            if not linked_movement:
+                locked_bank = (await uow.session.execute(select(TreasuryAccount).where(
+                    TreasuryAccount.id == bank_account.id, TreasuryAccount.tenant_id == ctx["tenant_id"],
+                ).with_for_update())).scalar_one_or_none()
+                if not locked_bank:
+                    raise HTTPException(status_code=409, detail="La cuenta bancaria desapareció antes de reflejar el movimiento")
+                locked_bank.current_balance = Decimal(str(locked_bank.current_balance)) - payload.amount
+                document = (await uow.session.execute(select(FinancialDocument).where(
+                    FinancialDocument.tenant_id == ctx["tenant_id"], FinancialDocument.journal_entry_id == entry.id,
+                    FinancialDocument.direction == "AP",
+                ))).scalar_one_or_none()
+                uow.session.add(TreasuryMovement(
+                    tenant_id=ctx["tenant_id"], company_id=document.company_id if document else None,
+                    treasury_account_id=locked_bank.id, movement_date=today, movement_type="PAYMENT",
+                    amount=payload.amount, currency="COP", reference=reference,
+                    financial_document_id=document.id if document else None,
+                    journal_entry_id=entry.id, reconciliation_status="OPEN",
+                ))
+                await uow.commit()
+    return JournalEntryResponse(
+        id=str(entry.id), row_hash=entry.row_hash, previous_hash=entry.previous_hash,
+        total_debit=str(entry.total_debit), total_credit=str(entry.total_credit),
+    )
+
+
 @router.post("/journal", response_model=JournalEntryResponse)
 async def post_journal(payload: JournalPostRequest, request: Request, ctx=Depends(get_current_context)):
     if payload.tenant_id != ctx["tenant_id"]:
@@ -419,6 +528,19 @@ async def post_invoice(payload: InvoicePostRequest, request: Request, ctx=Depend
     data["user_agent"] = request.headers.get("user-agent")
 
     service = LedgerPostingService(build_uow_factory(), build_hash_service())
+    bank_account = None
+    payment_method = payload.payment_method.upper()
+    if payment_method in {"BANK", "TRANSFER"} and not payload.payment_account_code:
+        raise HTTPException(status_code=422, detail="Selecciona una cuenta bancaria configurada para el recaudo")
+    if payment_method in {"BANK", "TRANSFER"}:
+        async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+            bank_account = (await uow.session.execute(select(TreasuryAccount).where(
+                TreasuryAccount.tenant_id == ctx["tenant_id"],
+                TreasuryAccount.ledger_account_code == payload.payment_account_code,
+                TreasuryAccount.is_active.is_(True),
+            ))).scalar_one_or_none()
+        if not bank_account:
+            raise HTTPException(status_code=422, detail="La cuenta de recaudo bancario no está configurada en tesorería")
     try:
         entry = await service.post_invoice(data)
     except ExpertValidationException as exc:
@@ -430,6 +552,31 @@ async def post_invoice(payload: InvoicePostRequest, request: Request, ctx=Depend
     except Exception as exc:
         logging.exception("Error inesperado en post_invoice")
         raise HTTPException(status_code=500, detail={"message": f"Error interno del servidor: {str(exc)}"}) from exc
+    if bank_account:
+        receipt_amount = payload.total - payload.rete_fuente_amount - payload.rete_iva_amount - payload.rete_ica_amount
+        async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+            existing_movement = (await uow.session.execute(select(TreasuryMovement.id).where(
+                TreasuryMovement.tenant_id == ctx["tenant_id"], TreasuryMovement.journal_entry_id == entry.id,
+            ))).scalar_one_or_none()
+            if not existing_movement:
+                locked_bank = (await uow.session.execute(select(TreasuryAccount).where(
+                    TreasuryAccount.id == bank_account.id, TreasuryAccount.tenant_id == ctx["tenant_id"],
+                ).with_for_update())).scalar_one_or_none()
+                if not locked_bank:
+                    raise HTTPException(status_code=409, detail="La cuenta bancaria no está disponible para reflejar el recaudo")
+                document = (await uow.session.execute(select(FinancialDocument).where(
+                    FinancialDocument.tenant_id == ctx["tenant_id"], FinancialDocument.journal_entry_id == entry.id,
+                    FinancialDocument.direction == "AR",
+                ))).scalar_one_or_none()
+                locked_bank.current_balance = Decimal(str(locked_bank.current_balance)) + receipt_amount
+                uow.session.add(TreasuryMovement(
+                    tenant_id=ctx["tenant_id"], company_id=document.company_id if document else None,
+                    treasury_account_id=locked_bank.id, movement_date=payload.entry_date or date.today(),
+                    movement_type="RECEIPT", amount=receipt_amount, currency=payload.currency,
+                    reference=f"{payload.serie}-{payload.number}", financial_document_id=document.id if document else None,
+                    journal_entry_id=entry.id, reconciliation_status="OPEN",
+                ))
+                await uow.commit()
     diagnostics = await _invoice_persistence_diagnostics(ctx["tenant_id"], entry.id, payload)
     return JournalEntryResponse(
         id=str(entry.id),
@@ -452,6 +599,17 @@ async def post_purchase_invoice(payload: PurchasePostRequest, request: Request, 
     data["user_agent"] = request.headers.get("user-agent")
 
     service = LedgerPostingService(build_uow_factory(), build_hash_service())
+    bank_account = None
+    payment_type = service._detect_payment_type(data)
+    if payment_type == "CONTADO" and data.get("cash_account") and data["cash_account"] != "110505":
+        async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+            bank_account = (await uow.session.execute(select(TreasuryAccount).where(
+                TreasuryAccount.tenant_id == ctx["tenant_id"],
+                TreasuryAccount.ledger_account_code == data["cash_account"],
+                TreasuryAccount.is_active.is_(True),
+            ))).scalar_one_or_none()
+        if not bank_account:
+            raise HTTPException(status_code=422, detail="La cuenta bancaria seleccionada no está configurada en tesorería")
     try:
         entry = await service.post_purchase_invoice(data)
     except ExpertValidationException as exc:
@@ -461,6 +619,31 @@ async def post_purchase_invoice(payload: PurchasePostRequest, request: Request, 
     except Exception as exc:
         logging.exception("Error inesperado en post_purchase_invoice")
         raise HTTPException(status_code=500, detail={"message": f"Error interno del servidor: {str(exc)}"}) from exc
+    if bank_account:
+        payment_amount = payload.total - payload.rete_fuente_amount - payload.rete_iva_amount - payload.rete_ica_amount
+        async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+            existing_movement = (await uow.session.execute(select(TreasuryMovement.id).where(
+                TreasuryMovement.tenant_id == ctx["tenant_id"], TreasuryMovement.journal_entry_id == entry.id,
+            ))).scalar_one_or_none()
+            if not existing_movement:
+                locked_bank = (await uow.session.execute(select(TreasuryAccount).where(
+                    TreasuryAccount.id == bank_account.id, TreasuryAccount.tenant_id == ctx["tenant_id"],
+                ).with_for_update())).scalar_one_or_none()
+                if not locked_bank:
+                    raise HTTPException(status_code=409, detail="La cuenta bancaria no está disponible para registrar el pago")
+                document = (await uow.session.execute(select(FinancialDocument).where(
+                    FinancialDocument.tenant_id == ctx["tenant_id"], FinancialDocument.journal_entry_id == entry.id,
+                    FinancialDocument.direction == "AP",
+                ))).scalar_one_or_none()
+                locked_bank.current_balance = Decimal(str(locked_bank.current_balance)) - payment_amount
+                uow.session.add(TreasuryMovement(
+                    tenant_id=ctx["tenant_id"], company_id=document.company_id if document else None,
+                    treasury_account_id=locked_bank.id, movement_date=payload.entry_date or date.today(),
+                    movement_type="PAYMENT", amount=payment_amount, currency=payload.currency,
+                    reference=f"{payload.serie}-{payload.number}", financial_document_id=document.id if document else None,
+                    journal_entry_id=entry.id, reconciliation_status="OPEN",
+                ))
+                await uow.commit()
     return JournalEntryResponse(
         id=str(entry.id),
         row_hash=entry.row_hash,
@@ -634,7 +817,7 @@ async def list_journal(
                     total_credit=str(entry.total_credit),
                     row_hash=entry.row_hash,
                     previous_hash=entry.previous_hash,
-                    dian_status=getattr(entry, "status", "POSTED"),
+                    status=getattr(entry, "status", "POSTED"),
                     account_code=None if first_line is None else first_line.account_code,
                     account_name=None if first_line is None else first_line.account_name,
                     cost_center=None if first_line is None else first_line.cost_center,

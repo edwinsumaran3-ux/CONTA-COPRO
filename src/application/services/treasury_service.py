@@ -30,21 +30,19 @@ class TreasuryService:
     def tax_alerts_for_document(document) -> list[str]:
         # Alertas tributarias por retenciones registradas en el documento (Colombia).
         alerts: list[str] = []
+        direction = str(getattr(document, "direction", "") or "").upper()
         rete_fuente = getattr(document, "rete_fuente_amount", None)
         rete_iva = getattr(document, "rete_iva_amount", None)
         rete_ica = getattr(document, "rete_ica_amount", None)
         if rete_fuente:
-            alerts.append(
-                f"retencion en la fuente (rete_fuente) detectada por {rete_fuente} COP - verificar certificado y cuenta 236705"
-            )
+            account = "2365 (pasivo por retención practicada)" if direction == "AP" else "135515 (activo por retención sufrida)"
+            alerts.append(f"ReteFuente detectada por {rete_fuente} COP - verificar certificado y cuenta {account}")
         if rete_iva:
-            alerts.append(
-                f"reteiva detectada por {rete_iva} COP - verificar cuentas 24084/135517"
-            )
+            account = "2367 (pasivo por ReteIVA practicada)" if direction == "AP" else "135517 (activo por ReteIVA sufrida)"
+            alerts.append(f"ReteIVA detectada por {rete_iva} COP - verificar cuenta {account}")
         if rete_ica:
-            alerts.append(
-                f"retencion de ICA (rete_ica) detectada por {rete_ica} COP - verificar municipio y cuenta 236805"
-            )
+            account = "2368 (pasivo por ReteICA practicada)" if direction == "AP" else "135518 (activo por ReteICA sufrida)"
+            alerts.append(f"ReteICA detectada por {rete_ica} COP - verificar jurisdicción municipal y cuenta {account}")
         return alerts
     def __init__(self, uow_factory):
         self.uow_factory = uow_factory

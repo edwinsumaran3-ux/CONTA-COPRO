@@ -467,6 +467,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const [catalogError, setCatalogError] = useState('');
   const [paymentMethod, setPaymentMethod] = useState<SaleSubmitPayload['paymentMethod']>('CREDIT');
   const [paymentAccountCode, setPaymentAccountCode] = useState('');
+  const [treasuryAccounts, setTreasuryAccounts] = useState<Array<{ ledger_account_code: string; bank_code: string; account_number: string }>>([]);
   const [retentions, setRetentions] = useState({ reteFuente: '0.00', reteIva: '0.00', reteIca: '0.00' });
   const [customerName, setCustomerName] = useState('');
   const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
@@ -489,6 +490,26 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const [showModify, setShowModify] = useState(false);
   const [modifyReason, setModifyReason] = useState('');
   const [modifyDetail, setModifyDetail] = useState('');
+
+  useEffect(() => {
+    if (!tenantId) return;
+    let alive = true;
+    getAuthToken().then(token => fetch('/api/v1/finance/treasury/accounts', {
+      headers: { Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId },
+    })).then(async response => response.ok ? response.json() : [])
+      .then(rows => {
+        if (!alive || !Array.isArray(rows)) return;
+        setTreasuryAccounts(rows);
+        if (!paymentAccountCode && rows.length) setPaymentAccountCode(String(rows[0].ledger_account_code || ''));
+      }).catch(() => { if (alive) setTreasuryAccounts([]); });
+    return () => { alive = false; };
+  }, [tenantId]);
+  useEffect(() => {
+    if (paymentMethod === 'CASH') setPaymentAccountCode('110505');
+    if ((paymentMethod === 'BANK' || paymentMethod === 'TRANSFER') && treasuryAccounts.length && !treasuryAccounts.some(account => account.ledger_account_code === paymentAccountCode)) {
+      setPaymentAccountCode(treasuryAccounts[0].ledger_account_code);
+    }
+  }, [paymentMethod, treasuryAccounts]);
 
   useEffect(() => {
     let alive = true;
@@ -1171,7 +1192,8 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         <Field label="Forma de pago"><select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as SaleSubmitPayload['paymentMethod'])} style={{ minHeight: 32, width: '100%' }}>
           <option value="CREDIT">Crédito · cartera</option><option value="CASH">Contado · caja</option><option value="BANK">Contado · banco</option><option value="TRANSFER">Transferencia</option>
         </select></Field>
-        {paymentMethod !== 'CREDIT' && <Field label="Cuenta de recaudo"><Input value={paymentAccountCode} onChange={(_, data) => setPaymentAccountCode(data.value)} placeholder={paymentMethod === 'CASH' ? '110505' : '111005'} /></Field>}
+        {paymentMethod === 'CASH' && <Field label="Cuenta de recaudo"><select value="110505" onChange={() => setPaymentAccountCode('110505')} style={{ minHeight: 32, width: '100%' }}><option value="110505">Caja general · 110505</option></select></Field>}
+        {(paymentMethod === 'BANK' || paymentMethod === 'TRANSFER') && <Field label="Cuenta bancaria de recaudo"><select value={paymentAccountCode} onChange={event => setPaymentAccountCode(event.target.value)} style={{ minHeight: 32, width: '100%' }}><option value="">Seleccionar cuenta bancaria configurada</option>{treasuryAccounts.map(account => <option key={`${account.ledger_account_code}-${account.account_number}`} value={account.ledger_account_code}>Banco {account.bank_code} ····{account.account_number.slice(-4)} · {account.ledger_account_code}</option>)}</select></Field>}
       </div>
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
         <Field label="ReteFuente practicada"><Input type="number" min="0" value={retentions.reteFuente} onChange={(_, data) => setRetentions((current) => ({ ...current, reteFuente: data.value }))} /></Field>

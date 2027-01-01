@@ -321,6 +321,34 @@ class FinancialDocument(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
 
 
+class WarehouseReceipt(Base):
+    """Recepción física de compras que puede ocurrir antes de recibir factura."""
+    __tablename__ = "warehouse_receipts"
+    __table_args__ = (UniqueConstraint("tenant_id", "receipt_number", name="uq_warehouse_receipt_number"),)
+
+    id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
+    tenant_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False, index=True)
+    company_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    receipt_number: Mapped[str] = mapped_column(String(40), nullable=False)
+    support_type: Mapped[str] = mapped_column(String(20), nullable=False, default="REMISION")
+    supplier_name: Mapped[str] = mapped_column(Text, nullable=False)
+    supplier_nit: Mapped[str | None] = mapped_column(String(20))
+    receipt_date: Mapped[date] = mapped_column(Date, nullable=False)
+    warehouse_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
+    cost_center: Mapped[str | None] = mapped_column(String(80))
+    total_amount: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False)
+    invoice_iva: Mapped[Decimal] = mapped_column(Numeric(18, 2), nullable=False, default=0)
+    lines_json: Mapped[list] = mapped_column(JSONB, nullable=False, default=list)
+    status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING_APPROVAL")
+    invoice_status: Mapped[str] = mapped_column(String(20), nullable=False, default="PENDING")
+    invoice_reference: Mapped[str | None] = mapped_column(String(80))
+    journal_entry_id: Mapped[str | None] = mapped_column(UUID(as_uuid=True))
+    approved_by: Mapped[str | None] = mapped_column(String(100))
+    approved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[str | None] = mapped_column(String(100))
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)
+
+
 class TreasuryAccount(Base):
     __tablename__ = "treasury_accounts"
     id: Mapped[str] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid4)
