@@ -1,7 +1,7 @@
 """Attach JPG/PNG/PDF support files to warehouse receipts."""
 from alembic import op
 
-revision = "018_warehouse_receipt_support_files"
+revision = "018_receipt_files"
 down_revision = "017_warehouse_receipts"
 branch_labels = None
 depends_on = None
