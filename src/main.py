@@ -79,6 +79,10 @@ async def _apply_schema_patches() -> None:
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS brand VARCHAR(100)",
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS specs TEXT",
         "ALTER TABLE products ADD COLUMN IF NOT EXISTS detail_description TEXT",
+        "ALTER TABLE products ADD COLUMN IF NOT EXISTS default_cogs_account VARCHAR(20)",
+        # Older warehouse forms saved purchase expense or cost accounts as
+        # sales income. Keep only class-4 income accounts in that field.
+        "UPDATE products SET default_cogs_account = COALESCE(NULLIF(default_cogs_account, ''), CASE WHEN default_sales_account ~ '^[67]' THEN default_sales_account ELSE '613505' END), default_sales_account = '4135' WHERE default_sales_account IS NULL OR default_sales_account !~ '^4'",
         # fix: created_by NOT NULL + FK a users violaba al registrar compras/ventas
         # NOTA: journal_lines NO tiene created_by — solo las 3 tablas siguientes:
         "ALTER TABLE journal_entries ALTER COLUMN created_by DROP NOT NULL",

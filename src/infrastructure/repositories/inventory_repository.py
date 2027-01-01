@@ -27,6 +27,7 @@ class InventoryRepository:
         default_cost: Decimal,
         default_sales_account: str | None,
         default_cost_account: str | None,
+        default_cogs_account: str | None = None,
         item_class: str = "MERCADERIA",
         token_type: str = "PERMANENTE",
         token_code: str | None = None,
@@ -46,6 +47,7 @@ class InventoryRepository:
             unit_of_measure=unit_of_measure,
             default_cost=default_cost,
             default_sales_account=default_sales_account,
+            default_cogs_account=default_cogs_account,
             default_cost_account=default_cost_account,
             item_class=item_class,
             token_type=token_type,
@@ -68,12 +70,30 @@ class InventoryRepository:
         )
         return result.scalar_one_or_none()
 
+    async def lock_product_by_id(self, tenant_id: str, product_id: str) -> Product | None:
+        result = await self.session.execute(
+            select(Product)
+            .where(Product.tenant_id == tenant_id, Product.id == product_id)
+            .with_for_update()
+        )
+        return result.scalar_one_or_none()
+
+    async def get_product_by_sku(self, tenant_id: str, sku: str) -> Product | None:
+        result = await self.session.execute(
+            select(Product).where(
+                Product.tenant_id == tenant_id,
+                func.upper(Product.sku) == sku.strip().upper(),
+                Product.is_active.is_(True),
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def update_product(self, tenant_id: str, product_id: str, **fields) -> Product:
         product = await self.get_product_by_id(tenant_id, product_id)
         if not product:
             raise ValueError(f"Artículo {product_id} no encontrado")
         allowed = {
-            "name", "unit_of_measure", "default_cost", "default_sales_account",
+            "name", "unit_of_measure", "default_cost", "default_sales_account", "default_cogs_account",
             "default_cost_account", "item_class", "token_type", "token_code",
             "area", "location", "min_stock", "max_stock", "brand", "specs",
             "detail_description", "is_active",
@@ -197,6 +217,18 @@ class InventoryRepository:
                 InventoryBalance.product_id == product_id,
                 InventoryBalance.warehouse_id == warehouse_id,
             )
+        )
+        return result.scalar_one_or_none()
+
+    async def get_balance_for_update(self, tenant_id: str, product_id: str, warehouse_id: str) -> InventoryBalance | None:
+        result = await self.session.execute(
+            select(InventoryBalance)
+            .where(
+                InventoryBalance.tenant_id == tenant_id,
+                InventoryBalance.product_id == product_id,
+                InventoryBalance.warehouse_id == warehouse_id,
+            )
+            .with_for_update()
         )
         return result.scalar_one_or_none()
 

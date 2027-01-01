@@ -24,6 +24,8 @@ class Product(InventoryBase):
     unit_of_measure: Mapped[str] = mapped_column(String(20), nullable=False, default="NIU")
     default_cost: Mapped[Decimal] = mapped_column(Numeric(18, 6), nullable=False, default=0)
     default_sales_account: Mapped[str | None] = mapped_column(String(20))
+    # Cuenta de costo de ventas; default_cost_account conserva la cuenta de inventario.
+    default_cogs_account: Mapped[str | None] = mapped_column(String(20))
     default_cost_account: Mapped[str | None] = mapped_column(String(20))
     is_active: Mapped[bool] = mapped_column(Boolean, nullable=False, default=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=datetime.utcnow)

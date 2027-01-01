@@ -40,6 +40,7 @@ interface WarehouseItem {
   unit_of_measure: string;
   default_cost: number;
   default_sales_account?: string;
+  default_cogs_account?: string;
   default_cost_account?: string;
   min_stock: number;
   max_stock: number;
@@ -169,6 +170,7 @@ interface ItemFormData {
   unit_of_measure: string;
   default_cost: string;
   default_sales_account: string;
+  default_cogs_account: string;
   default_cost_account: string;
   min_stock: string;
   max_stock: string;
@@ -564,8 +566,12 @@ function ItemModal({
               <input style={inputStyle} value={form.default_cost_account} onChange={e => set('default_cost_account', e.target.value)} placeholder="1435" />
             </div>
             <div>
-              <label style={labelStyle}>Cta. Costo de Ventas</label>
-              <input style={inputStyle} value={form.default_sales_account} onChange={e => set('default_sales_account', e.target.value)} placeholder="613505" />
+              <label style={labelStyle}>Cta. Ingreso por venta</label>
+              <input style={inputStyle} value={form.default_sales_account} onChange={e => set('default_sales_account', e.target.value)} placeholder="4135" />
+            </div>
+            <div>
+              <label style={labelStyle}>Cta. Costo de ventas</label>
+              <input style={inputStyle} value={form.default_cogs_account} onChange={e => set('default_cogs_account', e.target.value)} placeholder="613505" />
             </div>
             <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'flex-end' }}>
               <label style={{ ...labelStyle, marginBottom: 10 }}>Estado del Artículo</label>
@@ -619,7 +625,7 @@ interface Props {
 const EMPTY_FORM: ItemFormData = {
   sku: '', token_code: '', name: '', detail_description: '', item_class: 'MERCADERIA',
   token_type: 'PERMANENTE', area: 'ALMACEN', unit_of_measure: 'NIU', default_cost: '0',
-  default_sales_account: '613505', default_cost_account: '1435',
+  default_sales_account: '4135', default_cogs_account: '613505', default_cost_account: '1435',
   min_stock: '0', max_stock: '0', brand: '', specs: '', location: '', is_active: true,
 };
 
@@ -931,7 +937,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       name: item.name, detail_description: item.detail_description || '',
       item_class: item.item_class, token_type: item.token_type, area: item.area,
       unit_of_measure: item.unit_of_measure, default_cost: String(item.default_cost),
-      default_sales_account: item.default_sales_account || '613505',
+      default_sales_account: item.default_sales_account || '4135',
+      default_cogs_account: item.default_cogs_account || '613505',
       default_cost_account: item.default_cost_account || '1435',
       min_stock: String(item.min_stock), max_stock: String(item.max_stock),
       brand: item.brand || '', specs: item.specs || '',
@@ -948,7 +955,9 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
         detail_description: form.detail_description, item_class: form.item_class as ItemClass,
         token_type: form.token_type as TokenType, area: form.area as Area,
         unit_of_measure: form.unit_of_measure, default_cost: parseFloat(form.default_cost) || 0,
-        default_sales_account: form.default_sales_account, default_cost_account: form.default_cost_account,
+        default_sales_account: form.default_sales_account,
+        default_cogs_account: form.default_cogs_account,
+        default_cost_account: form.default_cost_account,
         min_stock: parseFloat(form.min_stock) || 0, max_stock: parseFloat(form.max_stock) || 0,
         brand: form.brand, specs: form.specs, location: form.location, is_active: form.is_active,
         balance_qty: 0, balance_avg_cost: 0, balance_value: 0,
@@ -1126,7 +1135,9 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             item_class: (cta.startsWith('24') ? 'MATERIA_PRIMA' : cta.startsWith('20') ? 'MERCADERIA' : cta.startsWith('33') ? (tk === 'T' ? 'HERRAMIENTAS' : 'ACTIVO_FIJO') : (nat === 'HE' || nat === 'HT' || nat === 'MQ') ? 'HERRAMIENTAS' : 'INSUMOS') as any,
             token_type: tk === 'P' ? 'PERMANENTE' : 'TEMPORAL', area: p.area,
             unit_of_measure: catalogMatch?.unit || p.unit || 'UND', default_cost: p.unit_cost,
-            default_cost_account: cta, default_sales_account: catalogMatch?.gasto || '519595',
+            default_cost_account: cta,
+            default_sales_account: '4135',
+            default_cogs_account: '613505',
             min_stock: 0, max_stock: 0, is_active: true,
             balance_qty: 0, balance_avg_cost: p.unit_cost, balance_value: 0,
           };
@@ -2559,7 +2570,8 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
               token_type: item.tk === 'P' ? 'PERMANENTE' : 'TEMPORAL',
               unit_of_measure: item.unit,
               default_cost_account: item.cta,
-              default_sales_account: item.gasto,
+              default_sales_account: '4135',
+              default_cogs_account: '613505',
               specs: item.description || '',
             }));
           };

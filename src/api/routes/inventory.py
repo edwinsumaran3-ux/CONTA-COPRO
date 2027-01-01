@@ -53,6 +53,7 @@ def _product_to_dict(product) -> dict:
         "unit_of_measure": product.unit_of_measure,
         "default_cost": str(product.default_cost),
         "default_sales_account": product.default_sales_account,
+        "default_cogs_account": product.default_cogs_account,
         "default_cost_account": product.default_cost_account,
         "is_active": product.is_active,
         "item_class": product.item_class,
@@ -99,6 +100,7 @@ class ProductCreatePayload(BaseModel):
     unit_of_measure: str = "NIU"
     default_cost: Decimal = Decimal("0")
     default_sales_account: str | None = None
+    default_cogs_account: str | None = None
     default_cost_account: str | None = None
     item_class: str = "MERCADERIA"
     token_type: str = "PERMANENTE"
@@ -117,6 +119,7 @@ class ProductUpdatePayload(BaseModel):
     unit_of_measure: str | None = None
     default_cost: Decimal | None = None
     default_sales_account: str | None = None
+    default_cogs_account: str | None = None
     default_cost_account: str | None = None
     item_class: str | None = None
     token_type: str | None = None
@@ -208,6 +211,7 @@ async def create_product(payload: ProductCreatePayload, ctx=Depends(get_current_
             unit_of_measure=payload.unit_of_measure,
             default_cost=payload.default_cost,
             default_sales_account=payload.default_sales_account,
+            default_cogs_account=payload.default_cogs_account,
             default_cost_account=payload.default_cost_account,
             item_class=payload.item_class,
             token_type=payload.token_type,

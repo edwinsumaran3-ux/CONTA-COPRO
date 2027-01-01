@@ -49,6 +49,18 @@ class LedgerRepository:
         self.session.add(document)
         await self.session.flush()
 
+    async def get_financial_document(self, tenant_id, *, document_type: str, series: str, number: str, direction: str):
+        result = await self.session.execute(
+            select(FinancialDocument).where(
+                FinancialDocument.tenant_id == tenant_id,
+                FinancialDocument.document_type == document_type,
+                FinancialDocument.series == series,
+                FinancialDocument.number == number,
+                FinancialDocument.direction == direction,
+            )
+        )
+        return result.scalar_one_or_none()
+
     async def get_entry_with_lines(self, tenant_id, entry_id):
         result = await self.session.execute(
             select(JournalEntry)

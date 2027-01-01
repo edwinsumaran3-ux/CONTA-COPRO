@@ -6,6 +6,7 @@ from decimal import Decimal
 from uuid import UUID, uuid4
 from src.application.services.expert_accounting_guard import ExpertAccountingGuard
 from src.application.services.colombia_realtime_verifier import ColombiaRealtimeVerifier
+from src.application.services.sales_posting_agents import SalesInventoryAgent, SalesPucAgent, SalesTaxAgent, money
 from src.config import settings
 from src.domain.exceptions import PeriodLockedException, TenantRequiredException, UnbalancedEntryException
 from src.domain.models.accounting import AccountingPeriod, AuditLog, FinancialDocument, JournalEntry, JournalLine, OutboxEvent
@@ -13,6 +14,7 @@ from sqlalchemy import and_, select
 from sqlalchemy.engine import make_url
 from sqlalchemy.orm import selectinload
 from src.infrastructure.repositories.ledger_repository import LedgerRepository
+from src.infrastructure.repositories.inventory_repository import InventoryRepository
 
 logger = logging.getLogger(__name__)
 
@@ -892,6 +894,178 @@ class LedgerPostingService:
             ],
         })
 
+    async def _prepare_sale_posting(self, uow, invoice_data: dict) -> dict:
+        tenant_id = invoice_data["tenant_id"]
+        repo = LedgerRepository(uow.session)
+        subtotal = money(Decimal(str(invoice_data["subtotal"])))
+        iva = money(Decimal(str(invoice_data["iva"])))
+        total = money(Decimal(str(invoice_data["total"])))
+        rete_fuente = money(Decimal(str(invoice_data.get("rete_fuente_amount", "0.00"))))
+        rete_iva = money(Decimal(str(invoice_data.get("rete_iva_amount", "0.00"))))
+        rete_ica = money(Decimal(str(invoice_data.get("rete_ica_amount", "0.00"))))
+        if min(rete_fuente, rete_iva, rete_ica) < 0:
+            raise ValueError("Las retenciones de la factura no pueden ser negativas.")
+        if rete_iva > iva:
+            raise ValueError("La ReteIVA practicada no puede superar el IVA generado en la factura.")
+        if rete_fuente + rete_iva + rete_ica > total:
+            raise ValueError("El total de retenciones supera el total de la factura.")
+
+        invoice_id = str(invoice_data.get("invoice_id") or f"{invoice_data.get('serie')}-{invoice_data.get('number')}")
+        if await repo.get_financial_document(
+            tenant_id,
+            document_type=str(invoice_data.get("doc_type") or "01"),
+            series=str(invoice_data.get("serie") or ""),
+            number=str(invoice_data.get("number") or ""),
+            direction="AR",
+        ):
+            raise ValueError(f"La factura {invoice_id} ya está registrada; no se volvió a mover inventario.")
+
+        inventory_repo = InventoryRepository(uow.session)
+        puc_agent = SalesPucAgent()
+        tax_agent = SalesTaxAgent()
+        inventory_agent = SalesInventoryAgent()
+        prepared: list[dict] = []
+        for index, raw_item in enumerate(invoice_data.get("line_items") or [], start=1):
+            item = raw_item if isinstance(raw_item, dict) else raw_item.model_dump()
+            base = money(Decimal(str(item.get("line_subtotal", "0"))))
+            quantity = Decimal(str(item.get("quantity", "0")))
+            unit_price = Decimal(str(item.get("unit_price", "0")))
+            if quantity <= 0:
+                raise ValueError(f"La cantidad de la línea {index} debe ser mayor que cero.")
+            if money(quantity * unit_price) != base:
+                raise ValueError(f"El subtotal de la línea {index} no coincide con cantidad por precio.")
+
+            product = None
+            product_code = str(item.get("product_code") or "").strip()
+            if product_code:
+                product = await inventory_repo.get_product_by_sku(tenant_id, product_code)
+            accounts = puc_agent.resolve(item, product, str(invoice_data.get("revenue_account") or "4135"))
+            tax = tax_agent.assess(item)
+            if tax.base != base:
+                raise ValueError(f"La base tributaria de la línea {index} no coincide con su subtotal.")
+            prepared.append({
+                "item": item,
+                "product": product,
+                "quantity": quantity,
+                "accounts": accounts,
+                "tax": tax,
+                "cost_center": item.get("cost_center") or invoice_data.get("cost_center"),
+                "line_number": index,
+            })
+
+        if prepared:
+            line_subtotal = money(sum((row["tax"].base for row in prepared), Decimal("0.00")))
+            line_iva = money(sum((row["tax"].amount for row in prepared), Decimal("0.00")))
+            if line_subtotal != subtotal or line_iva != iva or money(line_subtotal + line_iva) != total:
+                raise ValueError(
+                    f"Totales de líneas no concilian con la factura: base {line_subtotal}, IVA {line_iva}, "
+                    f"total {money(line_subtotal + line_iva)}; cabecera {subtotal}, {iva}, {total}."
+                )
+
+        specs: list[dict] = []
+        revenue_groups: dict[tuple[str, str | None], tuple[str, Decimal]] = {}
+        tax_breakdown: dict[tuple[str, str], Decimal] = {}
+        inventory_cost = Decimal("0.00")
+        for row in prepared:
+            item, product, accounts, tax = row["item"], row["product"], row["accounts"], row["tax"]
+            group_key = (accounts.revenue_code, row["cost_center"])
+            name, amount = revenue_groups.get(group_key, (accounts.revenue_name, Decimal("0.00")))
+            revenue_groups[group_key] = (name, amount + tax.base)
+            tax_key = (tax.category, str(tax.rate))
+            tax_breakdown[tax_key] = tax_breakdown.get(tax_key, Decimal("0.00")) + tax.amount
+            if tax.amount:
+                specs.append({
+                    "account_code": "240805", "account_name": f"IVA generado {tax.rate}%",
+                    "debit": Decimal("0.00"), "credit": tax.amount, "cost_center": None,
+                })
+
+            if accounts.tracks_inventory:
+                cost = await inventory_agent.consume(
+                    inventory_repo,
+                    tenant_id=tenant_id,
+                    product=product,
+                    warehouse_id=item.get("warehouse_id"),
+                    quantity=row["quantity"],
+                    invoice_id=invoice_id,
+                    line_number=row["line_number"],
+                    cost_center=row["cost_center"],
+                    user_id=invoice_data.get("user_id"),
+                )
+                inventory_cost += cost
+                if cost:
+                    specs.extend([
+                        {"account_code": accounts.cogs_code, "account_name": f"Costo de ventas - {product.name}", "debit": cost, "credit": Decimal("0.00"), "cost_center": row["cost_center"]},
+                        {"account_code": accounts.inventory_code, "account_name": f"Inventario - {product.name}", "debit": Decimal("0.00"), "credit": cost, "cost_center": None},
+                    ])
+
+        if prepared:
+            for (code, center), (name, amount) in revenue_groups.items():
+                specs.append({"account_code": code, "account_name": name, "debit": Decimal("0.00"), "credit": money(amount), "cost_center": center})
+        else:
+            revenue_code = self._normalize_code(invoice_data.get("revenue_account"), "4135")
+            if not revenue_code.isdigit() or not revenue_code.startswith("4"):
+                raise ValueError(f"La cuenta de ingreso {revenue_code!r} no pertenece a la clase 4 del PUC.")
+            specs.extend([
+                {"account_code": "240805", "account_name": "IVA generado", "debit": Decimal("0.00"), "credit": iva, "cost_center": invoice_data.get("cost_center")},
+                {"account_code": revenue_code, "account_name": "Ingresos por ventas", "debit": Decimal("0.00"), "credit": subtotal, "cost_center": invoice_data.get("cost_center")},
+            ])
+
+        payment_method = str(invoice_data.get("payment_method") or "CREDIT").upper()
+        settlement_accounts = {
+            "CREDIT": ("130505", "Cuentas por cobrar comerciales"),
+            "CASH": ("110505", "Caja general"),
+            "BANK": ("111005", "Bancos nacionales"),
+            "TRANSFER": ("111005", "Bancos nacionales"),
+        }
+        if payment_method not in settlement_accounts:
+            raise ValueError("Medio de pago no reconocido. Usa CREDIT, CASH, BANK o TRANSFER.")
+        settlement_code, settlement_name = settlement_accounts[payment_method]
+        if payment_method != "CREDIT":
+            settlement_code = str(invoice_data.get("payment_account_code") or settlement_code).strip()
+            if not settlement_code.isdigit() or not settlement_code.startswith("1") or settlement_code.startswith("13"):
+                raise ValueError("La cuenta de recaudo debe ser una cuenta de activo/caja/banco de clase 1, no cartera.")
+        net_due = money(total - rete_fuente - rete_iva - rete_ica)
+        specs.insert(0, {"account_code": settlement_code, "account_name": settlement_name, "debit": net_due, "credit": Decimal("0.00"), "cost_center": None})
+        for code, name, amount in (
+            ("135515", "Retención en la fuente a favor", rete_fuente),
+            ("135517", "IVA retenido a favor", rete_iva),
+            ("135518", "ICA retenido a favor", rete_ica),
+        ):
+            if amount:
+                specs.append({"account_code": code, "account_name": name, "debit": amount, "credit": Decimal("0.00"), "cost_center": None})
+
+        company_id = invoice_data.get("company_id")
+        lines = [
+            JournalLine(
+                id=uuid4(), tenant_id=tenant_id, company_id=company_id,
+                account_code=spec["account_code"], account_name=spec["account_name"],
+                debit=spec["debit"], credit=spec["credit"], partner_nit=invoice_data.get("customer_nit"),
+                document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"),
+                document_number=invoice_data.get("number"), cost_center=spec.get("cost_center"),
+            )
+            for spec in specs
+        ]
+        first_revenue = next((spec["account_code"] for spec in specs if spec["credit"] and str(spec["account_code"]).startswith("4")), "4135")
+        invoice_data["revenue_account"] = first_revenue
+        invoice_data["payment_method"] = payment_method
+        invoice_data["subtotal"], invoice_data["iva"], invoice_data["total"] = subtotal, iva, total
+        return {
+            "lines": lines,
+            "subtotal": subtotal,
+            "iva": iva,
+            "total": total,
+            "rete_fuente": rete_fuente,
+            "rete_iva": rete_iva,
+            "rete_ica": rete_ica,
+            "payment_method": payment_method,
+            "balance_amount": net_due if payment_method == "CREDIT" else Decimal("0.00"),
+            "tax_breakdown": [
+                {"category": category, "rate": rate, "amount": str(money(amount))}
+                for (category, rate), amount in tax_breakdown.items()
+            ],
+            "inventory_cost": money(inventory_cost),
+        }
+
     async def post_invoice(self, invoice_data: dict) -> JournalEntry:
         tenant_id = invoice_data.get("tenant_id")
         if not tenant_id:
@@ -918,27 +1092,16 @@ class LedgerPostingService:
                 uow.session.add(period)
                 await uow.session.flush()
 
-            subtotal = Decimal(str(invoice_data["subtotal"]))
-            iva = Decimal(str(invoice_data["iva"]))
-            total = Decimal(str(invoice_data["total"]))
-            rete_fuente = Decimal(str(invoice_data.get("rete_fuente_amount", "0.00")))
-            rete_iva = Decimal(str(invoice_data.get("rete_iva_amount", "0.00")))
-            retencion = Decimal(str(invoice_data.get("rete_ica_amount", "0.00")))
+            posting = await self._prepare_sale_posting(uow, invoice_data)
+            subtotal = posting["subtotal"]
+            iva = posting["iva"]
+            total = posting["total"]
+            rete_fuente = posting["rete_fuente"]
+            rete_iva = posting["rete_iva"]
+            retencion = posting["rete_ica"]
+            revenue_account = invoice_data["revenue_account"]
             company_id = invoice_data.get("company_id")
-            revenue_account = self._normalize_code(invoice_data.get("revenue_account"), "4135")
-            revenue_account_name = "Prestacion de servicios" if revenue_account.startswith("704") else "Ventas"
-
-            lines = [
-                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="130505", account_name="Cuentas por cobrar comerciales", debit=total + rete_iva - retencion - rete_fuente, credit=Decimal("0.00"), partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
-                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="2408", account_name="IVA por pagar", debit=Decimal("0.00"), credit=iva, partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
-                JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code=revenue_account, account_name=revenue_account_name, debit=Decimal("0.00"), credit=subtotal, partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")),
-            ]
-            if rete_fuente:
-                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="135515", account_name="Retención en la fuente recuperable", debit=rete_fuente, credit=Decimal("0.00"), partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
-            if retencion:
-                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="24084", account_name="IVA retenciones", debit=retencion, credit=Decimal("0.00"), partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
-            if rete_iva:
-                lines.append(JournalLine(id=uuid4(), tenant_id=tenant_id, company_id=company_id, account_code="24083", account_name="ReteIVA por aplicar", debit=Decimal("0.00"), credit=rete_iva, partner_nit=invoice_data.get("customer_nit"), document_type=invoice_data.get("doc_type"), document_series=invoice_data.get("serie"), document_number=invoice_data.get("number"), cost_center=invoice_data.get("cost_center")))
+            lines = posting["lines"]
 
             self._run_expert_guard({
                 "source_module": "BILLING",
@@ -1004,7 +1167,7 @@ class LedgerPostingService:
                 taxable_amount=subtotal,
                 tax_amount=iva,
                 total_amount=total,
-                balance_amount=total + rete_iva - retencion - rete_fuente,
+                balance_amount=posting["balance_amount"],
                 rete_fuente_amount=rete_fuente,
                 rete_iva_amount=rete_iva,
                 rete_ica_amount=retencion,
@@ -1015,6 +1178,19 @@ class LedgerPostingService:
                     "customer_nit": invoice_data.get("customer_nit"),
                     "customer_name": invoice_data.get("customer_name"),
                     "revenue_account": revenue_account,
+                    "payment_method": posting["payment_method"],
+                    "tax_breakdown": posting["tax_breakdown"],
+                    "inventory_cost": str(posting["inventory_cost"]),
+                    "journal_lines": [
+                        {
+                            "account_code": line.account_code,
+                            "account_name": line.account_name,
+                            "debit": str(line.debit),
+                            "credit": str(line.credit),
+                            "cost_center": line.cost_center,
+                        }
+                        for line in lines
+                    ],
                     "ubl_version": "2.1",
                     "xml_ready": bool(invoice_data.get("xml_raw")),
                     "line_items": invoice_data.get("line_items", []),

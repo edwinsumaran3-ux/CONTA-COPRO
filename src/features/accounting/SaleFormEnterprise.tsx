@@ -1,7 +1,7 @@
 ﻿/* CONTA_PRO: convertido desde PurchaseFormEnterprise.tsx para ventas.
    Asiento base: Debe 130505 CxC, Haber 41xx ingresos (PUC), Haber 240805 IVA debito fiscal.
 */
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
 import { Search24Regular } from '@fluentui/react-icons';
 import { getAuthToken } from '../../utils/authToken';
@@ -36,7 +36,15 @@ type SaleItem = {
   totalLine: string;
   lineType: SaleLineType;
   requiresSupport: boolean;
+  warehouseId: string;
+  taxRate: string;
+  taxCategory: 'GRAVADO' | 'EXENTO' | 'EXCLUIDO' | 'NO_SUJETO';
+  inventoryTracked: boolean;
 };
+
+type SaleProduct = { id: string; sku: string; name: string; unit_of_measure: string; default_sales_account?: string | null; item_class: string };
+type SaleWarehouse = { id: string; code: string; name: string };
+type SaleStockBalance = { product_id: string; warehouse_id: string; balance_qty: number };
 
 type GuideForm = {
   serie: string;
@@ -89,6 +97,9 @@ export type SaleSubmitPayload = {
   subtotal: string;
   iva: string;
   total: string;
+  paymentMethod: 'CREDIT' | 'CASH' | 'BANK' | 'TRANSFER';
+  paymentAccountCode: string;
+  retentions: { reteFuente: string; reteIva: string; reteIca: string };
   items: Array<{
     code: string;
     description: string;
@@ -108,6 +119,10 @@ export type SaleSubmitPayload = {
     totalLine: string;
     lineType: SaleLineType;
     requiresSupport: boolean;
+    warehouseId: string;
+    taxRate: string;
+    taxCategory: 'GRAVADO' | 'EXENTO' | 'EXCLUIDO' | 'NO_SUJETO';
+    inventoryTracked: boolean;
   }>;
   accountLines: Array<{
     accountCode: string;
@@ -278,7 +293,7 @@ const RECEIVABLE_ACCOUNT = '130505';
 const RECEIVABLE_NAME = 'Cuentas por cobrar comerciales';
 const SALES_IGV_ACCOUNT = '240805';
 const SALES_IGV_NAME = 'IVA débito fiscal';
-const DEFAULT_SERVICE_REVENUE_ACCOUNT = '4140';
+const DEFAULT_SERVICE_REVENUE_ACCOUNT = '4135';
 const DEFAULT_GOODS_REVENUE_ACCOUNT = '4135';
 const ROUNDING_INCOME_ACCOUNT = '429595';
 const ROUNDING_EXPENSE_ACCOUNT = '519595';
@@ -436,11 +451,23 @@ const createSaleItem = (costCenter = DEFAULT_COST_CENTER): SaleItem => ({
   totalLine: '0.00',
   lineType: 'REVENUE',
   requiresSupport: true,
+  warehouseId: '',
+  taxRate: '19',
+  taxCategory: 'GRAVADO',
+  inventoryTracked: false,
 });
 
 export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSubmit }: SaleFormEnterpriseProps) => {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<SaleItem[]>([]);
+  const [products, setProducts] = useState<SaleProduct[]>([]);
+  const [warehouses, setWarehouses] = useState<SaleWarehouse[]>([]);
+  const [stockBalances, setStockBalances] = useState<SaleStockBalance[]>([]);
+  const [selectedWarehouseId, setSelectedWarehouseId] = useState('');
+  const [catalogError, setCatalogError] = useState('');
+  const [paymentMethod, setPaymentMethod] = useState<SaleSubmitPayload['paymentMethod']>('CREDIT');
+  const [paymentAccountCode, setPaymentAccountCode] = useState('');
+  const [retentions, setRetentions] = useState({ reteFuente: '0.00', reteIva: '0.00', reteIca: '0.00' });
   const [customerName, setCustomerName] = useState('');
   const [issueDate, setIssueDate] = useState(() => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' }));
   const [isAutoIva, setIsAutoIva] = useState(true);
@@ -462,6 +489,35 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   const [showModify, setShowModify] = useState(false);
   const [modifyReason, setModifyReason] = useState('');
   const [modifyDetail, setModifyDetail] = useState('');
+
+  useEffect(() => {
+    let alive = true;
+    const loadCatalog = async () => {
+      try {
+        const token = await getAuthToken();
+        if (!token) throw new Error('No hay sesión activa para cargar productos y almacenes.');
+        const headers = { Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId || '' };
+        const [productResponse, warehouseResponse, balanceResponse] = await Promise.all([
+          fetch('/api/v1/inventory/products?limit=500&active_only=true', { headers }),
+          fetch('/api/v1/inventory/warehouses?limit=100', { headers }),
+          fetch('/api/v1/inventory/balances', { headers }),
+        ]);
+        if (!productResponse.ok || !warehouseResponse.ok || !balanceResponse.ok) throw new Error('No se pudo cargar catálogo, almacenes o existencias.');
+        const [productRows, warehouseRows, balanceRows] = await Promise.all([productResponse.json(), warehouseResponse.json(), balanceResponse.json()]);
+        if (!alive) return;
+        setProducts(Array.isArray(productRows) ? productRows : []);
+        const rows = Array.isArray(warehouseRows) ? warehouseRows : [];
+        setWarehouses(rows);
+        setStockBalances(Array.isArray(balanceRows) ? balanceRows : []);
+        setSelectedWarehouseId((current) => current || rows[0]?.id || '');
+        setCatalogError('');
+      } catch (error) {
+        if (alive) setCatalogError(error instanceof Error ? error.message : 'Error al cargar catálogo.');
+      }
+    };
+    void loadCatalog();
+    return () => { alive = false; };
+  }, [tenantId]);
 
   const [guide, setGuide] = useState<GuideForm>({
     serie: 'T001',
@@ -486,9 +542,9 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     () => items.reduce((acc, item) => acc + toNumber(item.lineSubtotal), 0),
     [items],
   );
-  const subtotal = toNumber(form.subtotal) > 0 ? toNumber(form.subtotal) : subtotalItems;
-  const iva = isAutoIva && !aiTotalReadFromDocument ? subtotal * 0.19 : toNumber(form.iva);
-  const total = aiTotalReadFromDocument ? toNumber(aiTotalReadFromDocument) : subtotal + iva;
+  const subtotal = subtotalItems;
+  const iva = items.reduce((sum, item) => sum + toNumber(item.ivaAmount), 0);
+  const total = subtotal + iva;
 
   const groupedLines = useMemo(() => {
     const map = new Map<string, { accountCode: string; accountName: string; costCenter: string; amount: number; taxTreatment: string }>();
@@ -515,16 +571,29 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       return explicitAccountLines;
     }
 
+    const settlementAccounts = {
+      CREDIT: [RECEIVABLE_ACCOUNT, RECEIVABLE_NAME],
+      CASH: [paymentAccountCode || '110505', 'Caja general'],
+      BANK: [paymentAccountCode || '111005', 'Bancos nacionales'],
+      TRANSFER: [paymentAccountCode || '111005', 'Bancos nacionales'],
+    } as const;
+    const [settlementCode, settlementName] = settlementAccounts[paymentMethod];
+    const retenFuente = toNumber(retentions.reteFuente);
+    const reteIva = toNumber(retentions.reteIva);
+    const reteIca = toNumber(retentions.reteIca);
     return [
       {
-        accountCode: RECEIVABLE_ACCOUNT,
-        accountName: RECEIVABLE_NAME,
+        accountCode: settlementCode,
+        accountName: settlementName,
         costCenter: '-',
-        debit: money(total),
+        debit: money(total - retenFuente - reteIva - reteIca),
         credit: '0.00',
         lineType: 'RECEIVABLE' as SaleLineType,
-        taxTreatment: 'Reconocimiento de cuenta por cobrar comercial por el total del comprobante emitido.',
+        taxTreatment: paymentMethod === 'CREDIT' ? 'Cuenta por cobrar comercial.' : 'Recaudo contado en caja o banco.',
       },
+      { accountCode: '135515', accountName: 'Retención en la fuente a favor', costCenter: '-', debit: money(retenFuente), credit: '0.00', lineType: 'RETE_FUENTE' as SaleLineType, taxTreatment: 'Retención practicada por el cliente.' },
+      { accountCode: '135517', accountName: 'IVA retenido a favor', costCenter: '-', debit: money(reteIva), credit: '0.00', lineType: 'RETE_IVA' as SaleLineType, taxTreatment: 'Retención practicada por el cliente.' },
+      { accountCode: '135518', accountName: 'ICA retenido a favor', costCenter: '-', debit: money(reteIca), credit: '0.00', lineType: 'RETE_ICA' as SaleLineType, taxTreatment: 'Retención practicada por el cliente.' },
       ...groupedLines.map((line) => ({
         accountCode: line.accountCode,
         accountName: line.accountName,
@@ -544,7 +613,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         taxTreatment: 'IVA débito fiscal por venta. Se reconoce como tributo por pagar.',
       },
     ].filter((line) => toNumber(line.debit) !== 0 || toNumber(line.credit) !== 0);
-  }, [explicitAccountLines, groupedLines, iva, total]);
+  }, [explicitAccountLines, groupedLines, iva, total, paymentMethod, paymentAccountCode, retentions]);
 
   const accountsToUpsert = useMemo(() => {
     const map = new Map<string, SaleSubmitPayload['accountsToUpsert'][number]>();
@@ -627,13 +696,25 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
 
         if (key === 'quantity' || key === 'unitPrice') {
           next.lineSubtotal = money(toNumber(next.quantity) * toNumber(next.unitPrice));
-          next.ivaAmount = next.taxable ? money(toNumber(next.lineSubtotal) * 0.19) : '0.00';
+          next.ivaAmount = next.taxCategory === 'GRAVADO' ? money(toNumber(next.lineSubtotal) * toNumber(next.taxRate) / 100) : '0.00';
           next.totalLine = money(toNumber(next.lineSubtotal) + toNumber(next.ivaAmount));
         }
 
         if (key === 'lineSubtotal') {
-          next.ivaAmount = next.taxable ? money(toNumber(value) * 0.19) : '0.00';
+          next.ivaAmount = next.taxCategory === 'GRAVADO' ? money(toNumber(value) * toNumber(next.taxRate) / 100) : '0.00';
           next.totalLine = money(toNumber(value) + toNumber(next.ivaAmount));
+        }
+
+        if (key === 'taxCategory') {
+          next.taxable = value === 'GRAVADO';
+          if (!next.taxable) next.taxRate = '0';
+          else if (toNumber(next.taxRate) === 0) next.taxRate = '19';
+          next.ivaAmount = next.taxable ? money(toNumber(next.lineSubtotal) * toNumber(next.taxRate) / 100) : '0.00';
+          next.totalLine = money(toNumber(next.lineSubtotal) + toNumber(next.ivaAmount));
+        }
+        if (key === 'taxRate') {
+          next.ivaAmount = next.taxCategory === 'GRAVADO' ? money(toNumber(next.lineSubtotal) * toNumber(value) / 100) : '0.00';
+          next.totalLine = money(toNumber(next.lineSubtotal) + toNumber(next.ivaAmount));
         }
 
         if (key === 'accountCode') {
@@ -872,6 +953,8 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
     if (!customerName.trim()) return 'Falta razón social cliente.';
     if (items.length === 0) return 'Agrega al menos un item.';
     if (total <= 0) return 'Total inválido.';
+    if (Object.values(retentions).some((amount) => toNumber(amount) < 0)) return 'Las retenciones no pueden ser negativas.';
+    if (Object.values(retentions).reduce((sum, amount) => sum + toNumber(amount), 0) > total) return 'Las retenciones superan el total de la factura.';
 
     if (showGuide) {
       if (!guide.transferDate.trim()) return 'Guía: falta fecha de traslado.';
@@ -903,13 +986,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       if (!normalizeAccount(item.accountCode)) return `Item ${item.description}: falta cuenta contable.`;
       if (item.costCenter !== '-' && !normalizeCostCenter(item.costCenter)) return `Item ${item.description}: falta centro de costo.`;
 
-      if (shouldBypassReview(item)) {
-        continue;
-      }
-
-      if (item.requiresReview && !modifyDetail.trim()) {
-        return `Item ${item.description}: requiere revisión contable. Usa Modificar y registra sustento.`;
-      }
+      if (item.inventoryTracked && !selectedWarehouseId) return `Selecciona almacén de salida para ${item.description}.`;
     }
     return '';
   };
@@ -969,6 +1046,10 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       totalLine: item.totalLine,
       lineType: item.lineType,
       requiresSupport: item.requiresSupport,
+      warehouseId: item.warehouseId || selectedWarehouseId,
+      taxRate: item.taxRate,
+      taxCategory: item.taxCategory,
+      inventoryTracked: item.inventoryTracked,
     }));
 
     const submitPayload: SaleSubmitPayload = {
@@ -978,6 +1059,9 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       subtotal: money(subtotal),
       iva: money(iva),
       total: money(total),
+      paymentMethod,
+      paymentAccountCode,
+      retentions,
       items: normalizedItems,
       accountLines: accountingLines.map((line) => ({
         accountCode: line.accountCode,
@@ -1050,7 +1134,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
   return (
     <div className="sheet-form" style={{ display: 'grid', gap: 14, maxHeight: '82vh', overflowY: 'auto', paddingRight: 6 }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, alignItems: 'center' }}>
-        <Text weight="semibold">Factura de Venta | Motor experto contable y tributario</Text>
+        <Text weight="semibold">Factura de venta | PUC, impuestos e inventario</Text>
         <div style={{ display: 'flex', gap: 8 }}>
           <Button appearance="secondary" onClick={openGuideFromInvoice}>Generar guía</Button>
           <Button appearance="secondary" onClick={() => setShowModify(true)}>Modificar</Button>
@@ -1063,29 +1147,6 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         <Field label="Fecha"><Input type="date" value={issueDate} onChange={(_, d) => setIssueDate(d.value)} /></Field>
       </div>
 
-      <div style={{ border: '2px dashed #3b82f6', borderRadius: 12, padding: 16, background: '#f8fbff', textAlign: 'center' }}>
-        <Text weight="semibold">Adjuntar factura de venta / OCR Gemini</Text>
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept="image/*,.pdf,application/pdf"
-          style={{ display: 'none' }}
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            if (file) void readInvoiceWithGemini(file);
-          }}
-        />
-        <div style={{ marginTop: 8, display: 'flex', gap: 8, justifyContent: 'center', alignItems: 'center', flexWrap: 'wrap' }}>
-          <button className="btn-fluent-primary" type="button" onClick={() => fileInputRef.current?.click()} disabled={isReadingAi}>
-            {isReadingAi ? 'Leyendo con Gemini...' : 'Adjuntar factura y extraer con IA'}
-          </button>
-          {selectedFileName && <span style={{ fontSize: 12, color: '#334155' }}>{selectedFileName}</span>}
-        </div>
-        <div style={{ marginTop: 8, fontSize: 12, color: '#64748b' }}>
-          Gemini analiza la factura de venta, extrae cliente, NIT, detalle, cuentas 41xx (PUC), CxC, IVA débito fiscal, guía y criterios tributarios.
-        </div>
-      </div>
-
       <div style={{ display: 'grid', gridTemplateColumns: '220px 1fr', gap: 12 }}>
         <Field label="NIT cliente"><Input value={form.customerNit} onChange={(_, d) => updateField('customerNit', d.value)} contentAfter={<Search24Regular />} /></Field>
         <Field label="Razón social cliente"><Input value={customerName} onChange={(_, d) => setCustomerName(d.value)} /></Field>
@@ -1096,25 +1157,27 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
         <MessageBar intent={rucState === 'valid' ? 'success' : rucState === 'invalid' ? 'error' : 'info'}><MessageBarBody>{rucMessage}</MessageBarBody></MessageBar>
       </div>
 
-      {aiWarnings.length > 0 && (
-        <MessageBar intent="warning"><MessageBarBody>{aiWarnings.join(' | ')}</MessageBarBody></MessageBar>
-      )}
-      {(aiTaxWarnings.length > 0 || aiLegalWarnings.length > 0 || aiAccountingWarnings.length > 0) && (
-        <MessageBar intent="warning">
-          <MessageBarBody>
-            {[...aiTaxWarnings, ...aiLegalWarnings, ...aiAccountingWarnings].join(' | ')}
-          </MessageBarBody>
-        </MessageBar>
-      )}
-      {aiTotalReadFromDocument && (
-        <MessageBar intent={aiReconciliationStatus === 'OK' ? 'success' : 'warning'}>
-          <MessageBarBody>
-            Total leído del comprobante: $ {aiTotalReadFromDocument}
-            {aiReconciliationStatus ? ` | Conciliación: ${aiReconciliationStatus}` : ''}
-            {aiReconciliationDifference && aiReconciliationDifference !== '0.00' ? ` | Diferencia: ${aiReconciliationDifference}` : ''}
-          </MessageBarBody>
-        </MessageBar>
-      )}
+      {catalogError && <MessageBar intent="error"><MessageBarBody>{catalogError}</MessageBarBody></MessageBar>}
+
+      <div style={{ display: 'grid', gridTemplateColumns: paymentMethod === 'CREDIT' ? '1fr 1fr' : '1fr 1fr 1fr', gap: 12 }}>
+        <Field label="Almacén de salida"><select value={selectedWarehouseId} onChange={(event) => {
+          const warehouseId = event.target.value;
+          setSelectedWarehouseId(warehouseId);
+          setItems((current) => current.map((item) => item.inventoryTracked ? { ...item, warehouseId } : item));
+        }} style={{ minHeight: 32, width: '100%' }}>
+          <option value="">Selecciona almacén</option>
+          {warehouses.map((warehouse) => <option key={warehouse.id} value={warehouse.id}>{warehouse.code} · {warehouse.name}</option>)}
+        </select></Field>
+        <Field label="Forma de pago"><select value={paymentMethod} onChange={(event) => setPaymentMethod(event.target.value as SaleSubmitPayload['paymentMethod'])} style={{ minHeight: 32, width: '100%' }}>
+          <option value="CREDIT">Crédito · cartera</option><option value="CASH">Contado · caja</option><option value="BANK">Contado · banco</option><option value="TRANSFER">Transferencia</option>
+        </select></Field>
+        {paymentMethod !== 'CREDIT' && <Field label="Cuenta de recaudo"><Input value={paymentAccountCode} onChange={(_, data) => setPaymentAccountCode(data.value)} placeholder={paymentMethod === 'CASH' ? '110505' : '111005'} /></Field>}
+      </div>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 12 }}>
+        <Field label="ReteFuente practicada"><Input type="number" min="0" value={retentions.reteFuente} onChange={(_, data) => setRetentions((current) => ({ ...current, reteFuente: data.value }))} /></Field>
+        <Field label="ReteIVA practicada"><Input type="number" min="0" value={retentions.reteIva} onChange={(_, data) => setRetentions((current) => ({ ...current, reteIva: data.value }))} /></Field>
+        <Field label="ReteICA practicada"><Input type="number" min="0" value={retentions.reteIca} onChange={(_, data) => setRetentions((current) => ({ ...current, reteIca: data.value }))} /></Field>
+      </div>
 
       <section className="dashboard-card" style={{ padding: 12 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
@@ -1126,25 +1189,36 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
           <table className="erp-table" style={{ width: '100%', minWidth: 1320 }}>
             <thead>
               <tr>
-                <th>Código</th><th>Descripción</th><th>Unidad</th><th>Cant.</th><th>P. Unit.</th><th>Subtotal</th><th>Cuenta</th><th>Nombre cuenta</th><th>Centro costo</th><th>Criterio tributario</th><th>IA</th><th>Acc.</th>
+                <th>Producto del almacén</th><th>Existencia</th><th>Unidad</th><th>Cant.</th><th>P. Unit.</th><th>Subtotal</th><th>Cuenta ingreso PUC</th><th>Centro costo</th><th>Tratamiento IVA</th><th>Almacén</th><th>Acc.</th>
               </tr>
             </thead>
             <tbody>
               {items.length === 0 ? (
-                <tr><td colSpan={12} style={{ textAlign: 'center', padding: 18, color: '#64748b' }}>Sin items. Agrega una línea o usa OCR Gemini.</td></tr>
+                <tr><td colSpan={11} style={{ textAlign: 'center', padding: 18, color: '#64748b' }}>Sin productos. Agrega una línea y selecciónala del catálogo.</td></tr>
               ) : items.map((item) => (
                 <tr key={item.id}>
-                  <td><input value={item.code} onChange={(e) => updateItem(item.id, 'code', e.target.value)} style={{ width: 80 }} /></td>
-                  <td><input value={item.description} onChange={(e) => updateItem(item.id, 'description', e.target.value)} style={{ width: 220 }} /></td>
+                  <td><select value={item.code} onChange={(event) => {
+                    const product = products.find((row) => row.sku === event.target.value);
+                    if (!product) { updateItem(item.id, 'code', ''); return; }
+                    setItems((prev) => prev.map((line) => line.id === item.id ? {
+                      ...line, code: product.sku, description: product.name, unit: product.unit_of_measure || 'UND',
+                      accountCode: product.default_sales_account || '4135', accountName: `Ventas - ${product.name}`,
+                      requiresReview: false, requiresSupport: false, warehouseId: selectedWarehouseId,
+                      inventoryTracked: ['MERCADERIA', 'MATERIA_PRIMA', 'HERRAMIENTAS', 'INSUMOS', 'CONSUMIBLE'].includes(product.item_class.toUpperCase()),
+                    } : line));
+                  }} style={{ width: 245 }}>
+                    <option value="">Selecciona producto…</option>
+                    {products.map((product) => <option key={product.id} value={product.sku}>{product.sku} · {product.name}</option>)}
+                  </select></td>
+                  <td>{item.inventoryTracked ? (stockBalances.find((balance) => balance.product_id === products.find((product) => product.sku === item.code)?.id && balance.warehouse_id === (item.warehouseId || selectedWarehouseId))?.balance_qty ?? 0) : '—'}</td>
                   <td><input value={item.unit} onChange={(e) => updateItem(item.id, 'unit', e.target.value)} style={{ width: 60 }} /></td>
                   <td><input value={item.quantity} onChange={(e) => updateItem(item.id, 'quantity', e.target.value)} style={{ width: 70, textAlign: 'right' }} /></td>
                   <td><input value={item.unitPrice} onChange={(e) => updateItem(item.id, 'unitPrice', e.target.value)} style={{ width: 85, textAlign: 'right' }} /></td>
-                  <td><input value={item.lineSubtotal} onChange={(e) => updateItem(item.id, 'lineSubtotal', e.target.value)} style={{ width: 85, textAlign: 'right' }} /></td>
+                  <td>{item.lineSubtotal}</td>
                   <td><input value={item.accountCode} onChange={(e) => updateItem(item.id, 'accountCode', e.target.value)} style={{ width: 80 }} /></td>
-                  <td><input value={item.accountName} onChange={(e) => updateItem(item.id, 'accountName', e.target.value)} style={{ width: 170 }} /></td>
                   <td><input value={item.costCenter} onChange={(e) => updateItem(item.id, 'costCenter', e.target.value)} style={{ width: 90 }} /></td>
-                  <td><input value={item.taxTreatment} onChange={(e) => updateItem(item.id, 'taxTreatment', e.target.value)} style={{ width: 240 }} /></td>
-                  <td title={item.aiReason}>{Math.round(item.aiConfidence * 100)}%</td>
+                  <td><select value={item.taxCategory} onChange={(event) => updateItem(item.id, 'taxCategory', event.target.value)} style={{ width: 100 }}><option value="GRAVADO">Gravado</option><option value="EXENTO">Exento</option><option value="EXCLUIDO">Excluido</option><option value="NO_SUJETO">No sujeto</option></select>{item.taxCategory === 'GRAVADO' && <select value={item.taxRate} onChange={(event) => updateItem(item.id, 'taxRate', event.target.value)} style={{ width: 60 }}><option value="19">19%</option><option value="5">5%</option></select>}</td>
+                  <td>{warehouses.find((row) => row.id === (item.warehouseId || selectedWarehouseId))?.code || 'Sin almacén'}</td>
                   <td><Button appearance="secondary" onClick={() => removeItem(item.id)}>X</Button></td>
                 </tr>
               ))}
@@ -1155,6 +1229,7 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
 
       <section className="dashboard-card" style={{ padding: 12 }}>
         <Text weight="semibold">Asiento contable sugerido</Text>
+        <Text size={200}>Al guardar, el backend calcula con el costo promedio del almacén el débito de costo de ventas y crédito de inventario. Si el saldo no tiene costo válido o no alcanza, cancela todo el guardado.</Text>
         <table className="erp-table" style={{ width: '100%', marginTop: 10 }}>
           <thead><tr><th>Cuenta</th><th>Descripción</th><th>Centro costo</th><th>Debe</th><th>Haber</th></tr></thead>
           <tbody>
@@ -1184,7 +1259,6 @@ export const SaleFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSu
       </label>
 
       <Text weight="semibold">Total: $ {money(total)}</Text>
-      {aiTotalReadFromDocument && <Text size={200}>Total del comprobante leído por IA: $ {aiTotalReadFromDocument}</Text>}
 
       {status && <MessageBar intent={status.includes('No se pudo') || status.includes('Falta') || status.includes('requiere') ? 'error' : 'success'}><MessageBarBody>{status}</MessageBarBody></MessageBar>}
 

@@ -423,6 +423,8 @@ async def post_invoice(payload: InvoicePostRequest, request: Request, ctx=Depend
         entry = await service.post_invoice(data)
     except ExpertValidationException as exc:
         raise HTTPException(status_code=422, detail={"message": str(exc), "checks": exc.checks}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail={"message": str(exc), "checks": []}) from exc
     except ContaProException as exc:
         raise HTTPException(status_code=422, detail={"message": str(exc), "checks": []}) from exc
     except Exception as exc:
