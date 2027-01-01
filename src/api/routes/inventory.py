@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import base64
+import binascii
+import os
 from datetime import date, datetime
 from decimal import Decimal
+from urllib.parse import quote
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import select
 
@@ -1238,6 +1242,9 @@ class WarehouseReceiptCreatePayload(BaseModel):
     warehouse_id: str
     cost_center: str | None = None
     invoice_iva: Decimal = Field(default=Decimal("0.00"), ge=0)
+    support_file_name: str | None = Field(default=None, max_length=255)
+    support_file_mime: str | None = None
+    support_file_data: str | None = None
     lines: list[WarehouseReceiptLinePayload] = Field(min_length=1)
 
 
@@ -1260,6 +1267,8 @@ def _warehouse_receipt_dict(row: WarehouseReceipt) -> dict:
         "id": str(row.id), "receipt_number": row.receipt_number,
         "support_type": row.support_type, "supplier_name": row.supplier_name,
         "supplier_nit": row.supplier_nit,
+        "support_file_name": row.support_file_name,
+        "support_file_mime": row.support_file_mime,
         "receipt_date": row.receipt_date.isoformat(), "warehouse_id": str(row.warehouse_id),
         "cost_center": row.cost_center, "total_amount": str(row.total_amount),
         "invoice_iva": str(row.invoice_iva),
@@ -1288,6 +1297,30 @@ async def list_warehouse_receipts(limit: int = 100, ctx=Depends(get_current_cont
 async def create_warehouse_receipt(payload: WarehouseReceiptCreatePayload, ctx=Depends(get_current_context)):
     if payload.tenant_id != ctx["tenant_id"]:
         raise HTTPException(status_code=403, detail="Tenant mismatch")
+    support_content = None
+    support_name = None
+    support_mime = None
+    if payload.support_file_data:
+        support_mime = (payload.support_file_mime or "").lower().strip()
+        if support_mime not in {"application/pdf", "image/jpeg", "image/png"}:
+            raise HTTPException(status_code=415, detail="Adjunta una guía en PDF, JPG o PNG")
+        encoded = payload.support_file_data
+        if len(encoded) > 11_184_812:  # 8 MiB binarios + Base64
+            raise HTTPException(status_code=413, detail="La guía no puede superar 8 MB")
+        try:
+            support_content = base64.b64decode(encoded, validate=True)
+        except (binascii.Error, ValueError) as exc:
+            raise HTTPException(status_code=422, detail="El archivo adjunto no es válido") from exc
+        if not support_content or len(support_content) > 8 * 1024 * 1024:
+            raise HTTPException(status_code=413, detail="La guía está vacía o supera 8 MB")
+        valid_signature = (
+            support_mime == "application/pdf" and support_content.startswith(b"%PDF-")
+            or support_mime == "image/jpeg" and support_content.startswith(b"\xff\xd8\xff")
+            or support_mime == "image/png" and support_content.startswith(b"\x89PNG\r\n\x1a\n")
+        )
+        if not valid_signature:
+            raise HTTPException(status_code=415, detail="El contenido del archivo no coincide con su tipo PDF/JPG/PNG")
+        support_name = os.path.basename(payload.support_file_name or "soporte")[:255]
     async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
         warehouse = (await uow.session.execute(select(Warehouse.id).where(
             Warehouse.id == payload.warehouse_id, Warehouse.tenant_id == ctx["tenant_id"], Warehouse.is_active.is_(True)
@@ -1311,6 +1344,8 @@ async def create_warehouse_receipt(payload: WarehouseReceiptCreatePayload, ctx=D
             tenant_id=ctx["tenant_id"], company_id=payload.company_id,
             receipt_number=payload.receipt_number.strip(), support_type=payload.support_type,
             supplier_name=payload.supplier_name.strip(), supplier_nit=payload.supplier_nit,
+            support_file_name=support_name, support_file_mime=support_mime,
+            support_file_content=support_content,
             receipt_date=payload.receipt_date, warehouse_id=payload.warehouse_id,
             cost_center=payload.cost_center, total_amount=total, invoice_iva=payload.invoice_iva,
             lines_json=[{**line.model_dump(mode="json"), "qty": str(line.qty), "unit_cost": str(line.unit_cost)} for line in payload.lines],
@@ -1320,6 +1355,24 @@ async def create_warehouse_receipt(payload: WarehouseReceiptCreatePayload, ctx=D
         uow.session.add(receipt)
         await uow.commit()
         return _warehouse_receipt_dict(receipt)
+
+
+@router.get("/receipts/{receipt_id}/support")
+async def download_warehouse_receipt_support(receipt_id: str, ctx=Depends(get_current_context)):
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        receipt = (await uow.session.execute(select(WarehouseReceipt).where(
+            WarehouseReceipt.id == receipt_id, WarehouseReceipt.tenant_id == ctx["tenant_id"]
+        ))).scalar_one_or_none()
+        if not receipt:
+            raise HTTPException(status_code=404, detail="Recepción no encontrada")
+        if not receipt.support_file_content or not receipt.support_file_name or not receipt.support_file_mime:
+            raise HTTPException(status_code=404, detail="La recepción no tiene archivo adjunto")
+        filename = quote(receipt.support_file_name)
+        return Response(
+            content=receipt.support_file_content,
+            media_type=receipt.support_file_mime,
+            headers={"Content-Disposition": f"inline; filename*=UTF-8''{filename}", "X-Content-Type-Options": "nosniff"},
+        )
 
 
 @router.post("/receipts/{receipt_id}/decision")

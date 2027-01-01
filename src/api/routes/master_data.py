@@ -208,7 +208,7 @@ async def deactivate_chart_account(code: str, tenant_id: str, ctx=Depends(requir
 
 
 @router.get("/cost-centers")
-async def list_cost_centers(limit: int = 500, ctx=Depends(require_roles("ADMIN", "CONTROLLER", "ACCOUNTANT", "AUDITOR"))):
+async def list_cost_centers(limit: int = 500, ctx=Depends(get_current_context)):
     async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
         result = await uow.session.execute(
             select(CostCenter)

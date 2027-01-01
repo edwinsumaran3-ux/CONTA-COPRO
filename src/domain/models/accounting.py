@@ -21,6 +21,7 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    LargeBinary,
     Numeric,
     String,
     Text,
@@ -333,6 +334,9 @@ class WarehouseReceipt(Base):
     support_type: Mapped[str] = mapped_column(String(20), nullable=False, default="REMISION")
     supplier_name: Mapped[str] = mapped_column(Text, nullable=False)
     supplier_nit: Mapped[str | None] = mapped_column(String(20))
+    support_file_name: Mapped[str | None] = mapped_column(String(255))
+    support_file_mime: Mapped[str | None] = mapped_column(String(80))
+    support_file_content: Mapped[bytes | None] = mapped_column(LargeBinary)
     receipt_date: Mapped[date] = mapped_column(Date, nullable=False)
     warehouse_id: Mapped[str] = mapped_column(UUID(as_uuid=True), nullable=False)
     cost_center: Mapped[str | None] = mapped_column(String(80))
