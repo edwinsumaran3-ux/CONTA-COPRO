@@ -1,4 +1,4 @@
-﻿import React, { useMemo, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Field, Input, MessageBar, MessageBarBody, Text } from '@fluentui/react-components';
 import { getAuthToken } from '../../utils/authToken';
 
@@ -12,7 +12,7 @@ export type PurchaseFormData = {
   costCenter: string;
   /** 'CONTADO' | 'CREDITO'. Default = CONTADO cuando no se indica en la factura. */
   paymentType: 'CONTADO' | 'CREDITO';
-  paymentAccount: '110505' | '111005';
+  paymentAccount: string;
 };
 
 type PurchaseItem = {
@@ -468,7 +468,23 @@ const createItem = (costCenter = DEFAULT_COST_CENTER): PurchaseItem => ({
   projectCode: '',
 });
 
-export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSubmit }: PurchaseFormEnterpriseProps) => {
+export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, onSubmit }: PurchaseFormEnterpriseProps) => {  const [treasuryAccounts, setTreasuryAccounts] = useState<Array<{ ledger_account_code: string; bank_code: string; account_number: string }>>([]);
+  useEffect(() => {
+    if (!tenantId) return;
+    let cancelled = false;
+    getAuthToken().then(authToken => fetch(`${API_BASE}/finance/treasury/accounts`, {
+      headers: { Authorization: `Bearer ${authToken}`, 'X-Tenant-Id': tenantId },
+    })).then(async response => response.ok ? response.json() : [])
+      .then(data => { if (!cancelled && Array.isArray(data)) setTreasuryAccounts(data); })
+      .catch(() => { if (!cancelled) setTreasuryAccounts([]); });
+    return () => { cancelled = true; };
+  }, [tenantId]);
+  const paymentAccountName = (accountCode: string) => accountCode === '110505'
+    ? 'Caja general'
+    : treasuryAccounts.find(account => account.ledger_account_code === accountCode)
+      ? `Bancos ${treasuryAccounts.find(account => account.ledger_account_code === accountCode)?.bank_code}`
+      : 'Bancos';
+
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [items, setItems] = useState<PurchaseItem[]>([]);
   const [supplierName, setSupplierName] = useState('');
@@ -1016,7 +1032,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
         const paymentAccount = form.paymentAccount || '110505';
         return {
         accountCode: isPaidPayable ? paymentAccount : line.accountCode,
-        accountName: isPaidPayable ? (paymentAccount === '111005' ? 'Bancos nacionales - moneda nacional' : 'Caja general') : line.accountName,
+        accountName: isPaidPayable ? paymentAccountName(paymentAccount) : line.accountName,
         costCenter: line.costCenter,
         debit: line.debit,
         credit: line.credit,
@@ -1106,8 +1122,8 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
           {paymentType === 'CONTADO' && (
             <Field label="Pagado mediante">
               <select value={form.paymentAccount || '110505'} onChange={(e) => updateField('paymentAccount', e.target.value)}>
-                <option value="110505">Caja</option>
-                <option value="111005">Banco</option>
+                <option value="110505">Caja general · 110505</option>
+                {treasuryAccounts.map(account => <option key={`${account.ledger_account_code}-${account.account_number}`} value={account.ledger_account_code}>Banco {account.bank_code} ····{account.account_number.slice(-4)} · {account.ledger_account_code}</option>)}
               </select>
             </Field>
           )}
@@ -1197,7 +1213,7 @@ export const PurchaseFormEnterprise = ({ form, onFormChange, tenantId, onClose, 
             {accountingLines.map((line, index) => (
               <tr key={`${line.accountCode}-${line.costCenter}-${index}`}>
                 <td>{paymentType === 'CONTADO' && line.lineType === 'PAYABLE' ? (form.paymentAccount || '110505') : line.accountCode}</td>
-                <td>{paymentType === 'CONTADO' && line.lineType === 'PAYABLE' ? ((form.paymentAccount || '110505') === '111005' ? 'Bancos nacionales - moneda nacional' : 'Caja general') : line.accountName}</td>
+                <td>{paymentType === 'CONTADO' && line.lineType === 'PAYABLE' ? paymentAccountName(form.paymentAccount || '110505') : line.accountName}</td>
                 <td>{line.costCenter}</td>
                 <td style={{ textAlign: 'right' }}>{line.debit}</td>
                 <td style={{ textAlign: 'right' }}>{line.credit}</td>

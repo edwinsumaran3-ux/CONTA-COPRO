@@ -107,6 +107,8 @@ class PurchasePostRequest(BaseModel):
     rete_fuente_amount: Decimal = Decimal("0.00")
     rete_iva_amount: Decimal = Decimal("0.00")
     rete_ica_amount: Decimal = Decimal("0.00")
+    payment_type: str = Field(default="CONTADO", pattern="^(CONTADO|CREDITO)$")
+    cash_account: str | None = Field(default=None, pattern=r"^11\d{4,10}$")
     currency: str = "COP"
     exchange_rate: Decimal | None = None
     expense_account: str = "143505"

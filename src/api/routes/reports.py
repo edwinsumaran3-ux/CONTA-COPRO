@@ -1,18 +1,18 @@
 from __future__ import annotations
 
 from base64 import b64encode
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from src.api.dependencies import get_current_context
 from src.application.services.books_service import BooksService
 from src.application.services.financial_reporting_service import FinancialReportingService
 from src.application.services.report_export_service import ReportExportService
-from src.domain.models.accounting import DianSubmission
+from src.domain.models.accounting import DianSubmission, FinancialDocument, JournalEntry, JournalLine, TreasuryAccount, TreasuryMovement, WarehouseReceipt
 from src.infrastructure.db.session import AsyncSessionLocal
 from src.infrastructure.unit_of_work import UnitOfWork
 
@@ -40,6 +40,110 @@ class BooksGeneratePayload(BaseModel):
 @router.get("/trial-balance")
 async def trial_balance(year: int, month: int | None = None, company_id: str | None = None, ctx=Depends(get_current_context)):
     return await reporting_service().trial_balance(ctx["tenant_id"], year=year, month=month, company_id=company_id)
+
+
+@router.get("/live-accounting-controls")
+async def live_accounting_controls(
+    year: int,
+    month: int | None = None,
+    company_id: str | None = None,
+    ctx=Depends(get_current_context),
+):
+    """Consulta viva de saldos PUC, IVA/retenciones, bancos y partidas transitorias."""
+    if month is not None and not 1 <= month <= 12:
+        raise HTTPException(status_code=422, detail="month debe estar entre 1 y 12")
+    start = date(year, month, 1) if month else date(year, 1, 1)
+    end = date(year + (month == 12), 1, 1) if month == 12 else date(year, month + 1, 1) if month else date(year + 1, 1, 1)
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        line_query = (
+            select(
+                JournalLine.account_code,
+                func.max(JournalLine.account_name).label("account_name"),
+                func.coalesce(func.sum(JournalLine.debit), 0).label("debit"),
+                func.coalesce(func.sum(JournalLine.credit), 0).label("credit"),
+            )
+            .join(JournalEntry, JournalEntry.id == JournalLine.entry_id)
+            .where(
+                JournalLine.tenant_id == ctx["tenant_id"],
+                JournalEntry.tenant_id == ctx["tenant_id"],
+                JournalEntry.entry_date >= start,
+                JournalEntry.entry_date < end,
+            )
+            .group_by(JournalLine.account_code)
+            .order_by(JournalLine.account_code)
+        )
+        if company_id:
+            line_query = line_query.where(JournalEntry.company_id == company_id)
+        account_rows = (await uow.session.execute(line_query)).all()
+        accounts = [{
+            "account_code": row.account_code, "account_name": row.account_name or "",
+            "debit": str(row.debit), "credit": str(row.credit),
+            "net_debit": str(row.debit - row.credit),
+        } for row in account_rows]
+        accounts_by_code: dict[str, dict] = {}
+        for row in accounts:
+            accounts_by_code[row["account_code"]] = row
+
+        receipt_query = select(WarehouseReceipt).where(
+            WarehouseReceipt.tenant_id == ctx["tenant_id"],
+            WarehouseReceipt.status == "APPROVED",
+            WarehouseReceipt.invoice_status == "PENDING",
+        ).order_by(WarehouseReceipt.receipt_date.asc())
+        if company_id:
+            receipt_query = receipt_query.where(WarehouseReceipt.company_id == company_id)
+        pending_receipts = (await uow.session.execute(receipt_query)).scalars().all()
+        ap_query = select(FinancialDocument).where(
+            FinancialDocument.tenant_id == ctx["tenant_id"],
+            FinancialDocument.direction == "AP", FinancialDocument.balance_amount > 0,
+        ).order_by(FinancialDocument.due_date.asc().nulls_last(), FinancialDocument.issue_date.asc())
+        if company_id:
+            ap_query = ap_query.where(FinancialDocument.company_id == company_id)
+        open_payables = (await uow.session.execute(ap_query.limit(500))).scalars().all()
+        bank_query = select(TreasuryAccount).where(
+            TreasuryAccount.tenant_id == ctx["tenant_id"], TreasuryAccount.is_active.is_(True),
+        ).order_by(TreasuryAccount.bank_code)
+        if company_id:
+            bank_query = bank_query.where(TreasuryAccount.company_id == company_id)
+        banks = (await uow.session.execute(bank_query)).scalars().all()
+        support_query = select(func.count(FinancialDocument.id)).where(
+            FinancialDocument.tenant_id == ctx["tenant_id"],
+            FinancialDocument.metadata_json["support_status"].astext == "PENDING_REVIEW",
+        )
+        if company_id:
+            support_query = support_query.where(FinancialDocument.company_id == company_id)
+        pending_support = (await uow.session.execute(support_query)).scalar_one()
+
+    taxes = [row for row in accounts if row["account_code"].startswith(("24", "236", "238"))]
+    bank_controls = [{
+        "bank_code": bank.bank_code, "account_number_last4": bank.account_number[-4:],
+        "ledger_account_code": bank.ledger_account_code,
+        "treasury_balance": str(bank.current_balance),
+        "ledger_period_movement": (accounts_by_code.get(bank.ledger_account_code) or {}).get("net_debit", "0"),
+    } for bank in banks]
+    return {
+        "as_of": datetime.now(timezone.utc).isoformat(), "year": year, "month": month,
+        "accounts": accounts, "tax_and_transitory_accounts": taxes,
+        "bank_accounts": bank_controls,
+        "pending_warehouse_invoices": [{
+            "receipt_id": str(row.id), "receipt_number": row.receipt_number,
+            "supplier_name": row.supplier_name, "supplier_nit": row.supplier_nit,
+            "receipt_date": row.receipt_date.isoformat(), "accrual_amount": str(row.total_amount),
+            "journal_entry_id": str(row.journal_entry_id) if row.journal_entry_id else None,
+        } for row in pending_receipts],
+        "open_payables": [{
+            "document_id": str(row.id), "supplier_name": (row.metadata_json or {}).get("supplier_name", ""),
+            "supplier_nit": (row.metadata_json or {}).get("supplier_nit"),
+            "document": f"{row.series}-{row.number}", "issue_date": row.issue_date.isoformat(),
+            "due_date": row.due_date.isoformat() if row.due_date else None,
+            "balance": str(row.balance_amount), "support_status": (row.metadata_json or {}).get("support_status", "INVOICE"),
+        } for row in open_payables],
+        "pending_support_count": int(pending_support or 0),
+        "interpretation": {
+            "tax": "Saldos PUC tomados de asientos registrados; requieren validación del soporte y reglas aplicables antes de declaración.",
+            "banks": "Muestra saldo auxiliar de tesorería y, por separado, el movimiento neto del año en la cuenta PUC; la conciliación bancaria debe considerar saldo inicial y extracto.",
+            "transitory": "Las cuentas clase 23, incluyendo 2380, muestran provisiones que requieren conciliación documental.",
+        },
+    }
 
 
 @router.get("/balance-sheet")

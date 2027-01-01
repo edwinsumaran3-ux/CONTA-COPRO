@@ -158,6 +158,13 @@ interface Warehouse {
   warehouse_type: string;
 }
 
+interface ReceiptRecord {
+  id: string; receipt_number: string; support_type: 'REMISION' | 'FACTURA';
+  supplier_name: string; supplier_nit?: string; receipt_date: string; warehouse_id: string;
+  cost_center?: string; total_amount: string; invoice_reference?: string | null; lines: Array<{ product_name: string; qty: string; unit_cost: string; account_code?: string }>;
+  status: string; invoice_status: string; journal_entry_id?: string | null;
+}
+
 interface ItemFormData {
   id?: string;
   sku: string;
@@ -620,6 +627,7 @@ interface Props {
   plan?: string;
   onStatus?: (msg: string) => void;
   onJournalPosted?: () => void;
+  initialSubView?: string;
 }
 
 const EMPTY_FORM: ItemFormData = {
@@ -629,11 +637,15 @@ const EMPTY_FORM: ItemFormData = {
   min_stock: '0', max_stock: '0', brand: '', specs: '', location: '', is_active: true,
 };
 
-export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = '', tenantId = '', plan = 'BASIC', onStatus, onJournalPosted }: Props) {
+export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = '', tenantId = '', plan = 'BASIC', onStatus, onJournalPosted, initialSubView }: Props) {
   const [items, setItems] = useState<WarehouseItem[]>(DEMO_ITEMS);
   const [movements, setMovements] = useState<Movement[]>(DEMO_MOVEMENTS);
   const [warehouses, setWarehouses] = useState<Warehouse[]>(DEMO_WAREHOUSES);
   const [pendingPurchases, setPendingPurchases] = useState<PendingPurchase[]>(DEMO_PENDING);
+  const [receipts, setReceipts] = useState<ReceiptRecord[]>([]);
+  const [receiptForm, setReceiptForm] = useState({ receipt_number: '', support_type: 'REMISION' as 'REMISION' | 'FACTURA', supplier_name: '', supplier_nit: '', receipt_date: new Date().toISOString().slice(0, 10), warehouse_id: '', cost_center: '', invoice_iva: '0', item_class: 'INSUMOS', product_id: '', product_name: '', sku: '', qty: '1', unit_cost: '0', account_code: '1455' });
+  const [receiptMessage, setReceiptMessage] = useState('');
+  const [receiptSaving, setReceiptSaving] = useState(false);
   const [loading, setLoading] = useState(false);
   const [aiQuestion, setAiQuestion] = useState('Analiza el inventario y prioriza los productos que requieren reposición.');
   const [aiResponse, setAiResponse] = useState('Consulta Gemini para analizar el inventario cargado.');
@@ -648,6 +660,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     search: '', item_class: '', area: '', token_type: '', warehouse: '', active_only: true, date_from: '', date_to: '',
   });
   const [subView, setSubView] = useState<string>('stock');
+  useEffect(() => { if (initialSubView) setSubView(initialSubView); }, [initialSubView]);
   const [toolAssignments, setToolAssignments] = useState<ToolAssignment[]>(DEMO_TOOL_ASSIGNMENTS);
   const [dispatchItems, setDispatchItems] = useState<DispatchItem[]>(DEMO_DISPATCH);
   const [toolForm, setToolForm] = useState(() => {
@@ -770,11 +783,12 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     try {
       const activeToken = await getFreshToken(token);
       const hdrs = { Authorization: `Bearer ${activeToken}`, 'X-Tenant-Id': tenantId };
-      const [balRes, movRes, whRes, pendingRes] = await Promise.all([
+      const [balRes, movRes, whRes, pendingRes, receiptsRes] = await Promise.all([
         fetch(`${apiBase}/inventory/balances`, { headers: hdrs }),
         fetch(`${apiBase}/inventory/movements?limit=300`, { headers: hdrs }),
         fetch(`${apiBase}/inventory/warehouses`, { headers: hdrs }),
         fetch(`${apiBase}/inventory/pending-purchases?limit=100`, { headers: hdrs }),
+        fetch(`${apiBase}/inventory/receipts?limit=200`, { headers: hdrs }),
       ]);
       // Si cualquier respuesta es 401, abortar silenciosamente (se reintenta en el siguiente ciclo)
       if ([balRes, movRes, whRes, pendingRes].some(r => r.status === 401)) {
@@ -785,6 +799,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
       if (balRes.ok)  { const d = await balRes.json();  if (Array.isArray(d)) setItems(d); }
       if (movRes.ok)  { const d = await movRes.json();  if (Array.isArray(d)) setMovements(d); }
       if (whRes.ok)   { const d = await whRes.json();   if (Array.isArray(d) && d.length) setWarehouses(d); }
+      if (receiptsRes.ok) { const d = await receiptsRes.json(); if (Array.isArray(d)) setReceipts(d); }
       if (pendingRes.ok) {
         const d = await pendingRes.json();
         if (Array.isArray(d) && d.length) {
@@ -1227,6 +1242,80 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
     setPendingPurchases(prev => prev.map(p => p.id === id ? { ...p, checked: !p.checked } : p));
   };
 
+  const submitWarehouseReceipt = async () => {
+    if (!token || !tenantId) { setReceiptMessage('Inicia sesión para registrar la recepción.'); return; }
+    if (!receiptForm.receipt_number.trim() || !receiptForm.supplier_name.trim() || !receiptForm.warehouse_id || !receiptForm.product_name.trim()) {
+      setReceiptMessage('Completa guía, proveedor, almacén y producto.'); return;
+    }
+    const qty = Number(receiptForm.qty), unitCost = Number(receiptForm.unit_cost);
+    if (!Number.isFinite(qty) || qty <= 0 || !Number.isFinite(unitCost) || unitCost < 0) { setReceiptMessage('Cantidad o costo no válido.'); return; }
+    setReceiptSaving(true); setReceiptMessage('');
+    try {
+      const res = await fetch(`${apiBase}/inventory/receipts`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId },
+        body: JSON.stringify({
+          tenant_id: tenantId, receipt_number: receiptForm.receipt_number.trim(), support_type: receiptForm.support_type,
+          supplier_name: receiptForm.supplier_name.trim(), supplier_nit: receiptForm.supplier_nit.trim() || null,
+          receipt_date: receiptForm.receipt_date, warehouse_id: receiptForm.warehouse_id,
+          cost_center: receiptForm.cost_center.trim() || null, invoice_iva: Number(receiptForm.invoice_iva) || 0,
+          lines: [{ product_id: receiptForm.product_id || null, product_name: receiptForm.product_name.trim(), sku: receiptForm.sku.trim(), unit: 'UND', qty, unit_cost: unitCost, account_code: receiptForm.account_code, item_class: receiptForm.item_class, cost_center: receiptForm.cost_center.trim() || null }],
+        }),
+      });
+      if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
+      const saved = await res.json();
+      setReceipts(prev => [saved, ...prev]);
+      setReceiptMessage(`Recepción ${saved.receipt_number} guardada en aprobación. El Kardex y el asiento se generan al aprobar.`);
+      setReceiptForm(f => ({ ...f, receipt_number: '', supplier_name: '', supplier_nit: '', product_id: '', product_name: '', sku: '', qty: '1', unit_cost: '0' }));
+    } catch (error) {
+      setReceiptMessage(`No se guardó: ${error instanceof Error ? error.message : 'Error de conexión'}`);
+    } finally { setReceiptSaving(false); }
+  };
+
+  const decideWarehouseReceipt = async (receipt: ReceiptRecord, decision: 'APPROVE' | 'REJECT') => {
+    try {
+      const res = await fetch(`${apiBase}/inventory/receipts/${receipt.id}/decision`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId },
+        body: JSON.stringify({ tenant_id: tenantId, decision }),
+      });
+      if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
+      const updated = await res.json();
+      setReceipts(prev => prev.map(item => item.id === updated.id ? updated : item));
+      if (decision === 'APPROVE') { await loadData(); onJournalPosted?.(); }
+      setReceiptMessage(`Recepción ${updated.receipt_number}: ${updated.status}.`);
+    } catch (error) {
+      setReceiptMessage(`No se pudo actualizar la recepción: ${error instanceof Error ? error.message : 'Error'}`);
+    }
+  };
+
+  const attachReceiptInvoice = async (receipt: ReceiptRecord) => {
+    const invoiceReference = window.prompt('Número de factura recibida:')?.trim();
+    if (!invoiceReference) return;
+    const subtotalRaw = window.prompt('Subtotal de la factura (COP):');
+    if (subtotalRaw === null) return;
+    const ivaRaw = window.prompt('IVA facturado (COP). Escriba 0 si no aplica:');
+    if (ivaRaw === null) return;
+    const invoiceDate = window.prompt('Fecha de emisión (AAAA-MM-DD):', new Date().toISOString().slice(0, 10));
+    if (!invoiceDate || !/^\d{4}-\d{2}-\d{2}$/.test(invoiceDate)) { setReceiptMessage('La fecha debe tener formato AAAA-MM-DD.'); return; }
+    const invoiceSubtotal = Number(subtotalRaw.replace(/\./g, '').replace(',', '.'));
+    const invoiceIva = Number(ivaRaw.replace(/\./g, '').replace(',', '.'));
+    if (!Number.isFinite(invoiceSubtotal) || invoiceSubtotal < 0 || !Number.isFinite(invoiceIva) || invoiceIva < 0) {
+      setReceiptMessage('Valores de subtotal o IVA no válidos.'); return;
+    }
+    try {
+      const res = await fetch(`${apiBase}/inventory/receipts/${receipt.id}/invoice`, {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}`, 'X-Tenant-Id': tenantId },
+        body: JSON.stringify({ tenant_id: tenantId, invoice_reference: invoiceReference, invoice_subtotal: invoiceSubtotal, invoice_iva: invoiceIva, invoice_date: invoiceDate }),
+      });
+      if (!res.ok) throw new Error((await res.text()) || `HTTP ${res.status}`);
+      const updated = await res.json();
+      setReceipts(prev => prev.map(item => item.id === updated.id ? updated : item));
+      setReceiptMessage(`Factura ${invoiceReference} cruzada con la provisión. Pendiente validar el soporte tributario y el pago según sus condiciones.`);
+      onJournalPosted?.();
+    } catch (error) { setReceiptMessage(`No se pudo cruzar la factura: ${error instanceof Error ? error.message : 'Error'}`); }
+  };
+
   // ── toggle item checkbox ──────────────────────────────────────
   const allItemsChecked = filteredItems.length > 0 && filteredItems.every(i => checkedIds.has(i.id));
   const toggleAllItems = () => {
@@ -1350,6 +1439,7 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
             { id: 'stock',       icon: '🗄',  label: 'Stock General',       desc: 'Inventario actual' },
             { id: 'kardex',      icon: '📊',  label: 'Kardex',              desc: 'Historial por artículo' },
             { id: 'warehouses',  icon: '🏭',  label: 'Almacenes',           desc: 'Gestión de bodegas' },
+            { id: 'receipts',    icon: '🧾',  label: 'Recepción de compra', desc: 'Remisión o factura y aprobación' },
             { id: 'entries',     icon: '📥',  label: 'Entradas',            desc: 'Ingresos al almacén' },
             { id: 'exits',       icon: '📤',  label: 'Salidas / Bajas',     desc: 'Salidas, desgaste, antigüedad' },
             { id: 'adjustments', icon: '⚖',  label: 'Ajustes',             desc: 'Diferencias y ajustes' },
@@ -1548,6 +1638,35 @@ export default function WarehouseCommandCenter({ apiBase = '/api/v1', token = ''
                 );
               })}
             </div>
+          </div>
+        )}
+        {subView === 'receipts' && (
+          <div style={{ flex: 1, overflowY: 'auto', padding: 20 }}>
+            <h3 style={{ color: C.accent, margin: '0 0 6px', fontSize: 16 }}>Recepción y aprobación de compras</h3>
+            <p style={{ color: C.textMut, fontSize: 12, margin: '0 0 16px' }}>Registra el ingreso físico con remisión o factura. Al aprobar se actualizan Kardex y contabilidad; la remisión queda con factura pendiente.</p>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(190px,1fr))', gap: 10, padding: 16, background: C.bgCard, border: `1px solid ${C.border}`, borderRadius: 8, marginBottom: 20 }}>
+              <label style={labelStyle}>Tipo de soporte<select style={selectStyle} value={receiptForm.support_type} onChange={e => setReceiptForm(f => ({ ...f, support_type: e.target.value as 'REMISION' | 'FACTURA' }))}><option value="REMISION">Solo guía / remisión · factura pendiente</option><option value="FACTURA">Ingresada con factura</option></select></label>
+              <label style={labelStyle}>N.º guía o factura<input style={inputStyle} value={receiptForm.receipt_number} onChange={e => setReceiptForm(f => ({ ...f, receipt_number: e.target.value }))} /></label>
+              <label style={labelStyle}>Fecha<input type="date" style={inputStyle} value={receiptForm.receipt_date} onChange={e => setReceiptForm(f => ({ ...f, receipt_date: e.target.value }))} /></label>
+              <label style={labelStyle}>Proveedor<input style={inputStyle} value={receiptForm.supplier_name} onChange={e => setReceiptForm(f => ({ ...f, supplier_name: e.target.value }))} /></label>
+              <label style={labelStyle}>NIT proveedor<input style={inputStyle} value={receiptForm.supplier_nit} onChange={e => setReceiptForm(f => ({ ...f, supplier_nit: e.target.value }))} /></label>
+              <label style={labelStyle}>Almacén<select style={selectStyle} value={receiptForm.warehouse_id} onChange={e => setReceiptForm(f => ({ ...f, warehouse_id: e.target.value }))}><option value="">Seleccionar almacén</option>{warehouses.map(w => <option key={w.id} value={w.id}>{w.code} · {w.name}</option>)}</select></label>
+              <label style={labelStyle}>Centro de costo<input style={inputStyle} value={receiptForm.cost_center} onChange={e => setReceiptForm(f => ({ ...f, cost_center: e.target.value }))} placeholder="Obra / proyecto / área" /></label>
+              {receiptForm.support_type === 'FACTURA' && <label style={labelStyle}>IVA de factura<input type="number" min="0" step="0.01" style={inputStyle} value={receiptForm.invoice_iva} onChange={e => setReceiptForm(f => ({ ...f, invoice_iva: e.target.value }))} /></label>}
+              <label style={labelStyle}>Artículo existente<select style={selectStyle} value={receiptForm.product_id} onChange={e => { const p = items.find(i => i.id === e.target.value); setReceiptForm(f => ({ ...f, product_id: e.target.value, product_name: p?.name || '', sku: p?.sku || '', account_code: p?.default_cost_account || '1455' })); }}><option value="">O escribir artículo nuevo</option>{items.map(i => <option key={i.id} value={i.id}>{i.token_code} · {i.name}</option>)}</select></label>
+              {!receiptForm.product_id && <label style={labelStyle}>Clase de artículo<select style={selectStyle} value={receiptForm.item_class} onChange={e => setReceiptForm(f => ({ ...f, item_class: e.target.value }))}><option value="INSUMOS">Insumos</option><option value="CONSUMIBLE">Consumibles</option><option value="HERRAMIENTAS">Herramientas</option><option value="MATERIA_PRIMA">Materia prima</option><option value="MERCADERIA">Mercadería</option></select></label>}
+              {!receiptForm.product_id && <label style={labelStyle}>Descripción<input style={inputStyle} value={receiptForm.product_name} onChange={e => setReceiptForm(f => ({ ...f, product_name: e.target.value }))} /></label>}
+              <label style={labelStyle}>Cantidad<input type="number" min="0.000001" style={inputStyle} value={receiptForm.qty} onChange={e => setReceiptForm(f => ({ ...f, qty: e.target.value }))} /></label>
+              <label style={labelStyle}>Costo unitario<input type="number" min="0" step="0.01" style={inputStyle} value={receiptForm.unit_cost} onChange={e => setReceiptForm(f => ({ ...f, unit_cost: e.target.value }))} /></label>
+              <label style={labelStyle}>Cuenta PUC<input style={inputStyle} value={receiptForm.account_code} onChange={e => setReceiptForm(f => ({ ...f, account_code: e.target.value.replace(/\D/g, '') }))} /></label>
+              <div style={{ display: 'flex', alignItems: 'end' }}><button style={btn('primary')} disabled={receiptSaving} onClick={submitWarehouseReceipt}>{receiptSaving ? 'Guardando…' : 'Registrar para aprobación'}</button></div>
+              {receiptMessage && <div style={{ gridColumn: '1/-1', color: receiptMessage.startsWith('No se') ? C.accentR : C.accentG, fontSize: 12 }}>{receiptMessage}</div>}
+            </div>
+            <h4 style={{ color: C.text, fontSize: 13 }}>Registro de recepciones</h4>
+            <div style={{ overflowX: 'auto' }}><table style={{ width: '100%', borderCollapse: 'collapse' }}><thead><tr>{['Guía / Factura','Fecha','Proveedor','Soporte','Valor','Estado almacén','Factura','Acción'].map(h => <th key={h} style={th}>{h}</th>)}</tr></thead><tbody>
+              {receipts.map(r => <tr key={r.id}><td style={td}>{r.receipt_number}</td><td style={td}>{r.receipt_date}</td><td style={td}>{r.supplier_name}</td><td style={td}>{r.support_type === 'FACTURA' ? 'Con factura' : 'Solo remisión'}</td><td style={td}>$ {fmt(Number(r.total_amount))}</td><td style={td}>{r.status}</td><td style={td}>{r.invoice_status === 'PENDING' ? 'Pendiente por ingresar' : `Ingresada · ${r.invoice_reference || ''}`}</td><td style={td}>{r.status === 'PENDING_APPROVAL' && <div style={{ display: 'flex', gap: 6 }}><button style={btn('primary')} onClick={() => decideWarehouseReceipt(r, 'APPROVE')}>Aprobar ingreso</button><button style={btn('danger')} onClick={() => decideWarehouseReceipt(r, 'REJECT')}>Rechazar</button></div>}{r.status === 'APPROVED' && r.invoice_status === 'PENDING' && <button style={btn('primary')} onClick={() => attachReceiptInvoice(r)}>Vincular factura</button>}{r.journal_entry_id && <div><small>Asiento recepción {r.journal_entry_id.slice(0, 8)}</small></div>}</td></tr>)}
+              {receipts.length === 0 && <tr><td style={td} colSpan={8}>No hay recepciones registradas.</td></tr>}
+            </tbody></table></div>
           </div>
         )}
         {subView === 'entries' && (

@@ -148,6 +148,24 @@ class LedgerPostingService:
         cleaned = "".join(ch for ch in str(value or "") if ch.isdigit())
         return cleaned or fallback
 
+    def _normalize_purchase_retention_line(self, raw: dict) -> dict:
+        """Enforce PUC liability families for retentions practiced on purchases."""
+        line_type = str(raw.get("line_type") or "").strip().upper()
+        families = {
+            "RETE_FUENTE": ("2365", "236540", "Retención en la fuente por compras"),
+            "RETE_IVA": ("2367", "236701", "Impuesto a las ventas retenido - ReteIVA"),
+            "RETE_ICA": ("2368", "236801", "Impuesto de industria y comercio retenido - ReteICA"),
+        }
+        family = families.get(line_type)
+        if not family:
+            return raw
+        prefix, fallback, name = family
+        account_code = self._normalize_code(raw.get("account_code"), fallback)
+        if not account_code.startswith(prefix):
+            account_code = fallback
+        amount = self._as_decimal(raw.get("debit", "0.00")) + self._as_decimal(raw.get("credit", "0.00"))
+        return {**raw, "account_code": account_code, "account_name": name, "debit": Decimal("0.00"), "credit": amount}
+
     def _account_class(self, code: str) -> str:
         return (self._normalize_code(code, "0")[:1] or "0")[:2]
 
@@ -298,7 +316,7 @@ class LedgerPostingService:
         override = str(purchase_data.get("cash_account") or "").strip()
         if override:
             return (self._normalize_code(override, "1110"), "Bancos")
-        return ("1110", "Bancos")
+        return ("111005", "Bancos nacionales")
 
     def _is_inventory_account(self, code: str) -> bool:
         """True si la cuenta es de inventario o activo fijo (Clase 2 o 3)."""
@@ -535,7 +553,9 @@ class LedgerPostingService:
         rete_fuente = self._as_decimal(purchase_data.get("rete_fuente_amount", "0.00"))
         rete_iva = self._as_decimal(purchase_data.get("rete_iva_amount", "0.00"))
         retencion = self._as_decimal(purchase_data.get("rete_ica_amount", "0.00"))
-        payable_balance = (total + rete_iva - retencion - rete_fuente).quantize(Decimal("0.01"))
+        if min(rete_fuente, rete_iva, retencion) < 0 or rete_fuente + rete_iva + retencion > total:
+            raise UnbalancedEntryException("Las retenciones deben ser no negativas y no superar el total de la factura")
+        payable_balance = (total - rete_iva - retencion - rete_fuente).quantize(Decimal("0.01"))
         company_id = purchase_data.get("company_id")
         supplier_nit = purchase_data.get("supplier_nit")
 
@@ -665,6 +685,7 @@ class LedgerPostingService:
 
         if incoming_account_lines:
             for raw in incoming_account_lines:
+                raw = self._normalize_purchase_retention_line(raw)
                 debit = self._as_decimal(raw.get("debit", "0.00"))
                 credit = self._as_decimal(raw.get("credit", "0.00"))
                 # Flip negative values to the opposite side to satisfy journal_lines_check1 (debit >= 0, credit >= 0)
@@ -734,11 +755,11 @@ class LedgerPostingService:
                 },
             ]
             if rete_fuente:
-                lines.append({"account_code": "236705", "account_name": "Retención en la fuente por pagar", "debit": Decimal("0.00"), "credit": rete_fuente, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
+                lines.append({"account_code": "236540", "account_name": "Retención en la fuente por pagar", "debit": Decimal("0.00"), "credit": rete_fuente, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
             if retencion:
-                lines.append({"account_code": "24084", "account_name": "IVA retenciones", "debit": Decimal("0.00"), "credit": retencion, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
+                lines.append({"account_code": "236805", "account_name": "ReteICA por pagar", "debit": Decimal("0.00"), "credit": retencion, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
             if rete_iva:
-                lines.append({"account_code": "24083", "account_name": "ReteIVA por aplicar", "debit": rete_iva, "credit": Decimal("0.00"), "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
+                lines.append({"account_code": "236701", "account_name": "Impuesto a las ventas retenido - ReteIVA", "debit": Decimal("0.00"), "credit": rete_iva, "partner_nit": supplier_nit, "document_type": doc_type, "document_series": serie, "document_number": number, "cost_center": None})
 
         # Normalizar a PUC: agregar 60x+61x para inventarios; ajustar cuenta de pago
         lines = self._normalize_lines_to_puc(

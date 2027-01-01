@@ -45,6 +45,7 @@ const TreasuryPanel          = lazy(() => import('../treasury/TreasuryPanel').th
 const FinancialDashboard     = lazy(() => import('../reports/FinancialDashboard').then(m => ({ default: m.FinancialDashboard })));
 const BooksCenter            = lazy(() => import('../reports/BooksCenter').then(m => ({ default: m.BooksCenter })));
 const LibrosContables        = lazy(() => import('./LibrosContables').then(m => ({ default: m.LibrosContables })));
+const LiveAccountingControls = lazy(() => import('./LiveAccountingControls'));
 const OwnerDashboard         = lazy(() => import('../client-portal/OwnerDashboard').then(m => ({ default: m.OwnerDashboard })));
 const WarehouseCommandCenter = lazy(() => import('../inventory/WarehouseCommandCenter'));
 const ApexLogixCore          = lazy(() => import('../inventory/EnterpriseFulfillmentCommandCenter'));
@@ -93,7 +94,7 @@ type JournalRow = {
   lines?: JournalLineDetail[];
 };
 
-type PanelType = 'VENTA' | 'COMPRA' | 'CHECKLIST' | 'NEGOCIOS' | null;
+type PanelType = 'VENTA' | 'COMPRA' | 'GASTO_DIRECTO' | 'CHECKLIST' | 'NEGOCIOS' | null;
 
 type PurchaseForm = {
   serie: string;
@@ -104,7 +105,7 @@ type PurchaseForm = {
   expenseAccount: string;
   costCenter: string;
   paymentType: 'CONTADO' | 'CREDITO';
-  paymentAccount: '110505' | '111005';
+  paymentAccount: string;
 };
 
 const INITIAL_PURCHASE_FORM: PurchaseForm = {
@@ -256,6 +257,7 @@ const railItems = [
   { id: 'dashboard',      label: 'Dashboard',       icon: Home24Regular,           feature: null },
   { id: 'contabilidad',   label: 'Contabilidad',    icon: DocumentTable24Regular,  feature: null },
   { id: 'libros',         label: 'Libros',           icon: ClipboardTask24Regular,  feature: null },
+  { id: 'control-contable', label: 'Control en vivo', icon: ShieldCheckmark24Regular, feature: null },
   { id: 'ventas',         label: 'Ventas',           icon: Receipt24Regular,        feature: null },
   { id: 'compras',        label: 'Compras',          icon: Money24Regular,          feature: null },
   { id: 'tesoreria',      label: 'Tesoreria',        icon: Wallet24Regular,         feature: null },
@@ -455,6 +457,22 @@ export const EnterpriseWorkspace = ({ userRole = 'ADMIN', userPlan = 'PREMIUM' }
   const [loading, setLoading] = useState(true);
   const [railExpanded, setRailExpanded] = useState(false);
   const [activePanel, setActivePanel] = useState<PanelType>(null);
+  const [warehouseInitialSubView, setWarehouseInitialSubView] = useState('stock');
+  const [directExpense, setDirectExpense] = useState({
+    reference: '', description: '', support_type: 'NO_FACTURA', supplier_name: '', supplier_nit: '',
+    amount: '', expense_account: '519595', cost_center: '', payment_type: 'CONTADO' as 'CONTADO' | 'CREDITO',
+    payment_account: '110505', due_date: '',
+  });
+  const [treasuryAccounts, setTreasuryAccounts] = useState<Array<{ ledger_account_code: string; bank_code: string; account_number: string }>>([]);
+  useEffect(() => {
+    if (activePanel !== 'GASTO_DIRECTO' || !token) return;
+    let cancelled = false;
+    getValidToken(token).then(currentToken => fetch(`${API_BASE}/finance/treasury/accounts`, { headers: authHeaders(currentToken) }))
+      .then(async response => response.ok ? response.json() : [])
+      .then(data => { if (!cancelled && Array.isArray(data)) setTreasuryAccounts(data); })
+      .catch(() => { if (!cancelled) setTreasuryAccounts([]); });
+    return () => { cancelled = true; };
+  }, [activePanel, token]);
   const [statusMessage, setStatusMessage] = useState('Inicializando CONTA_PRO Enterprise...');
   const [aiMessage, setAiMessage] = useState('Motor IA en espera');
   const [copilotQuestion, setCopilotQuestion] = useState('Detecta riesgos DIAN y diferencias materiales de mayo 2026.');
@@ -1235,6 +1253,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         expense_account: formSource.expenseAccount || accountLines[0]?.accountCode || '519595',
         cost_center: formSource.costCenter || accountLines[0]?.costCenter || 'BOG-ADM',
         payment_type: paymentType,
+        cash_account: formSource.paymentAccount,
 
         items: items.map((item) => ({
           code: item.code,
@@ -1364,6 +1383,42 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     }
   };
 
+  const postDirectExpense = async () => {
+    const amount = toNumber(directExpense.amount);
+    if (!directExpense.description.trim() || !directExpense.supplier_name.trim() || !directExpense.cost_center.trim() || amount <= 0) {
+      setStatusMessage('Completa descripción, tercero, centro de costo y valor del gasto.');
+      return;
+    }
+    try {
+      const currentToken = await getValidToken(token);
+      const tenantId = tokenTenantId(currentToken);
+      if (!tenantId) throw new Error('La sesión no contiene tenant_id.');
+      const entryDate = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Bogota' });
+      const postingPeriod = periodFromIsoDate(entryDate);
+      const reference = directExpense.reference.trim() || `GDIR-${Date.now()}`;
+      const response = await fetch(`${API_BASE}/ledger/direct-accounting-expense`, {
+        method: 'POST',
+        headers: authHeaders(currentToken),
+        body: JSON.stringify({
+          tenant_id: tenantId, reference, description: directExpense.description.trim(),
+          support_type: directExpense.support_type, supplier_name: directExpense.supplier_name.trim(),
+          supplier_nit: directExpense.supplier_nit.trim() || null, amount,
+          expense_account: directExpense.expense_account, cost_center: directExpense.cost_center.trim(),
+          payment_type: directExpense.payment_type, payment_account: directExpense.payment_account,
+          due_date: directExpense.due_date || null, year: postingPeriod.year, month: postingPeriod.month,
+        }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+      setDirectExpense({ reference: '', description: '', support_type: 'NO_FACTURA', supplier_name: '', supplier_nit: '', amount: '', expense_account: '519595', cost_center: '', payment_type: 'CONTADO', payment_account: '110505', due_date: '' });
+      setActivePanel(null);
+      setStatusMessage('Gasto directo contabilizado. Sin IVA y con soporte tributario pendiente de revisión.');
+      await loadJournal(currentToken);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'Error al contabilizar gasto.';
+      setStatusMessage(`No se pudo guardar el gasto directo. ${message}`);
+    }
+  };
+
   const exportExcel = () => {
     const csv = toCsv(filteredRowsEnhanced.map((row) => ({
       asiento: row.id,
@@ -1453,6 +1508,8 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     ? 'Registro de Ventas'
     : activePanel === 'COMPRA'
       ? 'Registro de Compras'
+      : activePanel === 'GASTO_DIRECTO'
+        ? 'Gasto directo por Contabilidad'
       : 'Checklist de Cierre';
 
   const refreshJournal = async () => {
@@ -1482,6 +1539,9 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
     if (selectedView === 'owner') {
       return <OwnerDashboard />;
     }
+    if (selectedView === 'control-contable') {
+      return <LiveAccountingControls apiBase={API_BASE} token={token} tenantId={getTenantId()} year={selectedYear} />;
+    }
     if (selectedView === 'inventario') {
       return (
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
@@ -1492,6 +1552,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
             plan={currentPlan}
             onStatus={setStatusMessage}
             onJournalPosted={refreshJournal}
+            initialSubView={warehouseInitialSubView}
           />
         </div>
       );
@@ -2026,6 +2087,14 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
                 <Money24Regular />
                 <span>Registrar Compra</span>
               </button>
+              <button className="btn-fluent-primary" type="button" onClick={() => { setWarehouseInitialSubView('receipts'); setSelectedView('inventario'); }}>
+                <Database24Regular />
+                <span>Recepción de almacén</span>
+              </button>
+              <button className="btn-fluent-primary" type="button" onClick={() => setActivePanel('GASTO_DIRECTO')}>
+                <Money24Regular />
+                <span>Gasto directo contabilidad</span>
+              </button>
             </div>
 
             <div className="command-divider" />
@@ -2140,6 +2209,27 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
             }}
             onSubmit={postPurchase}
           />
+        )}
+
+        {activePanel === 'GASTO_DIRECTO' && (
+          <div className="sheet-form" style={{ display: 'grid', gap: 12 }}>
+            <p style={{ color: '#94a3b8', fontSize: 12, margin: 0 }}>Para emergencias y compras sin ingreso físico a almacén. Registra el asiento sin IVA y deja el soporte tributario en revisión.</p>
+            <Field label="Referencia interna"><Input value={directExpense.reference} onChange={(_, data) => setDirectExpense(f => ({ ...f, reference: data.value }))} placeholder="Se genera si queda vacío" /></Field>
+            <Field label="Descripción del gasto"><Input value={directExpense.description} onChange={(_, data) => setDirectExpense(f => ({ ...f, description: data.value }))} /></Field>
+            <Field label="Estado del soporte"><select value={directExpense.support_type} onChange={e => setDirectExpense(f => ({ ...f, support_type: e.target.value }))}><option value="NO_FACTURA">Sin factura · soporte pendiente</option><option value="FACTURA_PENDIENTE">Factura pendiente de ingreso</option><option value="DOCUMENTO_SOPORTE">Documento soporte pendiente de revisión</option></select></Field>
+            <Field label="Proveedor / beneficiario"><Input value={directExpense.supplier_name} onChange={(_, data) => setDirectExpense(f => ({ ...f, supplier_name: data.value }))} /></Field>
+            <Field label="NIT o identificación"><Input value={directExpense.supplier_nit} onChange={(_, data) => setDirectExpense(f => ({ ...f, supplier_nit: data.value }))} /></Field>
+            <Field label="Valor COP"><Input type="number" min="0.01" value={directExpense.amount} onChange={(_, data) => setDirectExpense(f => ({ ...f, amount: data.value }))} /></Field>
+            <Field label="Cuenta PUC de gasto"><Input value={directExpense.expense_account} onChange={(_, data) => setDirectExpense(f => ({ ...f, expense_account: data.value.replace(/\D/g, '') }))} /></Field>
+            <Field label="Centro de costo"><Input value={directExpense.cost_center} onChange={(_, data) => setDirectExpense(f => ({ ...f, cost_center: data.value }))} /></Field>
+            <Field label="Pago"><select value={directExpense.payment_type} onChange={e => setDirectExpense(f => ({ ...f, payment_type: e.target.value as 'CONTADO' | 'CREDITO' }))}><option value="CONTADO">Pagado</option><option value="CREDITO">Pendiente por pagar</option></select></Field>
+            {directExpense.payment_type === 'CONTADO' && <Field label="Medio de pago"><select value={directExpense.payment_account} onChange={e => setDirectExpense(f => ({ ...f, payment_account: e.target.value }))}><option value="110505">Caja general · 110505</option>{treasuryAccounts.map(account => <option key={`${account.ledger_account_code}-${account.account_number}`} value={account.ledger_account_code}>Banco {account.bank_code} ····{account.account_number.slice(-4)} · {account.ledger_account_code}</option>)}</select></Field>}
+            {directExpense.payment_type === 'CREDITO' && <Field label="Vencimiento"><Input type="date" value={directExpense.due_date} onChange={(_, data) => setDirectExpense(f => ({ ...f, due_date: data.value }))} /></Field>}
+            <div className="sheet-footer" style={{ position: 'static', borderTop: '1px solid #1e3a5f', padding: '12px 0 0' }}>
+              <Button appearance="secondary" onClick={() => setActivePanel(null)}>Cancelar</Button>
+              <button type="button" className="btn-fluent-primary" onClick={postDirectExpense}>Contabilizar gasto</button>
+            </div>
+          </div>
         )}
 
         {activePanel === 'CHECKLIST' && (

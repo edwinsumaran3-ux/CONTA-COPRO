@@ -1,11 +1,12 @@
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, datetime
 from decimal import Decimal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, Field
+from sqlalchemy import select
 
 from src.api.dependencies import get_current_context
 from src.api.routes.ledger import build_hash_service, build_uow_factory
@@ -14,6 +15,8 @@ from src.application.services.ledger_posting_service import LedgerPostingService
 from src.infrastructure.db.session import AsyncSessionLocal
 from src.infrastructure.repositories.inventory_repository import InventoryRepository
 from src.infrastructure.unit_of_work import UnitOfWork
+from src.domain.models.accounting import Company, JournalEntry, WarehouseReceipt
+from src.domain.models.inventory import KardexMovement, Warehouse
 
 router = APIRouter(prefix="/inventory", tags=["Inventory"])
 
@@ -1209,6 +1212,331 @@ class ValidatePurchaseItemPayload(BaseModel):
     post_journal: bool = True
     year: int | None = None
     month: int | None = None
+
+
+class WarehouseReceiptLinePayload(BaseModel):
+    product_id: str | None = None
+    product_name: str = Field(min_length=1, max_length=300)
+    sku: str = ""
+    unit: str = "UND"
+    qty: Decimal = Field(gt=0)
+    unit_cost: Decimal = Field(ge=0)
+    account_code: str = Field(default="1455", pattern=r"^\d{4,10}$")
+    item_class: str = Field(default="INSUMOS", pattern="^(CONSUMIBLE|HERRAMIENTAS|INSUMOS|MATERIA_PRIMA|MERCADERIA)$")
+    cost_center: str | None = None
+    project_code: str | None = None
+
+
+class WarehouseReceiptCreatePayload(BaseModel):
+    tenant_id: str
+    company_id: str | None = None
+    receipt_number: str = Field(min_length=1, max_length=40)
+    support_type: str = Field(default="REMISION", pattern="^(REMISION|FACTURA)$")
+    supplier_name: str = Field(min_length=1, max_length=300)
+    supplier_nit: str | None = None
+    receipt_date: date
+    warehouse_id: str
+    cost_center: str | None = None
+    invoice_iva: Decimal = Field(default=Decimal("0.00"), ge=0)
+    lines: list[WarehouseReceiptLinePayload] = Field(min_length=1)
+
+
+class WarehouseReceiptApprovalPayload(BaseModel):
+    tenant_id: str
+    decision: str = Field(pattern="^(APPROVE|REJECT)$")
+    notes: str = ""
+
+
+class WarehouseReceiptInvoicePayload(BaseModel):
+    tenant_id: str
+    invoice_reference: str = Field(min_length=1, max_length=80)
+    invoice_subtotal: Decimal = Field(ge=0)
+    invoice_iva: Decimal = Field(ge=0)
+    invoice_date: date
+
+
+def _warehouse_receipt_dict(row: WarehouseReceipt) -> dict:
+    return {
+        "id": str(row.id), "receipt_number": row.receipt_number,
+        "support_type": row.support_type, "supplier_name": row.supplier_name,
+        "supplier_nit": row.supplier_nit,
+        "receipt_date": row.receipt_date.isoformat(), "warehouse_id": str(row.warehouse_id),
+        "cost_center": row.cost_center, "total_amount": str(row.total_amount),
+        "invoice_iva": str(row.invoice_iva),
+        "lines": row.lines_json or [], "status": row.status,
+        "invoice_status": row.invoice_status, "invoice_reference": row.invoice_reference,
+        "journal_entry_id": str(row.journal_entry_id) if row.journal_entry_id else None,
+        "approved_by": row.approved_by,
+        "approved_at": row.approved_at.isoformat() if row.approved_at else None,
+        "created_at": row.created_at.isoformat() if row.created_at else None,
+    }
+
+
+@router.get("/receipts")
+async def list_warehouse_receipts(limit: int = 100, ctx=Depends(get_current_context)):
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        rows = (await uow.session.execute(
+            select(WarehouseReceipt)
+            .where(WarehouseReceipt.tenant_id == ctx["tenant_id"])
+            .order_by(WarehouseReceipt.created_at.desc())
+            .limit(max(1, min(limit, 500)))
+        )).scalars().all()
+        return [_warehouse_receipt_dict(row) for row in rows]
+
+
+@router.post("/receipts")
+async def create_warehouse_receipt(payload: WarehouseReceiptCreatePayload, ctx=Depends(get_current_context)):
+    if payload.tenant_id != ctx["tenant_id"]:
+        raise HTTPException(status_code=403, detail="Tenant mismatch")
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        warehouse = (await uow.session.execute(select(Warehouse.id).where(
+            Warehouse.id == payload.warehouse_id, Warehouse.tenant_id == ctx["tenant_id"], Warehouse.is_active.is_(True)
+        ))).scalar_one_or_none()
+        if not warehouse:
+            raise HTTPException(status_code=422, detail="El almacén no existe o no pertenece a esta empresa")
+        if payload.company_id:
+            company = (await uow.session.execute(select(Company.id).where(
+                Company.id == payload.company_id, Company.tenant_id == ctx["tenant_id"]
+            ))).scalar_one_or_none()
+            if not company:
+                raise HTTPException(status_code=422, detail="La empresa no pertenece al tenant activo")
+        duplicate = (await uow.session.execute(select(WarehouseReceipt.id).where(
+            WarehouseReceipt.tenant_id == ctx["tenant_id"],
+            WarehouseReceipt.receipt_number == payload.receipt_number.strip(),
+        ))).scalar_one_or_none()
+        if duplicate:
+            raise HTTPException(status_code=409, detail="El número de guía ya está registrado")
+        total = sum(((line.qty * line.unit_cost).quantize(Decimal("0.01")) for line in payload.lines), Decimal("0.00"))
+        receipt = WarehouseReceipt(
+            tenant_id=ctx["tenant_id"], company_id=payload.company_id,
+            receipt_number=payload.receipt_number.strip(), support_type=payload.support_type,
+            supplier_name=payload.supplier_name.strip(), supplier_nit=payload.supplier_nit,
+            receipt_date=payload.receipt_date, warehouse_id=payload.warehouse_id,
+            cost_center=payload.cost_center, total_amount=total, invoice_iva=payload.invoice_iva,
+            lines_json=[{**line.model_dump(mode="json"), "qty": str(line.qty), "unit_cost": str(line.unit_cost)} for line in payload.lines],
+            status="PENDING_APPROVAL", invoice_status="RECEIVED" if payload.support_type == "FACTURA" else "PENDING",
+            created_by=str(ctx.get("user_id") or ""),
+        )
+        uow.session.add(receipt)
+        await uow.commit()
+        return _warehouse_receipt_dict(receipt)
+
+
+@router.post("/receipts/{receipt_id}/decision")
+async def decide_warehouse_receipt(
+    receipt_id: str,
+    payload: WarehouseReceiptApprovalPayload,
+    request: Request,
+    ctx=Depends(get_current_context),
+):
+    if payload.tenant_id != ctx["tenant_id"]:
+        raise HTTPException(status_code=403, detail="Tenant mismatch")
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        receipt = (await uow.session.execute(select(WarehouseReceipt).where(
+            WarehouseReceipt.id == receipt_id, WarehouseReceipt.tenant_id == ctx["tenant_id"]
+        ).with_for_update())).scalar_one_or_none()
+        if not receipt:
+            raise HTTPException(status_code=404, detail="Recepción no encontrada")
+        if receipt.status != "PENDING_APPROVAL":
+            raise HTTPException(status_code=409, detail=f"La recepción ya está {receipt.status}")
+        if payload.decision == "REJECT":
+            receipt.status = "REJECTED"
+            receipt.approved_by = str(ctx.get("user_id") or "")
+            receipt.approved_at = datetime.utcnow()
+            await uow.commit()
+            return _warehouse_receipt_dict(receipt)
+
+        lines = receipt.lines_json or []
+        if not lines:
+            raise HTTPException(status_code=422, detail="La recepción no tiene líneas")
+        repo = InventoryRepository(uow.session)
+        warehouse = (await uow.session.execute(select(Warehouse.id).where(
+            Warehouse.id == receipt.warehouse_id, Warehouse.tenant_id == ctx["tenant_id"], Warehouse.is_active.is_(True)
+        ))).scalar_one_or_none()
+        if not warehouse:
+            raise HTTPException(status_code=422, detail="El almacén de la recepción no existe o está inactivo")
+        service = InventoryService(repo)
+        normalized_lines: list[dict] = []
+        for index, line in enumerate(lines):
+            product_id = line.get("product_id")
+            if not product_id:
+                product = await repo.get_product_by_sku(ctx["tenant_id"], line.get("sku", "")) if line.get("sku") else None
+                if product is None:
+                    count = await repo.count_products_by_class_area(ctx["tenant_id"], "INSUMOS", "ALMACEN")
+                    product = await repo.create_product(
+                        tenant_id=ctx["tenant_id"], sku=line.get("sku") or f"REC-{receipt.receipt_number}-{index + 1}",
+                        name=line["product_name"], unit_of_measure=line.get("unit") or "UND",
+                        default_cost=Decimal(str(line["unit_cost"])), default_sales_account=None,
+                        default_cost_account=line.get("account_code") or "1455", item_class=line.get("item_class") or "INSUMOS",
+                        token_type="FUNGIBLE", token_code=f"REC-{count + 1:06d}", area="ALMACEN",
+                    )
+                product_id = str(product.id)
+            locked_product = await repo.lock_product_by_id(ctx["tenant_id"], product_id)
+            if not locked_product:
+                raise HTTPException(status_code=422, detail="El producto no existe o pertenece a otro tenant")
+            movement_reference = f"REC-{receipt.receipt_number}-{index + 1}"
+            existing_movement = (await uow.session.execute(select(KardexMovement).where(
+                KardexMovement.tenant_id == ctx["tenant_id"],
+                KardexMovement.movement_reference == movement_reference,
+            ).with_for_update())).scalar_one_or_none()
+            if existing_movement:
+                expected_qty = Decimal(str(line["qty"]))
+                expected_cost = Decimal(str(line["unit_cost"]))
+                if (
+                    str(existing_movement.product_id) != str(product_id)
+                    or existing_movement.movement_type != "ENTRY"
+                    or Decimal(str(existing_movement.qty)) != expected_qty
+                    or Decimal(str(existing_movement.unit_cost)) != expected_cost
+                ):
+                    raise HTTPException(status_code=409, detail="La referencia de recepción ya existe con datos distintos; requiere conciliación")
+                normalized_lines.append({**line, "product_id": product_id})
+                continue
+            try:
+                await service.register_movement(
+                    tenant_id=ctx["tenant_id"], product_id=product_id, warehouse_id=str(receipt.warehouse_id),
+                    movement_type="ENTRY", qty=Decimal(str(line["qty"])), unit_cost=Decimal(str(line["unit_cost"])),
+                    movement_reference=movement_reference,
+                    source_document=f"RECEIPT:{receipt.id}:L{index}", area="ALMACEN",
+                    validated_by=str(ctx.get("user_id") or ""),
+                    notes=f"Recepción por {receipt.support_type} {receipt.receipt_number}; factura {receipt.invoice_status}; CC {line.get('cost_center') or receipt.cost_center or '-'}",
+                )
+            except ValueError as exc:
+                raise HTTPException(status_code=422, detail=str(exc)) from exc
+            normalized_lines.append({**line, "product_id": product_id})
+
+        subtotal = Decimal(str(receipt.total_amount)).quantize(Decimal("0.01"))
+        iva = Decimal(str(receipt.invoice_iva or 0)).quantize(Decimal("0.01")) if receipt.support_type == "FACTURA" else Decimal("0.00")
+        total = subtotal + iva
+        receipt.lines_json = normalized_lines
+        receipt.approved_by = str(ctx.get("user_id") or "")
+        receipt.approved_at = datetime.utcnow()
+        receipt.status = "APPROVED"
+        today = date.today()
+        posting_lines = [
+            {"account_code": line.get("account_code") or "1455", "account_name": line.get("account_name") or "Inventario recibido", "debit": (Decimal(str(line["qty"])) * Decimal(str(line["unit_cost"]))).quantize(Decimal("0.01")), "credit": Decimal("0.00"), "cost_center": line.get("cost_center") or receipt.cost_center, "partner_nit": receipt.supplier_nit, "document_number": receipt.receipt_number}
+            for line in normalized_lines
+        ]
+        if iva:
+            posting_lines.append({"account_code": "240805", "account_name": "IVA descontable sujeto a validación del soporte", "debit": iva, "credit": Decimal("0.00"), "partner_nit": receipt.supplier_nit, "document_number": receipt.receipt_number})
+        posting_lines.append({
+            "account_code": "220505" if receipt.support_type == "FACTURA" else "238095",
+            "account_name": "Proveedores nacionales" if receipt.support_type == "FACTURA" else "Acreedores varios - recepción pendiente de factura",
+            "debit": Decimal("0.00"), "credit": total, "partner_nit": receipt.supplier_nit, "document_number": receipt.receipt_number,
+        })
+        posting = {
+                "tenant_id": ctx["tenant_id"], "company_id": str(receipt.company_id) if receipt.company_id else None,
+                "year": today.year, "month": today.month, "entry_date": today,
+                "description": f"Recepción de almacén por {receipt.support_type.lower()} {receipt.receipt_number}",
+                "source_module": "WAREHOUSE_RECEIPT", "source_id": str(receipt.id),
+                "currency": "COP", "user_id": str(ctx.get("user_id") or ""),
+                "trace_id": ctx["trace_id"], "ip_address": request.client.host if request.client else None,
+                "user_agent": request.headers.get("user-agent"),
+                "lines": posting_lines,
+            }
+        if receipt.support_type == "FACTURA":
+            invoice_parts = receipt.receipt_number.rsplit("-", 1)
+            invoice_series, invoice_number = (invoice_parts[0], invoice_parts[1]) if len(invoice_parts) == 2 else ("FV", receipt.receipt_number)
+            posting["financial_document"] = {
+                "direction": "AP", "document_type": "01", "series": invoice_series[:10],
+                "number": invoice_number[:30], "issue_date": receipt.receipt_date,
+                "currency": "COP", "taxable_amount": subtotal, "tax_amount": iva,
+                "total_amount": total, "balance_amount": total, "dian_status": "PENDING",
+                "metadata_json": {"supplier_name": receipt.supplier_name, "supplier_nit": receipt.supplier_nit,
+                                  "source": "WAREHOUSE_RECEIPT", "warehouse_receipt_id": str(receipt.id)},
+            }
+        existing_entry = (await uow.session.execute(select(JournalEntry).where(
+            JournalEntry.tenant_id == ctx["tenant_id"], JournalEntry.source_module == "WAREHOUSE_RECEIPT",
+            JournalEntry.source_id == str(receipt.id),
+        ).limit(1))).scalar_one_or_none()
+        if existing_entry:
+            entry = existing_entry
+        else:
+            try:
+                entry = await LedgerPostingService(build_uow_factory(), build_hash_service()).post_journal(posting)
+            except Exception as exc:
+                raise HTTPException(status_code=422, detail=f"No se pudo contabilizar la recepción: {exc}") from exc
+        receipt.journal_entry_id = entry.id
+        await uow.commit()
+        return _warehouse_receipt_dict(receipt)
+
+
+@router.post("/receipts/{receipt_id}/invoice")
+async def attach_warehouse_receipt_invoice(
+    receipt_id: str,
+    payload: WarehouseReceiptInvoicePayload,
+    request: Request,
+    ctx=Depends(get_current_context),
+):
+    """Cruza factura contra la recepción y reclasifica provisión a CxP/IVA."""
+    if payload.tenant_id != ctx["tenant_id"]:
+        raise HTTPException(status_code=403, detail="Tenant mismatch")
+    async with UnitOfWork(AsyncSessionLocal, ctx["tenant_id"]) as uow:
+        receipt = (await uow.session.execute(select(WarehouseReceipt).where(
+            WarehouseReceipt.id == receipt_id, WarehouseReceipt.tenant_id == ctx["tenant_id"]
+        ).with_for_update())).scalar_one_or_none()
+        if not receipt:
+            raise HTTPException(status_code=404, detail="Recepción no encontrada")
+        if receipt.status != "APPROVED" or receipt.invoice_status != "PENDING":
+            raise HTTPException(status_code=409, detail="La recepción no está aprobada o ya tiene factura vinculada")
+        if not receipt.journal_entry_id:
+            raise HTTPException(status_code=409, detail="La recepción no tiene asiento de provisión")
+        subtotal = payload.invoice_subtotal.quantize(Decimal("0.01"))
+        iva = payload.invoice_iva.quantize(Decimal("0.01"))
+        invoice_total = subtotal + iva
+        accrual = Decimal(str(receipt.total_amount)).quantize(Decimal("0.01"))
+        delta = subtotal - accrual
+        first_line = (receipt.lines_json or [{}])[0]
+        adjustment_account = str(first_line.get("account_code") or "1455")
+        adjustment_cost_center = first_line.get("cost_center") or receipt.cost_center
+        lines = [
+            {"account_code": "238095", "account_name": "Acreedores varios - recepción pendiente de factura", "debit": accrual, "credit": Decimal("0.00"), "partner_nit": receipt.supplier_nit, "document_number": receipt.receipt_number},
+            {"account_code": "240805", "account_name": "IVA descontable sujeto a validación del soporte", "debit": iva, "credit": Decimal("0.00"), "partner_nit": receipt.supplier_nit, "document_number": payload.invoice_reference},
+            {"account_code": "220505", "account_name": "Proveedores nacionales", "debit": Decimal("0.00"), "credit": invoice_total, "partner_nit": receipt.supplier_nit, "document_number": payload.invoice_reference},
+        ]
+        if delta > 0:
+            lines.append({"account_code": adjustment_account, "account_name": "Diferencia de costo recepción contra factura", "debit": delta, "credit": Decimal("0.00"), "cost_center": adjustment_cost_center, "partner_nit": receipt.supplier_nit, "document_number": payload.invoice_reference})
+        elif delta < 0:
+            lines.append({"account_code": adjustment_account, "account_name": "Diferencia de costo recepción contra factura", "debit": Decimal("0.00"), "credit": abs(delta), "cost_center": adjustment_cost_center, "partner_nit": receipt.supplier_nit, "document_number": payload.invoice_reference})
+        today = payload.invoice_date
+        invoice_parts = payload.invoice_reference.rsplit("-", 1)
+        invoice_series, invoice_number = (invoice_parts[0], invoice_parts[1]) if len(invoice_parts) == 2 else ("FV", payload.invoice_reference)
+        posting = {
+            "tenant_id": ctx["tenant_id"], "company_id": str(receipt.company_id) if receipt.company_id else None,
+            "year": today.year, "month": today.month, "entry_date": today,
+            "description": f"Cruce factura {payload.invoice_reference} con recepción {receipt.receipt_number}",
+            "source_module": "WAREHOUSE_RECEIPT", "source_id": f"{receipt.id}:INVOICE",
+            "currency": "COP", "user_id": str(ctx.get("user_id") or ""), "trace_id": ctx["trace_id"],
+            "ip_address": request.client.host if request.client else None,
+            "user_agent": request.headers.get("user-agent"), "lines": lines,
+            "financial_document": {
+                "direction": "AP", "document_type": "01", "series": invoice_series[:10],
+                "number": invoice_number[:30], "issue_date": payload.invoice_date,
+                "currency": "COP", "taxable_amount": subtotal, "tax_amount": iva,
+                "total_amount": invoice_total, "balance_amount": invoice_total,
+                "dian_status": "PENDING",
+                "metadata_json": {"supplier_name": receipt.supplier_name, "supplier_nit": receipt.supplier_nit,
+                                  "source": "WAREHOUSE_RECEIPT_MATCH", "warehouse_receipt_id": str(receipt.id),
+                                  "invoice_reference": payload.invoice_reference},
+            },
+        }
+        invoice_source_id = f"{receipt.id}:INVOICE"
+        existing_invoice_entry = (await uow.session.execute(select(JournalEntry).where(
+            JournalEntry.tenant_id == ctx["tenant_id"], JournalEntry.source_module == "WAREHOUSE_RECEIPT",
+            JournalEntry.source_id == invoice_source_id,
+        ).limit(1))).scalar_one_or_none()
+        if existing_invoice_entry:
+            entry = existing_invoice_entry
+        else:
+            try:
+                entry = await LedgerPostingService(build_uow_factory(), build_hash_service()).post_journal(posting)
+            except Exception as exc:
+                raise HTTPException(status_code=422, detail=f"No se pudo cruzar la factura: {exc}") from exc
+        receipt.invoice_reference = payload.invoice_reference.strip()
+        receipt.invoice_status = "RECEIVED"
+        await uow.commit()
+        result = _warehouse_receipt_dict(receipt)
+        result["invoice_journal_entry_id"] = str(entry.id)
+        return result
 
 
 @router.post("/validate-purchase-items")
