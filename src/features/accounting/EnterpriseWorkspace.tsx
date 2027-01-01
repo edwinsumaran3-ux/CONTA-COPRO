@@ -458,6 +458,7 @@ export const EnterpriseWorkspace = ({ userRole = 'ADMIN', userPlan = 'PREMIUM' }
   const [railExpanded, setRailExpanded] = useState(false);
   const [activePanel, setActivePanel] = useState<PanelType>(null);
   const [warehouseInitialSubView, setWarehouseInitialSubView] = useState('stock');
+  const [warehouseNavigationRequest, setWarehouseNavigationRequest] = useState(0);
   const [directExpense, setDirectExpense] = useState({
     reference: '', description: '', support_type: 'NO_FACTURA', supplier_name: '', supplier_nit: '',
     amount: '', expense_account: '519595', cost_center: '', payment_type: 'CONTADO' as 'CONTADO' | 'CREDITO',
@@ -1546,6 +1547,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
       return (
         <div style={{ flex: 1, minHeight: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
           <WarehouseCommandCenter
+            key={warehouseNavigationRequest}
             apiBase={API_BASE}
             token={token}
             tenantId={getTenantId()}
@@ -2087,7 +2089,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
                 <Money24Regular />
                 <span>Registrar Compra</span>
               </button>
-              <button className="btn-fluent-primary" type="button" onClick={() => { setWarehouseInitialSubView('receipts'); setSelectedView('inventario'); }}>
+              <button className="btn-fluent-primary" type="button" onClick={() => { setWarehouseInitialSubView('receipts'); setWarehouseNavigationRequest(request => request + 1); setSelectedView('inventario'); }}>
                 <Database24Regular />
                 <span>Recepción de almacén</span>
               </button>
