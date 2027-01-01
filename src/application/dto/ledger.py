@@ -137,7 +137,8 @@ class JournalEntryListItem(BaseModel):
     total_credit: str
     row_hash: str
     previous_hash: str
-    dian_status: str = "PENDING"
+    status: str = "POSTED"
+    dian_status: str | None = None
     account_code: str | None = None
     account_name: str | None = None
     cost_center: str | None = None

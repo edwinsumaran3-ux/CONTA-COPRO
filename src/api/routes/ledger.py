@@ -634,7 +634,7 @@ async def list_journal(
                     total_credit=str(entry.total_credit),
                     row_hash=entry.row_hash,
                     previous_hash=entry.previous_hash,
-                    dian_status=getattr(entry, "status", "POSTED"),
+                    status=getattr(entry, "status", "POSTED"),
                     account_code=None if first_line is None else first_line.account_code,
                     account_name=None if first_line is None else first_line.account_name,
                     cost_center=None if first_line is None else first_line.cost_center,

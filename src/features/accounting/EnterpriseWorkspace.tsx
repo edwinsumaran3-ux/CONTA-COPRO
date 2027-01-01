@@ -916,7 +916,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
         date: item.entry_date ?? '2026-05-01',
         period: item.period || String(item.entry_date ?? '').slice(0, 7),
         description: item.description || 'Sin descripcion',
-        status: statusLabel(item.DIAN_status ?? item.status),
+        status: statusLabel(item.status ?? item.dian_status ?? item.DIAN_status),
         hash: item.row_hash ?? 'sin-hash',
         previousHash: item.previous_hash,
         sourceModule: moduleLabel(item.source_module),
@@ -1687,7 +1687,7 @@ const [accountDetailOpen, setAccountDetailOpen] = useState(false);
                 <span>CC</span>
                 <span>Debe</span>
                 <span>Haber</span>
-                <span>Estado</span>
+                <span>Estado asiento</span>
                 <span>Modulo</span>
                 <span>Hash</span>
               </div>
