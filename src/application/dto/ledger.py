@@ -22,6 +22,14 @@ class InvoiceLineItemRequest(BaseModel):
     quantity: Decimal = Decimal("0.00")
     unit_price: Decimal = Decimal("0.00")
     line_subtotal: Decimal = Decimal("0.00")
+    account_code: str | None = None
+    account_name: str | None = None
+    cost_center: str | None = None
+    inventory_tracked: bool = False
+    warehouse_id: str | None = None
+    taxable: bool = True
+    tax_rate: Decimal = Field(default=Decimal("19.00"), ge=0, le=100)
+    tax_category: str = "GRAVADO"
 
 class JournalPostRequest(BaseModel):
     tenant_id: str
@@ -63,6 +71,8 @@ class InvoicePostRequest(BaseModel):
     rete_ica_amount: Decimal = Decimal("0.00")
     cost_center: str | None = None
     revenue_account: str = "4135"
+    payment_method: str = "CREDIT"
+    payment_account_code: str | None = None
     audit_metadata: dict | None = None
     xml_raw: str | None = None
     xml_hash: str | None = None
